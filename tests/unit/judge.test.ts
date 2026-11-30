@@ -1169,9 +1169,11 @@ describe("judge evidence guarantees", () => {
         writeFileSync(join(slotDir, "selection.json"), "{}\n", "utf8");
 
         // Act
-        const checked = checkedSelectionForSlot(root, "useful-write");
-        const status = statusOf(root);
-        const closed = closeCampaign(root, () => "2026-11-15T00:30:00.000Z");
+        const [checked, status, closed] = [
+            checkedSelectionForSlot(root, "useful-write"),
+            statusOf(root),
+            closeCampaign(root, () => "2026-11-15T00:30:00.000Z"),
+        ];
 
         // Assert
         assert.equal(checked.ok, false);
@@ -1223,12 +1225,14 @@ describe("judge evidence guarantees", () => {
         );
 
         // Act
-        const checked = checkedSelectionForSlot(root, "useful-write");
-        const report = analyseCampaign(
-            root,
-            join(dir, "tampered-report"),
-            () => "2026-11-15T00:40:00.000Z",
-        );
+        const [checked, report] = [
+            checkedSelectionForSlot(root, "useful-write"),
+            analyseCampaign(
+                root,
+                join(dir, "tampered-report"),
+                () => "2026-11-15T00:40:00.000Z",
+            ),
+        ];
 
         // Assert
         assert.equal(checked.ok, false);
@@ -1490,8 +1494,10 @@ describe("judge evidence guarantees", () => {
         );
 
         // Act
-        const packetA = buildJudgePacketForSlot(root, "a-useful");
-        const packetB = buildJudgePacketForSlot(root, "b-useful");
+        const [packetA, packetB] = [
+            buildJudgePacketForSlot(root, "a-useful"),
+            buildJudgePacketForSlot(root, "b-useful"),
+        ];
 
         // Assert
         assert.equal(
@@ -1557,9 +1563,11 @@ describe("judge packet binding", () => {
         writeFileSync(path.slot, "changed slot packet\n", "utf8");
 
         // Act
-        const checked = checkedSelectionForSlot(root, "useful-write");
-        const status = statusOf(root);
-        const closed = closeCampaign(root, () => "2026-11-15T00:30:00.000Z");
+        const [checked, status, closed] = [
+            checkedSelectionForSlot(root, "useful-write"),
+            statusOf(root),
+            closeCampaign(root, () => "2026-11-15T00:30:00.000Z"),
+        ];
 
         // Assert
         assert.equal(checked.ok, false);
@@ -1639,8 +1647,10 @@ describe("judge packet binding", () => {
         writeFileSync(answer, "A different answer.\n", "utf8");
 
         // Act
-        const checked = checkedSelectionForSlot(root, "useful-write");
-        const closed = closeCampaign(root, () => "2026-11-15T00:30:00.000Z");
+        const [checked, closed] = [
+            checkedSelectionForSlot(root, "useful-write"),
+            closeCampaign(root, () => "2026-11-15T00:30:00.000Z"),
+        ];
 
         // Assert
         assert.equal(checked.ok, false);
@@ -1689,13 +1699,15 @@ describe("judge packet binding", () => {
         writeFileSync(path.attempt, "corrupted recovery packet\n", "utf8");
 
         // Act
-        const checked = checkedSelectionForSlot(root, "useful-write");
-        const status = statusOf(root);
-        const report = analyseCampaign(
-            root,
-            join(dir, "recovery-corrupt-report"),
-            () => "2026-11-15T00:40:00.000Z",
-        );
+        const [checked, status, report] = [
+            checkedSelectionForSlot(root, "useful-write"),
+            statusOf(root),
+            analyseCampaign(
+                root,
+                join(dir, "recovery-corrupt-report"),
+                () => "2026-11-15T00:40:00.000Z",
+            ),
+        ];
 
         // Assert
         assert.equal(checked.ok, false);
@@ -1783,9 +1795,11 @@ describe("mixed attempt integrity", () => {
         const before = readFileSync(ledger, "utf8");
 
         // Act
-        const checked = checkedSelectionForSlot(root, "useful-write");
-        const status = statusOf(root);
-        const closed = closeCampaign(root, () => "2026-11-15T00:30:00.000Z");
+        const [checked, status, closed] = [
+            checkedSelectionForSlot(root, "useful-write"),
+            statusOf(root),
+            closeCampaign(root, () => "2026-11-15T00:30:00.000Z"),
+        ];
 
         // Assert
         assert.equal(checked.ok, false);
@@ -1815,8 +1829,10 @@ describe("mixed attempt integrity", () => {
         const before = readFileSync(ledger, "utf8");
 
         // Act
-        const checked = checkedSelectionForSlot(root, "useful-write");
-        const closed = closeCampaign(root, () => "2026-11-15T00:30:00.000Z");
+        const [checked, closed] = [
+            checkedSelectionForSlot(root, "useful-write"),
+            closeCampaign(root, () => "2026-11-15T00:30:00.000Z"),
+        ];
 
         // Assert
         assert.equal(checked.ok, false);

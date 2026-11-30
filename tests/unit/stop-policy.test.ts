@@ -130,39 +130,32 @@ describe("stop-policy truth table", () => {
         const v2 = policy(2);
         const v1 = policy(1);
 
-        // Act / Assert
-        assert.equal(
+        // Act
+        const outcomes = [
             runShouldStop(v2, {
                 captureValid: false,
                 exit: 0,
                 primaryStatus: null,
             }),
-            true,
-        );
-        assert.equal(
             runShouldStop(v2, {
                 captureValid: true,
                 exit: 1,
                 primaryStatus: null,
             }),
-            true,
-        );
-        assert.equal(
             runShouldStop(v2, {
                 captureValid: true,
                 exit: 0,
                 primaryStatus: "fail",
             }),
-            true,
-        );
-        assert.equal(
             runShouldStop(v2, {
                 captureValid: true,
                 exit: 0,
                 primaryStatus: "pass",
             }),
-            false,
-        );
+        ];
+
+        // Assert
+        assert.deepEqual(outcomes, [true, true, true, false]);
         assert.equal(
             runShouldStop(v1, {
                 captureValid: true,
@@ -180,12 +173,17 @@ describe("stop-policy truth table", () => {
         const invalid = { outcome: "unknown", validity: "invalid" } as never;
         const pass = { outcome: "pass", validity: "valid" } as never;
 
-        // Act / Assert
-        assert.equal(assessShouldStop(policy(2), fail), true);
-        assert.equal(assessShouldStop(policy(2), invalid), true);
-        assert.equal(assessShouldStop(policy(2), pass), false);
-        assert.equal(assessShouldStop(policy(1), fail), false);
-        assert.equal(assessShouldStop(policy(undefined), fail), false);
+        // Act
+        const outcomes = [
+            assessShouldStop(policy(2), fail),
+            assessShouldStop(policy(2), invalid),
+            assessShouldStop(policy(2), pass),
+            assessShouldStop(policy(1), fail),
+            assessShouldStop(policy(undefined), fail),
+        ];
+
+        // Assert
+        assert.deepEqual(outcomes, [true, true, false, false, false]);
     });
 
     it("judge stops on an adverse verdict or a problem under version 2", () => {
@@ -194,13 +192,13 @@ describe("stop-policy truth table", () => {
         const adverse = { problems: [], adverse: true };
         const broken = { problems: ["transport"], adverse: false };
 
-        // Act / Assert
-        assert.equal(judgeShouldStop(policy(2), calm), false);
-        assert.equal(judgeShouldStop(policy(2), adverse), true);
-        assert.equal(judgeShouldStop(policy(2), broken), true);
-        assert.equal(judgeShouldStop(policy(1), adverse), false);
-        assert.equal(judgeShouldStop(policy(1), broken), true);
-        assert.equal(
+        // Act
+        const outcomes = [
+            judgeShouldStop(policy(2), calm),
+            judgeShouldStop(policy(2), adverse),
+            judgeShouldStop(policy(2), broken),
+            judgeShouldStop(policy(1), adverse),
+            judgeShouldStop(policy(1), broken),
             judgeShouldStop(
                 {
                     ...policy(2),
@@ -208,8 +206,10 @@ describe("stop-policy truth table", () => {
                 },
                 adverse,
             ),
-            false,
-        );
+        ];
+
+        // Assert
+        assert.deepEqual(outcomes, [false, true, true, false, true, false]);
     });
 });
 
@@ -245,16 +245,18 @@ describe("stop-policy execution", () => {
         const selection = ["primary-failure", "useful-write"];
 
         // Act
-        const v2 = await runCampaign(
-            stop.root,
-            { slotIds: selection },
-            { runContainer: container },
-        );
-        const v1 = await runCampaign(
-            legacy.root,
-            { slotIds: selection },
-            { runContainer: container },
-        );
+        const [v2, v1] = [
+            await runCampaign(
+                stop.root,
+                { slotIds: selection },
+                { runContainer: container },
+            ),
+            await runCampaign(
+                legacy.root,
+                { slotIds: selection },
+                { runContainer: container },
+            ),
+        ];
 
         // Assert
         assert.deepEqual(v2.ran, ["primary-failure"]);
@@ -333,7 +335,6 @@ describe("stop-policy execution", () => {
             };
         };
 
-        // Act
         await runCampaign(
             stop.root,
             { slotIds: selection },
@@ -346,16 +347,20 @@ describe("stop-policy execution", () => {
         );
         await assessCampaign(stop.root);
         await assessCampaign(legacy.root);
-        const v2 = await judgeCampaign(
-            stop.root,
-            { slotIds: selection },
-            { runContainer: judge },
-        );
-        const v1 = await judgeCampaign(
-            legacy.root,
-            { slotIds: selection },
-            { runContainer: judge },
-        );
+
+        // Act
+        const [v2, v1] = [
+            await judgeCampaign(
+                stop.root,
+                { slotIds: selection },
+                { runContainer: judge },
+            ),
+            await judgeCampaign(
+                legacy.root,
+                { slotIds: selection },
+                { runContainer: judge },
+            ),
+        ];
 
         // Assert
         assert.deepEqual(v2.judged, ["useful-write"], v2.problems.join("; "));
@@ -387,15 +392,18 @@ describe("stop-policy execution", () => {
             error: null,
         });
 
-        // Act
         await runCampaign(stop.root, {}, { runContainer: silent });
         await runCampaign(legacy.root, {}, { runContainer: silent });
-        const v2 = assessCampaign(stop.root, {
-            now: () => "2026-11-17T00:00:00.000Z",
-        });
-        const v1 = assessCampaign(legacy.root, {
-            now: () => "2026-11-17T00:00:00.000Z",
-        });
+
+        // Act
+        const [v2, v1] = [
+            assessCampaign(stop.root, {
+                now: () => "2026-11-17T00:00:00.000Z",
+            }),
+            assessCampaign(legacy.root, {
+                now: () => "2026-11-17T00:00:00.000Z",
+            }),
+        ];
 
         // Assert
         assert.equal(v2.stoppedAt, "s1");

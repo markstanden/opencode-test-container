@@ -102,11 +102,15 @@ function docsCampaign(overrides: Record<string, unknown> = {}): unknown {
 
 describe("suite validation", () => {
     it("accepts a discriminated skill-trigger case", () => {
+        // Act
         const parsed = validateSuite(suite());
+
+        // Assert
         assert.equal(parsed.ok, true);
     });
 
     it("rejects a trigger case without an exact target identity", () => {
+        // Act
         const parsed = validateSuite(
             suite({
                 cases: [
@@ -119,6 +123,8 @@ describe("suite validation", () => {
                 ],
             }),
         );
+
+        // Assert
         assert.equal(parsed.ok, false);
         assert.match(
             parsed.ok ? "" : parsed.problems.join("\n"),
@@ -127,6 +133,7 @@ describe("suite validation", () => {
     });
 
     it("rejects duplicate case ids", () => {
+        // Arrange
         const one = {
             caseId: "same",
             kind: "skill-trigger",
@@ -134,7 +141,10 @@ describe("suite validation", () => {
             expected: "activation",
             prompt: "A",
         };
+        // Act
         const parsed = validateSuite(suite({ cases: [one, { ...one }] }));
+
+        // Assert
         assert.equal(parsed.ok, false);
         assert.match(
             parsed.ok ? "" : parsed.problems.join("\n"),
@@ -143,6 +153,7 @@ describe("suite validation", () => {
     });
 
     it("rejects a docs case in a skill suite", () => {
+        // Act
         const parsed = validateSuite(
             suite({
                 cases: [
@@ -155,10 +166,13 @@ describe("suite validation", () => {
                 ],
             }),
         );
+
+        // Assert
         assert.equal(parsed.ok, false);
     });
 
     it("rejects a primaryCheck on a skill-trigger case", () => {
+        // Act
         const parsed = validateSuite(
             suite({
                 cases: [
@@ -177,6 +191,8 @@ describe("suite validation", () => {
                 ],
             }),
         );
+
+        // Assert
         assert.equal(parsed.ok, false);
         assert.match(
             parsed.ok ? "" : parsed.problems.join("\n"),
@@ -185,6 +201,7 @@ describe("suite validation", () => {
     });
 
     it("rejects an unknown field on a skill-trigger case", () => {
+        // Act
         const parsed = validateSuite(
             suite({
                 cases: [
@@ -199,6 +216,8 @@ describe("suite validation", () => {
                 ],
             }),
         );
+
+        // Assert
         assert.equal(parsed.ok, false);
         assert.match(
             parsed.ok ? "" : parsed.problems.join("\n"),
@@ -207,6 +226,7 @@ describe("suite validation", () => {
     });
 
     it("rejects an unknown field on a docs-task case", () => {
+        // Act
         const parsed = validateSuite(
             docsSuite({
                 cases: [
@@ -220,6 +240,8 @@ describe("suite validation", () => {
                 ],
             }),
         );
+
+        // Assert
         assert.equal(parsed.ok, false);
         assert.match(
             parsed.ok ? "" : parsed.problems.join("\n"),
@@ -228,6 +250,7 @@ describe("suite validation", () => {
     });
 
     it("accepts every documented field on a skill-trigger case", () => {
+        // Act
         const parsed = validateSuite(
             suite({
                 cases: [
@@ -245,16 +268,20 @@ describe("suite validation", () => {
                 ],
             }),
         );
+
+        // Assert
         assert.equal(parsed.ok, true);
     });
 });
 
 describe("campaign validation", () => {
     it("accepts a single-arm skill baseline", () => {
+        // Act & Assert
         assert.equal(validateCampaign(campaign()).ok, true);
     });
 
     it("refuses a NUL in a subject source path", () => {
+        // Act
         const parsed = validateCampaign(
             campaign({
                 subjects: [
@@ -265,6 +292,8 @@ describe("campaign validation", () => {
                 ],
             }),
         );
+
+        // Assert
         assert.equal(parsed.ok, false);
         assert.match(
             parsed.ok ? "" : parsed.problems.join("\n"),
@@ -273,6 +302,7 @@ describe("campaign validation", () => {
     });
 
     it("refuses an asset-named credential in a provider overlay", () => {
+        // Act
         const parsed = validateCampaign(
             campaign({
                 runtime: {
@@ -288,18 +318,24 @@ describe("campaign validation", () => {
                 },
             }),
         );
+
+        // Assert
         assert.equal(parsed.ok, false);
         assert.match(parsed.ok ? "" : parsed.problems.join("\n"), /credential/);
     });
 
     it("refuses a budget above the scheduled slot count", () => {
+        // Act
         const parsed = validateCampaign(
             campaign({ budgets: { trials: 2, judgeAttempts: 0 } }),
         );
+
+        // Assert
         assert.equal(parsed.ok, false);
     });
 
     it("refuses a schedule that names an undeclared arm", () => {
+        // Act
         const parsed = validateCampaign(
             campaign({
                 schedule: {
@@ -315,6 +351,8 @@ describe("campaign validation", () => {
                 },
             }),
         );
+
+        // Assert
         assert.equal(
             parsed.ok,
             true,
@@ -552,14 +590,20 @@ describe("docs primary-check and judge contract", () => {
 
 describe("path and identity syntax", () => {
     it("rejects absolute and parent paths", () => {
+        // Act & Assert
         assert.equal(isSafeRelativePath("/etc/passwd"), false);
+        // Act & Assert
         assert.equal(isSafeRelativePath("a/../b"), false);
+        // Act & Assert
         assert.equal(isSafeRelativePath("a/b.md"), true);
     });
 
     it("pins the identifier syntax", () => {
+        // Act & Assert
         assert.equal(ID_PATTERN.test("slot-1"), true);
+        // Act & Assert
         assert.equal(ID_PATTERN.test("../slot"), false);
+        // Act & Assert
         assert.equal(ID_PATTERN.test(""), false);
     });
 });

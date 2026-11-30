@@ -77,6 +77,13 @@ function input(overrides: Partial<FreezeInput> = {}): FreezeInput {
     };
 }
 
+/** A complete freeze record built from the clean input. */
+function frozenRecord(): FreezeRecord {
+    const outcome = freezeExperiment(input());
+    assert.equal(outcome.ok, true);
+    return (outcome as { ok: true; record: FreezeRecord }).record;
+}
+
 describe("delivery probe extraction", () => {
     it("reads the served description from the real request body", () => {
         // Arrange
@@ -262,27 +269,41 @@ describe("experiment freeze", () => {
         );
     });
 
-    it("writes a freeze exclusively and refuses the second write", () => {
+    it("writes a freeze exclusively", () => {
         // Arrange
         const dir = mkdtempSync(join(tmpdir(), "pd-freeze-"));
         const path = join(dir, "FROZEN.json");
-        const outcome = freezeExperiment(input());
-        assert.equal(outcome.ok, true);
+        const record = frozenRecord();
 
         try {
             // Act
-            const record = (outcome as { ok: true; record: FreezeRecord })
-                .record;
             const first = writeFreeze(path, record);
-            const second = writeFreeze(path, record);
 
             // Assert
             assert.equal(first.ok, true);
-            assert.equal(second.ok, false);
             assert.equal(
                 JSON.parse(readFileSync(path, "utf8")).campaign,
                 "pd-test",
             );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses the second write to an already-frozen file", () => {
+        // Arrange
+        const dir = mkdtempSync(join(tmpdir(), "pd-freeze-"));
+        const path = join(dir, "FROZEN.json");
+        const record = frozenRecord();
+        try {
+            // Arrange: the first write creates the frozen file.
+            assert.equal(writeFreeze(path, record).ok, true);
+
+            // Act
+            const second = writeFreeze(path, record);
+
+            // Assert
+            assert.equal(second.ok, false);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }

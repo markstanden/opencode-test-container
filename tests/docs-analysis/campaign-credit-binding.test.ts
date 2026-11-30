@@ -285,6 +285,8 @@ describe("credit binding through the analyser CLI", () => {
                 "--out",
                 out,
             ]);
+
+            // Assert
             const analysis = JSON.parse(
                 readFileSync(join(out, "analysis.json"), "utf8"),
             ) as {
@@ -298,7 +300,6 @@ describe("credit binding through the analyser CLI", () => {
             };
             const report = readFileSync(join(out, "REPORT.md"), "utf8");
 
-            // Assert
             assert.equal(run.status, 0);
             assert.equal(analysis.measures.arms.A?.recording.success, 1);
             assert.equal(analysis.measures.arms.B?.recording.success, 0);
@@ -333,6 +334,8 @@ describe("shared evidence verifier through the analyser CLI", () => {
                 "--out",
                 out,
             ]);
+
+            // Assert
             const analysis = JSON.parse(
                 readFileSync(join(out, "analysis.json"), "utf8"),
             ) as {
@@ -345,7 +348,6 @@ describe("shared evidence verifier through the analyser CLI", () => {
                 };
             };
 
-            // Assert
             assert.equal(run.status, 0);
             assert.equal(analysis.measures.arms.A?.recording.success, 0);
             assert.equal(
@@ -600,9 +602,13 @@ describe("real producer shapes and operation outcomes", () => {
         }
     });
 
+    // Why use process-spawn here: the operator-facing CLI stdout is the subject
+    // — the test asserts a dead heat never prints "qualified" — so the analyser
+    // runs as a child process exactly as an operator would run it.
     it("never tells the operator qualified on a dead heat", () => {
         // Arrange
         const { root } = campaign();
+        const out = mkdtempSync(join(tmpdir(), "pd-credit-cli-"));
         try {
             write(
                 join(root, "evidence/measures.json"),
@@ -622,7 +628,6 @@ describe("real producer shapes and operation outcomes", () => {
             });
 
             // Act
-            const out = mkdtempSync(join(tmpdir(), "pd-credit-cli-"));
             const run = spawnSync(
                 process.execPath,
                 [
@@ -636,28 +641,29 @@ describe("real producer shapes and operation outcomes", () => {
                 ],
                 { encoding: "utf8" },
             );
-            const report = readFileSync(join(out, "REPORT.md"), "utf8");
 
             // Assert
+            const report = readFileSync(join(out, "REPORT.md"), "utf8");
             assert.equal(run.status, 0);
             assert.ok(!String(run.stdout).includes("qualified"));
             assert.match(String(run.stdout), /no-promotion|inconclusive/);
             assert.match(report, /\*\*Personal-trial screen:\*\* no-promotion/);
         } finally {
             rmSync(root, { recursive: true, force: true });
+            rmSync(out, { recursive: true, force: true });
         }
     });
 
     it("cannot promote on a missing required answer", () => {
         // Arrange
         const { root } = campaign();
+        const out = mkdtempSync(join(tmpdir(), "pd-credit-out-"));
         try {
             rmSync(join(root, "gen/a/results/pd-A-r0-X/X/final.md"), {
                 force: true,
             });
 
             // Act
-            const out = mkdtempSync(join(tmpdir(), "pd-credit-out-"));
             const run = runAnalysis([
                 "--campaign",
                 join(root, "manifest.json"),
@@ -668,21 +674,19 @@ describe("real producer shapes and operation outcomes", () => {
             ]);
 
             // Assert: a refusal or an unpromotable decision, never a promotion.
-            if (run.status === 0) {
-                const analysis = JSON.parse(
-                    readFileSync(join(out, "analysis.json"), "utf8"),
-                ) as {
-                    measures: {
-                        personalTrial: { recommendation: string };
-                    };
-                };
-                assert.notEqual(
-                    analysis.measures.personalTrial.recommendation,
-                    "personal-trial",
-                );
-            } else {
-                assert.notEqual(run.status, 0);
-            }
+            const recommendation =
+                run.status === 0
+                    ? (
+                          JSON.parse(
+                              readFileSync(join(out, "analysis.json"), "utf8"),
+                          ) as {
+                              measures: {
+                                  personalTrial: { recommendation: string };
+                              };
+                          }
+                      ).measures.personalTrial.recommendation
+                    : "refused";
+            assert.notEqual(recommendation, "personal-trial");
         } finally {
             rmSync(root, { recursive: true, force: true });
         }

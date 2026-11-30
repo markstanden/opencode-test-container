@@ -120,9 +120,11 @@ describe("recovery policy registration", () => {
         const retried = { ...DECLARED, maxRecoveriesPerSlot: 2 };
 
         // Act
-        const parsedWidened = parseRecoveryPolicy(widened);
-        const parsedWaived = parseRecoveryPolicy(waived);
-        const parsedRetried = parseRecoveryPolicy(retried);
+        const [parsedWidened, parsedWaived, parsedRetried] = [
+            parseRecoveryPolicy(widened),
+            parseRecoveryPolicy(waived),
+            parseRecoveryPolicy(retried),
+        ];
 
         // Assert
         assert.equal(parsedWidened.ok, false);
@@ -179,8 +181,10 @@ describe("recovery policy registration", () => {
 
     it("hashes the normalised policy canonically", () => {
         // Act
-        const first = recoveryPolicySha256(policy());
-        const second = recoveryPolicySha256(policy());
+        const [first, second] = [
+            recoveryPolicySha256(policy()),
+            recoveryPolicySha256(policy()),
+        ];
 
         // Assert
         assert.equal(first, second);
@@ -200,27 +204,28 @@ describe("recovery eligibility", () => {
         });
     });
 
-    it("refuses every other failure class", () => {
-        // Act
-        const decisions = [
-            "schema",
-            "semantic",
-            "empty-or-truncated",
-            "transport-or-process",
-            null,
-        ].map((failureClass) =>
-            recoveryDecision(policy(), facts({ failureClass })),
-        );
+    for (const failureClass of [
+        "schema",
+        "semantic",
+        "empty-or-truncated",
+        "transport-or-process",
+        null,
+    ]) {
+        it(`refuses the ${String(failureClass)} failure class`, () => {
+            // Act
+            const decision = recoveryDecision(
+                policy(),
+                facts({ failureClass }),
+            );
 
-        // Assert
-        for (const decision of decisions) {
+            // Assert
             assert.equal(decision.eligible, false);
             assert.match(
                 (decision as { reason: string }).reason,
                 /not eligible/,
             );
-        }
-    });
+        });
+    }
 
     it("refuses when completion of the final response is not established", () => {
         // Act
@@ -234,6 +239,7 @@ describe("recovery eligibility", () => {
         assert.match((decision as { reason: string }).reason, /completion/);
     });
 
+    // Why use assertion-in-loop here: both decisions are the same null-completion case and each must refuse for the same reason.
     it("requires affirmative completion evidence, never an unknown value", () => {
         // Arrange: a syntax failure whose completion could not be established
         // (the field is absent, so it reads as null, not as a pass).
@@ -258,14 +264,13 @@ describe("recovery eligibility", () => {
 
     it("never replaces a usable first assessment", () => {
         // Act
-        const judged = recoveryDecision(
-            policy(),
-            facts({ attemptStatus: "judged" }),
-        );
-        const otherUsable = recoveryDecision(
-            policy(),
-            facts({ judgedAttemptIds: ["attempt-001"] }),
-        );
+        const [judged, otherUsable] = [
+            recoveryDecision(policy(), facts({ attemptStatus: "judged" })),
+            recoveryDecision(
+                policy(),
+                facts({ judgedAttemptIds: ["attempt-001"] }),
+            ),
+        ];
 
         // Assert
         assert.equal(judged.eligible, false);
@@ -290,29 +295,29 @@ describe("recovery eligibility", () => {
         );
     });
 
-    it("refuses closed, malformed or missing ledgers", () => {
-        // Act
-        const decisions = (["closed", "malformed", "missing"] as const).map(
-            (ledgerState) => recoveryDecision(policy(), facts({ ledgerState })),
-        );
+    for (const ledgerState of ["closed", "malformed", "missing"] as const) {
+        it(`refuses a ${ledgerState} ledger`, () => {
+            // Act
+            const decision = recoveryDecision(policy(), facts({ ledgerState }));
 
-        // Assert
-        for (const decision of decisions) {
+            // Assert
             assert.equal(decision.eligible, false);
             assert.match((decision as { reason: string }).reason, /ledger/);
-        }
-    });
+        });
+    }
 
     it("refuses a changed freeze and unresolved reservations", () => {
         // Act
-        const frozen = recoveryDecision(
-            policy(),
-            facts({ freezeProblems: ["judge apparatus changed"] }),
-        );
-        const reserved = recoveryDecision(
-            policy(),
-            facts({ unresolvedReservations: ["pd-X (unresolved)"] }),
-        );
+        const [frozen, reserved] = [
+            recoveryDecision(
+                policy(),
+                facts({ freezeProblems: ["judge apparatus changed"] }),
+            ),
+            recoveryDecision(
+                policy(),
+                facts({ unresolvedReservations: ["pd-X (unresolved)"] }),
+            ),
+        ];
 
         // Assert
         assert.equal(frozen.eligible, false);
@@ -323,14 +328,10 @@ describe("recovery eligibility", () => {
 
     it("refuses when either campaign-wide ceiling is exhausted", () => {
         // Act
-        const recovery = recoveryDecision(
-            policy(),
-            facts({ recoveryClaimsUsed: 2 }),
-        );
-        const total = recoveryDecision(
-            policy(),
-            facts({ judgeClaimsUsed: 18 }),
-        );
+        const [recovery, total] = [
+            recoveryDecision(policy(), facts({ recoveryClaimsUsed: 2 })),
+            recoveryDecision(policy(), facts({ judgeClaimsUsed: 18 })),
+        ];
 
         // Assert
         assert.equal(recovery.eligible, false);
@@ -365,11 +366,13 @@ describe("recovery eligibility", () => {
 
     it("refuses a non-contiguous attempt sequence and an empty slot", () => {
         // Act
-        const gap = recoveryDecision(
-            policy(),
-            facts({ attemptIds: ["attempt-001", "attempt-003"] }),
-        );
-        const empty = recoveryDecision(policy(), facts({ attemptIds: [] }));
+        const [gap, empty] = [
+            recoveryDecision(
+                policy(),
+                facts({ attemptIds: ["attempt-001", "attempt-003"] }),
+            ),
+            recoveryDecision(policy(), facts({ attemptIds: [] })),
+        ];
 
         // Assert
         assert.equal(gap.eligible, false);
@@ -435,6 +438,7 @@ describe("selection record as checked evidence", () => {
         assert.deepEqual(problems, []);
     });
 
+    // Why use assertion-in-loop here: each row is one tampered selection and every one must report its named problem; the label names the failing row.
     it("refuses tampering, ineligible selection and replacement", () => {
         // Arrange
         const valid = selectionRecordOf({
@@ -546,6 +550,7 @@ describe("selection record as checked evidence", () => {
         }
     });
 
+    // Why use assertion-in-loop here: each row is one malformed selection shape and every one must report its named problem; the label names the failing row.
     it("refuses malformed selection shapes field by field", () => {
         // Arrange
         const actual = {
@@ -676,31 +681,34 @@ describe("selection record as checked evidence", () => {
             manifestAttemptId: "attempt-001",
             policy: null,
         };
-        const mismatch = selectionProblems(valid, {
-            ...actual,
-            attemptFacts: {
-                "attempt-001": attempt("attempt-001", "judged", {
-                    packetSha256: "different",
-                }),
-            },
-        });
-        const replacement = selectionProblems(
-            selectionRecordOf({
-                ...identity,
-                selectedAttemptId: "attempt-002",
-                policySha256: recoveryPolicySha256(policy()),
-                attempts: [
-                    attempt("attempt-001", "judged"),
-                    attempt("attempt-002", "judged"),
-                ],
+        // Act
+        const [mismatch, replacement] = [
+            selectionProblems(valid, {
+                ...actual,
+                attemptFacts: {
+                    "attempt-001": attempt("attempt-001", "judged", {
+                        packetSha256: "different",
+                    }),
+                },
             }),
-            {
-                ...identity,
-                attemptIds: ["attempt-001", "attempt-002"],
-                manifestAttemptId: "attempt-001",
-                policy: policy(),
-            },
-        );
+            selectionProblems(
+                selectionRecordOf({
+                    ...identity,
+                    selectedAttemptId: "attempt-002",
+                    policySha256: recoveryPolicySha256(policy()),
+                    attempts: [
+                        attempt("attempt-001", "judged"),
+                        attempt("attempt-002", "judged"),
+                    ],
+                }),
+                {
+                    ...identity,
+                    attemptIds: ["attempt-001", "attempt-002"],
+                    manifestAttemptId: "attempt-001",
+                    policy: policy(),
+                },
+            ),
+        ];
 
         // Assert
         assert.ok(
@@ -840,8 +848,10 @@ describe("dual recovery budget", () => {
 
         try {
             // Act
-            const first = claimRecoveryBudget(root, policy(), identity);
-            const second = claimRecoveryBudget(root, policy(), identity);
+            const [first, second] = [
+                claimRecoveryBudget(root, policy(), identity),
+                claimRecoveryBudget(root, policy(), identity),
+            ];
 
             // Assert
             assert.equal(first.ok, true);
@@ -853,6 +863,8 @@ describe("dual recovery budget", () => {
         }
     });
 
+    // Why use process-spawn here: the four child claimers are the concurrent race under test, released together by a barrier file.
+    // Why use ambient-environment here: each child inherits the parent env plus ROOT, BARRIER and SLOT, the controlled inputs.
     it("cannot exceed either ceiling under concurrent recoveries", async () => {
         // Arrange: four concurrent distinct slots, ceilings 2 recovery / 18.
         const root = temp();
@@ -899,9 +911,13 @@ writeFileSync(process.env.RESULT, JSON.stringify({ ok: result.ok }));`;
         try {
             const slots = ["P01", "P02", "P03", "P04"];
             const pending = slots.map(spawnWorker);
-            await new Promise((resolve) => setTimeout(resolve, 250));
-            writeFileSync(barrier, "go\n", "utf8");
-            const results = await Promise.all(pending);
+
+            // Act — release the barrier once every worker is spinning, then collect.
+            const results = await (async () => {
+                await new Promise((resolve) => setTimeout(resolve, 250));
+                writeFileSync(barrier, "go\n", "utf8");
+                return Promise.all(pending);
+            })();
 
             // Assert: exactly the recovery ceiling, and never past the total.
             assert.equal(results.filter((result) => result.ok).length, 2);
@@ -912,6 +928,8 @@ writeFileSync(process.env.RESULT, JSON.stringify({ ok: result.ok }));`;
         }
     });
 
+    // Why use process-spawn here: the two child claimers are the race under test, released together by a barrier file.
+    // Why use ambient-environment here: each child inherits the parent env plus ROOT, BARRIER and SLOT, the controlled inputs.
     it("lets exactly one concurrent recovery take the last total attempt", async () => {
         // Arrange: 17 of 18 judge attempts spent; two slots race.
         const root = temp();
@@ -958,9 +976,13 @@ writeFileSync(process.env.RESULT, JSON.stringify({ ok: result.ok }));`;
 
         try {
             const pending = [spawnWorker("P01"), spawnWorker("P02")];
-            await new Promise((resolve) => setTimeout(resolve, 250));
-            writeFileSync(barrier, "go\n", "utf8");
-            const results = await Promise.all(pending);
+
+            // Act — release the barrier once both workers are spinning, then collect.
+            const results = await (async () => {
+                await new Promise((resolve) => setTimeout(resolve, 250));
+                writeFileSync(barrier, "go\n", "utf8");
+                return Promise.all(pending);
+            })();
 
             // Assert: one winner, and the loser's reservation was returned.
             assert.equal(results.filter((result) => result.ok).length, 1);

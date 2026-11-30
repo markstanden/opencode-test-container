@@ -134,8 +134,10 @@ describe("contained evidence reads", () => {
             writeFileSync(join(root, "docs", "nested", "file.md"), "x\n");
 
             // Act
-            const dangling = readContainedFile(root, "docs/dangling.md");
-            const directory = readContainedFile(root, "docs/nested");
+            const [dangling, directory] = [
+                readContainedFile(root, "docs/dangling.md"),
+                readContainedFile(root, "docs/nested"),
+            ];
 
             // Assert
             assert.equal(dangling.ok, false);
@@ -149,6 +151,8 @@ describe("contained evidence reads", () => {
         }
     });
 
+    // Why use assertion-in-loop here: the walk returns a fixed pair of
+    // documents and the loop asserts their one uniform contained payload.
     it("supports a contained relative symlink and reports its document", () => {
         // Arrange
         const root = workspace();
@@ -177,6 +181,8 @@ describe("contained evidence reads", () => {
         }
     });
 
+    // Why use process-spawn here: spawnSync only creates the FIFO fixture with
+    // the host mkfifo; the subject is the contained read refusing it.
     it("refuses a direct FIFO read without blocking", () => {
         // Arrange
         const root = workspace();
@@ -196,6 +202,8 @@ describe("contained evidence reads", () => {
         }
     });
 
+    // Why use process-spawn here: the injection swaps in a host mkfifo FIFO at
+    // the classified path, which is exactly the race the read must refuse.
     it("refuses a FIFO swapped in after classification", () => {
         // Arrange
         const root = workspace();
@@ -224,6 +232,8 @@ describe("contained evidence reads", () => {
         }
     });
 
+    // Why use process-spawn here: spawnSync only creates the FIFO fixture with
+    // the host mkfifo; the subject is the tree walk refusing it without hanging.
     it("does not read or hang on a FIFO during a tree walk", () => {
         // Arrange
         const root = workspace();

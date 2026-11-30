@@ -95,11 +95,13 @@ describe("environment rules", () => {
         const secret = "SUPERSECRET_VALUE";
 
         // Act
-        const invalid = environmentNameProblem("not a name");
-        const home = environmentNameProblem("HOME");
-        const xdg = environmentNameProblem("XDG_CONFIG_HOME");
-        const journal = environmentNameProblem("DOCS_OPERATION_JOURNAL_KEY");
-        const newline = environmentValueProblem("TOKEN", `${secret}\nmore`);
+        const [invalid, home, xdg, journal, newline] = [
+            environmentNameProblem("not a name"),
+            environmentNameProblem("HOME"),
+            environmentNameProblem("XDG_CONFIG_HOME"),
+            environmentNameProblem("DOCS_OPERATION_JOURNAL_KEY"),
+            environmentValueProblem("TOKEN", `${secret}\nmore`),
+        ];
 
         // Assert
         assert.match(invalid ?? "", /not a valid environment name/);
@@ -133,6 +135,8 @@ describe("environment rules", () => {
         );
     });
 
+    // Why use ambient-environment here: the test writes OTC_TEST_UNSAFE itself
+    // to the exact newline value under test and deletes it afterwards.
     it("refuses a value containing a newline when planning a trial", async () => {
         // Arrange
         const { dir, root } = await frozenRoot();
@@ -182,8 +186,10 @@ describe("environment rules", () => {
         const env = { A: "1", B: "2" };
 
         // Act
-        const text = environmentFileText(env, ["A"]);
-        const problems = environmentFileProblems(env, ["A", "B"], ["C"]);
+        const [text, problems] = [
+            environmentFileText(env, ["A"]),
+            environmentFileProblems(env, ["A", "B"], ["C"]),
+        ];
 
         // Assert
         assert.equal(text, "A=1\n");
@@ -192,7 +198,7 @@ describe("environment rules", () => {
 });
 
 describe("container ownership and mount syntax", () => {
-    it("passes an owned name and labels, and rejects comma/NUL sources", () => {
+    it("passes an owned name and labels", () => {
         // Arrange
         const plan: ContainerPlan = {
             imageId: IMAGE_ID,
@@ -209,17 +215,25 @@ describe("container ownership and mount syntax", () => {
 
         // Act
         const argv = containerArgv(plan);
-        const comma = mountProblems([
-            { source: "/tmp/a,b", target: "/workspace", readOnly: false },
-        ]);
-        const nul = mountProblems([
-            { source: "/tmp/a\0b", target: "/workspace", readOnly: false },
-        ]);
 
         // Assert
         assert.ok(argv.includes("--name"));
         assert.ok(argv.includes(plan.name ?? ""));
         assert.ok(argv.includes("otc.slot=s1"));
+    });
+
+    it("rejects comma and NUL mount sources", () => {
+        // Act
+        const [comma, nul] = [
+            mountProblems([
+                { source: "/tmp/a,b", target: "/workspace", readOnly: false },
+            ]),
+            mountProblems([
+                { source: "/tmp/a\0b", target: "/workspace", readOnly: false },
+            ]),
+        ];
+
+        // Assert
         assert.match(comma.join("; "), /may not contain a comma/);
         assert.match(nul.join("; "), /may not contain a NUL/);
     });

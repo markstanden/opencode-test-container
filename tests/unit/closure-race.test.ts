@@ -150,6 +150,10 @@ async function race(options: {
 }
 
 describe("closure and dispatch share one admission decision", () => {
+    // Why use assertion-in-loop here: the loop repeats the same race to expose
+    // an interleaving, not to cover distinct cases.
+    // Why use conditional-assertion here: the guarded checks are the invariant
+    // "closure succeeded implies no trial", so they apply only when close won.
     it("never closes before a dispatch that it then permits", async () => {
         for (let attempt = 0; attempt < 6; attempt += 1) {
             // Arrange
@@ -157,12 +161,12 @@ describe("closure and dispatch share one admission decision", () => {
             try {
                 // Act
                 const outcome = await race(made);
+
+                // Assert
                 const ledger = readLedger(made.root);
                 const names = ledger.events.map((event) => event.event);
                 const closeAt = names.indexOf("close");
                 const startAt = names.indexOf("trial-start");
-
-                // Assert
                 assert.equal(
                     closeAt !== -1 && startAt > closeAt,
                     false,
@@ -184,6 +188,8 @@ describe("closure and dispatch share one admission decision", () => {
 });
 
 describe("admission lock recovery", () => {
+    // Why use ambient-clock here: the test sets the lock's mtime 60 s in the
+    // past to make it stale; that elapsed age is exactly what recovery reads.
     it("fails closed on a stale lock and leaves it untouched", async () => {
         // Arrange
         const made = await root();
@@ -234,6 +240,10 @@ describe("admission lock recovery", () => {
         }
     });
 
+    // Why use ambient-clock here: the test sets the lock's mtime 60 s in the
+    // past so both contenders see the same stale lock.
+    // Why use process-spawn here: two real node contenders race one lock, which
+    // is the contention under test, both launched from the current executable.
     it("lets two recoverers contend without either entering", async () => {
         // Arrange
         const made = await root();
@@ -279,9 +289,9 @@ if (entered.ok) appendFileSync(log, "ENTERED\\n");
                     );
                 });
             const both = [contender(), contender()];
+            writeFileSync(start, "go\n", "utf8");
 
             // Act
-            writeFileSync(start, "go\n", "utf8");
             await Promise.all(both);
 
             // Assert

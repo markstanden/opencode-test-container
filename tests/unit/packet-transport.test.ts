@@ -98,6 +98,9 @@ async function largeRoot(size: number): Promise<{ dir: string; root: string }> {
 }
 
 describe("judge packet transport", () => {
+    // Why use assertion-in-loop here: each loop checks one uniform property
+    // across a returned collection — mount containment, no packet in argv, and
+    // every argument under the host's single-argument limit.
     it("streams a packet above the argument limit on stdin", async () => {
         // Arrange: 200 KiB of answer becomes part of the blinded packet.
         const { dir, root } = await largeRoot(200 * 1024);

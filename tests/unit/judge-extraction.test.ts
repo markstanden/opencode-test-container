@@ -143,32 +143,37 @@ describe("judge extraction parity", () => {
                 return;
             }
 
-            // Act
-            const rebuilt = buildPacket({ root, slot, testCase });
-            const registered = readFileSync(
-                join(
+            const observe = () => {
+                const rebuilt = buildPacket({ root, slot, testCase });
+                const registered = readFileSync(
+                    join(
+                        root,
+                        "evidence",
+                        "judgements",
+                        "useful-write",
+                        "attempt-001",
+                        "packet.md",
+                    ),
+                    "utf8",
+                );
+                const leaks = blindingProblems(registered, {
                     root,
-                    "evidence",
-                    "judgements",
-                    "useful-write",
-                    "attempt-001",
-                    "packet.md",
-                ),
-                "utf8",
-            );
-            const leaks = blindingProblems(registered, {
-                root,
-                campaignId: prepared.manifest.campaignId,
-                armIds: prepared.manifest.campaign.subjects.map(
-                    (arm) => arm.armId,
-                ),
-                slotIds: prepared.manifest.campaign.schedule.slots.map(
-                    (entry) => entry.slotId,
-                ),
-                caseIds: prepared.manifest.suite.cases.map(
-                    (entry) => entry.caseId,
-                ),
-            });
+                    campaignId: prepared.manifest.campaignId,
+                    armIds: prepared.manifest.campaign.subjects.map(
+                        (arm) => arm.armId,
+                    ),
+                    slotIds: prepared.manifest.campaign.schedule.slots.map(
+                        (entry) => entry.slotId,
+                    ),
+                    caseIds: prepared.manifest.suite.cases.map(
+                        (entry) => entry.caseId,
+                    ),
+                });
+                return { rebuilt, registered, leaks };
+            };
+
+            // Act
+            const { rebuilt, registered, leaks } = observe();
 
             // Assert
             assert.equal(rebuilt.ok, true);

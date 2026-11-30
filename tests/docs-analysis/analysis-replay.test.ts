@@ -28,6 +28,9 @@ interface Ledger {
 }
 
 describe("historical replay manifests", () => {
+    // Why use assertion-in-loop here: the loop walks the one published ledger
+    // and asserts the row-for-row agreement invariant; the rows are evidence
+    // for that single claim, and every message names the stamp.
     it("keeps the replication manifest consistent with the published attempt ledger", () => {
         // Arrange
         const ledger = JSON.parse(
@@ -40,21 +43,21 @@ describe("historical replay manifests", () => {
             ),
         ) as Ledger;
         const manifest = manifestOf("replication");
-
-        // Act
         const slots = manifest.schedule.slots;
-        const dispositions = new Map(
-            slots.map((slot) => [
-                slot.stamp,
-                slot.disposition ?? "first-attempt",
-            ]),
-        );
         const expectedDisposition = (status: string): string =>
             status === "replacement"
                 ? "replacement"
                 : status === "invalid-r04-premise"
                   ? "excluded"
                   : "first-attempt";
+
+        // Act
+        const dispositions = new Map(
+            slots.map((slot) => [
+                slot.stamp,
+                slot.disposition ?? "first-attempt",
+            ]),
+        );
 
         // Assert
         assert.equal(ledger.slots.length, 40);
@@ -92,13 +95,14 @@ describe("historical replay manifests", () => {
 
         // Act
         const slots = manifest.schedule.slots;
+
+        // Assert
         const pairIds = new Set(slots.map((slot) => slot.pairId));
         const r02 = manifest.scenarios.find(
             (scenario) => scenario.id === "R02",
         );
         const selection = manifest.policy.selection;
 
-        // Assert
         assert.equal(slots.length, 40);
         assert.equal(pairIds.size, 20);
         assert.deepEqual(
@@ -136,9 +140,10 @@ describe("historical replay manifests", () => {
 
         // Act
         const slots = manifest.schedule.slots;
-        const arms = manifest.arms.map((arm) => arm.id).sort();
 
         // Assert
+        const arms = manifest.arms.map((arm) => arm.id).sort();
+
         assert.deepEqual(arms, ["A", "B", "C", "D", "E", "F"]);
         assert.equal(slots.length, 48);
         assert.ok(

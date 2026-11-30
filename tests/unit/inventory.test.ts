@@ -73,16 +73,10 @@ describe("inventory identity", () => {
             assert.notEqual(linkEntry, undefined);
 
             // Act
-            const forward = inventoryEntryDifferences(
-                "doc.md",
-                fileEntry!,
-                linkEntry!,
-            );
-            const backward = inventoryEntryDifferences(
-                "doc.md",
-                linkEntry!,
-                fileEntry!,
-            );
+            const [forward, backward] = [
+                inventoryEntryDifferences("doc.md", fileEntry!, linkEntry!),
+                inventoryEntryDifferences("doc.md", linkEntry!, fileEntry!),
+            ];
 
             // Assert
             assert.match(forward.join("; "), /changed kind/);
@@ -135,6 +129,8 @@ describe("inventory identity", () => {
         }
     });
 
+    // Why use process-spawn here: spawnSync only creates the FIFO fixture with
+    // the host mkfifo; the subject is inventory refusing it without blocking.
     it("refuses a symlink to a FIFO without blocking", () => {
         // Arrange
         const root = tree();
@@ -196,6 +192,8 @@ describe("inventory identity", () => {
         }
     });
 
+    // Why use process-spawn here: spawnSync only creates the FIFO fixture with
+    // the host mkfifo; the subject is inventory's controlled refusal.
     it("refuses a FIFO with a controlled problem", () => {
         // Arrange
         const root = tree();
@@ -247,9 +245,10 @@ describe("versioned inventory identity", () => {
             writeFileSync(join(root, "read.md"), "text\n", { mode: 0o644 });
             mkdirSync(join(root, "empty"));
 
+            const historical = inventory(root);
+
             // Act
             const current = inventory(root, { version: 2 });
-            const historical = inventory(root);
 
             // Assert
             assert.equal(current.ok, true, current.ok ? "" : current.problem);
@@ -287,10 +286,10 @@ describe("versioned inventory identity", () => {
             });
             mkdirSync(join(root, "cache"));
             const before = entriesV2(root);
-
-            // Act
             chmodSync(join(root, "run.sh"), 0o644);
             rmdirSync(join(root, "cache"));
+
+            // Act
             const differences = inventoryDifferences(root, before, {
                 version: 2,
             });

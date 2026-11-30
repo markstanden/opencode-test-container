@@ -90,6 +90,8 @@ describe("plan builders", () => {
         );
     });
 
+    // Why use assertion-in-loop here: the loop checks one property of every
+    // argument the plan built, confirming none carries the packet payload.
     it("builds the judge attempt plan with its packet on stdin", () => {
         // Arrange
         const values = deepFreeze({
@@ -158,12 +160,16 @@ describe("plan builders", () => {
             name: "owned",
             labels,
         };
+        // The act mutates every caller-owned container the plan was given.
+        const mutateCaller = () => {
+            argv.push("mutated");
+            envNames.push("MUTATED");
+            labels["otc.owner"] = "mutated";
+        };
+        const first = buildAttemptPlan(values);
 
         // Act
-        const first = buildAttemptPlan(values);
-        argv.push("mutated");
-        envNames.push("MUTATED");
-        labels["otc.owner"] = "mutated";
+        mutateCaller();
 
         // Assert
         assert.deepEqual(first.argv, ["opencode"]);

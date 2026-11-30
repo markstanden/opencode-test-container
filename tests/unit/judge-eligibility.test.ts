@@ -222,8 +222,10 @@ describe("judge eligibility", () => {
             );
 
             // Act
-            const loaded = loadCampaignBundle(path);
-            const prepared = prepareCampaign(path, join(dir, "root"));
+            const [loaded, prepared] = [
+                loadCampaignBundle(path),
+                prepareCampaign(path, join(dir, "root")),
+            ];
 
             // Assert
             assert.equal(loaded.ok, false);
@@ -465,10 +467,14 @@ describe("recovery conflicts and concurrent closure", () => {
             const assessed = assessCampaign(root);
             assert.equal(assessed.ok, true, assessed.problems.join("; "));
 
+            const closeDuringPublication = async () => {
+                const judging = judgeCampaign(root, {}, { runContainer: runs });
+                await started;
+                return { judging, early: closeCampaign(root) };
+            };
+
             // Act: a close lands while a judge dispatch is in flight.
-            const judging = judgeCampaign(root, {}, { runContainer: runs });
-            await started;
-            const early = closeCampaign(root);
+            const { judging, early } = await closeDuringPublication();
 
             // Assert: the in-flight claim keeps the ledger open.
             assert.equal(early.ok, false);

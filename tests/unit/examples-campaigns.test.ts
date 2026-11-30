@@ -62,13 +62,16 @@ const repetitions = join(
 
 describe("shipped example campaigns", () => {
     it("finds at least one campaign to validate", () => {
+        // Act & Assert
         assert.ok(exampleCampaigns().length > 0);
     });
 
     for (const campaignPath of exampleCampaigns()) {
         it(`${relative(repoRoot, campaignPath)} validates with its suite`, () => {
+            // Act
             const loaded = loadCampaignBundle(campaignPath);
 
+            // Assert
             assert.deepEqual(
                 loaded.ok ? [] : loaded.problems,
                 [],
@@ -78,8 +81,12 @@ describe("shipped example campaigns", () => {
     }
 
     for (const campaignPath of exampleCampaigns()) {
+        // Why use assertion-in-loop here: each slot, arm and skill is one element of the shipped campaign and every one must resolve; the loop names the first dangling reference.
         it(`${relative(repoRoot, campaignPath)} has no dangling slots or skills`, () => {
+            // Act
             const loaded = loadCampaignBundle(campaignPath);
+
+            // Assert
             assert.equal(loaded.ok, true);
             if (!loaded.ok) return;
             const { campaign, suite } = loaded.value;
@@ -114,7 +121,10 @@ describe("shipped example campaigns", () => {
     }
 
     it("ships three repetitions of each of the three cases", () => {
+        // Act
         const loaded = loadCampaignBundle(repetitions);
+
+        // Assert
         assert.equal(loaded.ok, true);
         if (!loaded.ok) return;
         const { campaign, suite } = loaded.value;
@@ -141,15 +151,20 @@ describe("shipped example campaigns", () => {
 
 describe("shipped example workspaces", () => {
     it("stages the suite-relative fixture from a different working directory", () => {
+        // Arrange
         const elsewhere = mkdtempSync(join(tmpdir(), "otc-elsewhere-"));
         const root = join(elsewhere, "root");
         const previous = process.cwd();
         try {
             process.chdir(elsewhere);
+
+            // Act
             const prepared = prepareCampaign(
                 join(repoRoot, "examples", "skills", "campaign.json"),
                 root,
             );
+
+            // Assert
             assert.equal(
                 prepared.ok,
                 true,
@@ -183,6 +198,7 @@ describe("shipped example workspaces", () => {
     });
 
     it("plans the repetitions campaign with a user route and no provider traffic", async () => {
+        // Arrange
         const dir = mkdtempSync(join(tmpdir(), "otc-route-"));
         try {
             const loaded = loadCampaignBundle(repetitions);
@@ -235,33 +251,39 @@ describe("shipped example workspaces", () => {
                 `${JSON.stringify(substituted, null, 2)}\n`,
             );
 
-            const validated = loadCampaignBundle(campaignPath);
+            const root = join(dir, "root");
+
+            // Act
+            const [validated, prepared, frozen, dry] = [
+                loadCampaignBundle(campaignPath),
+                prepareCampaign(campaignPath, root),
+                await freezeCampaign(root, fakeImage as never),
+                await runCampaign(
+                    root,
+                    { dryRun: true },
+                    {
+                        runContainer: async () => {
+                            throw new Error("dry run started a container");
+                        },
+                    },
+                ),
+            ];
+
+            // Assert
             assert.deepEqual(
                 validated.ok ? [] : validated.problems,
                 [],
                 "the documented provider substitution must still validate",
             );
-            const root = join(dir, "root");
-            const prepared = prepareCampaign(campaignPath, root);
             assert.equal(
                 prepared.ok,
                 true,
                 prepared.ok ? "" : prepared.problems.join("; "),
             );
-            const frozen = await freezeCampaign(root, fakeImage as never);
             assert.equal(
                 frozen.ok,
                 true,
                 frozen.ok ? "" : frozen.problems.join("; "),
-            );
-            const dry = await runCampaign(
-                root,
-                { dryRun: true },
-                {
-                    runContainer: async () => {
-                        throw new Error("dry run started a container");
-                    },
-                },
             );
             assert.equal(dry.ok, true, dry.problems.join("; "));
             assert.equal(dry.ran.length, 9);

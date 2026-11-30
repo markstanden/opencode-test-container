@@ -134,11 +134,12 @@ describe("claim receipt ownership", () => {
                 note: "dispatch started",
             });
 
-            // Act / Assert
-            assert.throws(
-                () => advanceClaim(claimed.claim, "closed", { note: "closed" }),
-                /changed ownership/,
-            );
+            // Act
+            const advance = () =>
+                advanceClaim(claimed.claim, "closed", { note: "closed" });
+
+            // Assert
+            assert.throws(advance, /changed ownership/);
             assert.equal(persisted(claimed.claim.path).state, "spawned");
         } finally {
             rmSync(dir, { recursive: true, force: true });
@@ -223,12 +224,14 @@ describe("claim receipt ownership", () => {
             if (!first.ok) return;
 
             // Act
-            const released = releaseClaim(first.claim);
-            const retried = claimBudget(root, "judge", 1, {
-                stamp: "s1",
-                key: "s1/attempt-001",
-                at: "2026-01-01T00:00:01.000Z",
-            });
+            const [released, retried] = [
+                releaseClaim(first.claim),
+                claimBudget(root, "judge", 1, {
+                    stamp: "s1",
+                    key: "s1/attempt-001",
+                    at: "2026-01-01T00:00:01.000Z",
+                }),
+            ];
 
             // Assert
             assert.equal(released, true);

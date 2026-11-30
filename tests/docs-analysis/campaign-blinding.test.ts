@@ -67,10 +67,9 @@ describe("judge-packet blinding", () => {
     it("builds a packet with no arm label, arm path or stamp", () => {
         // Act
         const prompt = buildAcPrompt(packetInput());
-        const findings = blindingFindings("prompt", prompt);
 
         // Assert
-        assert.deepEqual(findings, []);
+        assert.deepEqual(blindingFindings("prompt", prompt), []);
     });
 
     it("keeps the declared lake, path and application evidence", () => {

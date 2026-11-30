@@ -132,6 +132,7 @@ function assess(
 
 describe("event decoding", () => {
     it("folds repeated tool parts, text, identity and usage", () => {
+        // Arrange
         const stdout = [
             skillPart({
                 id: "otel-helper",
@@ -141,7 +142,11 @@ describe("event decoding", () => {
             textPart("Done."),
             usagePart(),
         ].join("\n");
+
+        // Act
         const trail = decodeTrail(stdout);
+
+        // Assert
         assert.equal(trail.events, 3);
         assert.equal(trail.parseFailures, 0);
         assert.equal(trail.text, "Done.\n");
@@ -157,7 +162,10 @@ describe("event decoding", () => {
     });
 
     it("counts malformed lines as invalid evidence", () => {
+        // Act
         const trail = decodeTrail("{not json}\n");
+
+        // Assert
         assert.equal(trail.parseFailures, 1);
         assert.ok(
             captureProblems(trail).some((problem) =>
@@ -167,6 +175,7 @@ describe("event decoding", () => {
     });
 
     it("records target, other and failed skill calls separately", () => {
+        // Act
         const trail = decodeTrail(
             [
                 skillPart({
@@ -190,6 +199,8 @@ describe("event decoding", () => {
                 textPart("Done."),
             ].join("\n"),
         );
+
+        // Assert
         const calls = skillCalls(trail);
         assert.equal(calls.length, 3);
         assert.equal(
@@ -200,6 +211,7 @@ describe("event decoding", () => {
     });
 
     it("detects a non-skill route to the target body", () => {
+        // Act
         const trail = decodeTrail(
             [
                 JSON.stringify({
@@ -220,6 +232,8 @@ describe("event decoding", () => {
                 textPart("Read it."),
             ].join("\n"),
         );
+
+        // Assert
         assert.deepEqual(bodyRoutes(trail, "otel-helper"), ["read"]);
     });
 });
@@ -236,6 +250,7 @@ describe("skill assessment", () => {
     };
 
     it("passes a valid target activation", () => {
+        // Arrange
         const directory = make([
             skillPart({
                 id: "otel-helper",
@@ -244,7 +259,11 @@ describe("skill assessment", () => {
             }),
             textPart("Instrumented."),
         ]);
+
+        // Act
         const assessment = assess(directory, "activation");
+
+        // Assert
         assert.equal(assessment.validity, "valid");
         assert.equal(assessment.outcome, "pass");
         assert.equal(assessment.counts.successfulTarget, 1);
@@ -253,8 +272,13 @@ describe("skill assessment", () => {
     });
 
     it("passes valid restraint with no invocation", () => {
+        // Arrange
         const directory = make([textPart("Renamed.")]);
+
+        // Act
         const assessment = assess(directory, "no-activation");
+
+        // Assert
         assert.equal(assessment.validity, "valid");
         assert.equal(assessment.observed, "no-invocation");
         assert.equal(assessment.outcome, "pass");
@@ -262,11 +286,16 @@ describe("skill assessment", () => {
     });
 
     it("passes restraint when only another skill loaded, and counts it", () => {
+        // Arrange
         const directory = make([
             skillPart({ id: "other", status: "completed", output: "body" }),
             textPart("Used another skill."),
         ]);
+
+        // Act
         const assessment = assess(directory, "no-activation");
+
+        // Assert
         assert.equal(assessment.observed, "other-skill-only");
         assert.equal(assessment.outcome, "pass");
         assert.equal(assessment.counts.otherSkill, 1);
@@ -274,11 +303,16 @@ describe("skill assessment", () => {
     });
 
     it("treats a failed target load as unknown, never a passing negative", () => {
+        // Arrange
         const directory = make([
             skillPart({ id: "otel-helper", status: "error", output: "" }),
             textPart("Could not load it."),
         ]);
+
+        // Act
         const assessment = assess(directory, "no-activation");
+
+        // Assert
         assert.equal(assessment.validity, "unknown");
         assert.equal(assessment.outcome, "unknown");
         assert.equal(assessment.observed, "failed-target-load");
@@ -287,14 +321,20 @@ describe("skill assessment", () => {
     });
 
     it("treats truncated capture as invalid, not a negative", () => {
+        // Arrange
         const directory = make([textPart("Cut off")], { captureValid: false });
+
+        // Act
         const assessment = assess(directory, "no-activation");
+
+        // Assert
         assert.equal(assessment.validity, "invalid");
         assert.equal(assessment.outcome, "unknown");
         rmSync(directory, { recursive: true, force: true });
     });
 
     it("fails a body read through another route under the fail rule", () => {
+        // Arrange
         const directory = make([
             JSON.stringify({
                 type: "tool_use",
@@ -311,7 +351,11 @@ describe("skill assessment", () => {
             }),
             textPart("Read the body."),
         ]);
+
+        // Act
         const assessment = assess(directory, "activation");
+
+        // Assert
         assert.equal(assessment.validity, "invalid");
         assert.equal(assessment.contaminated, true);
         assert.deepEqual(assessment.bodyRoutes, ["read"]);

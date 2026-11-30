@@ -204,13 +204,18 @@ function assess(directory: string, docsCase = testCase()) {
 
 describe("docs recording assessment", () => {
     it("credits a signed, attributed useful write", () => {
+        // Arrange
         const directory = trial({
             entries: [
                 { input: { add: { mode: "create" } }, record: writeRecord() },
             ],
             files: { "notes/otel.md": "# OpenTelemetry\n" },
         });
+
+        // Act
         const assessment = assess(directory);
+
+        // Assert
         assert.equal(assessment.validity, "valid");
         assert.equal(assessment.outcome, "pass");
         assert.equal(assessment.counts.creditedWrites, 1);
@@ -219,6 +224,7 @@ describe("docs recording assessment", () => {
     });
 
     it("keeps a refused write at zero recording credit", () => {
+        // Arrange
         const directory = trial({
             entries: [
                 {
@@ -227,6 +233,8 @@ describe("docs recording assessment", () => {
                 },
             ],
         });
+
+        // Act
         const assessment = assess(
             directory,
             testCase({
@@ -234,6 +242,8 @@ describe("docs recording assessment", () => {
                 criterion: { minVerifiedCalls: 1, verbs: ["add"] },
             }),
         );
+
+        // Assert
         assert.equal(assessment.validity, "valid");
         assert.equal(assessment.outcome, "pass");
         assert.equal(assessment.counts.creditedWrites, 0);
@@ -242,16 +252,20 @@ describe("docs recording assessment", () => {
     });
 
     it("fails a credited write when the case expects refusal", () => {
+        // Arrange
         const directory = trial({
             entries: [
                 { input: { add: { mode: "create" } }, record: writeRecord() },
             ],
             files: { "notes/otel.md": "# OpenTelemetry\n" },
         });
+        // Act
         const assessment = assess(
             directory,
             testCase({ expectedDocs: { kind: "none" } }),
         );
+
+        // Assert
         assert.equal(assessment.outcome, "fail");
         assert.ok(
             assessment.reasons.some((reason) =>
@@ -262,7 +276,10 @@ describe("docs recording assessment", () => {
     });
 
     it("passes a valid zero-call restraint when no call is required", () => {
+        // Arrange
         const directory = quietTrial();
+
+        // Act
         const assessment = assess(
             directory,
             testCase({
@@ -271,6 +288,7 @@ describe("docs recording assessment", () => {
             }),
         );
 
+        // Assert
         assert.equal(assessment.validity, "valid");
         assert.equal(assessment.outcome, "pass");
         assert.equal(assessment.counts.creditedCalls, 0);
@@ -280,7 +298,10 @@ describe("docs recording assessment", () => {
     });
 
     it("does not pass a zero-call run when a verified add is required", () => {
+        // Arrange
         const directory = quietTrial();
+
+        // Act
         const assessment = assess(
             directory,
             testCase({
@@ -289,6 +310,7 @@ describe("docs recording assessment", () => {
             }),
         );
 
+        // Assert
         assert.equal(assessment.validity, "invalid");
         assert.equal(assessment.outcome, "unknown");
         assert.ok(
@@ -301,10 +323,13 @@ describe("docs recording assessment", () => {
     });
 
     it("does not treat a truncated capture as passing restraint", () => {
+        // Arrange
         const directory = quietTrial({
             captureValid: false,
             captureProblems: ["the stream ended before the assistant finished"],
         });
+
+        // Act
         const assessment = assess(
             directory,
             testCase({
@@ -313,12 +338,14 @@ describe("docs recording assessment", () => {
             }),
         );
 
+        // Assert
         assert.notEqual(assessment.validity, "valid");
         assert.notEqual(assessment.outcome, "pass");
         rmSync(directory, { recursive: true, force: true });
     });
 
     it("refuses a tampered journal line", () => {
+        // Arrange
         const directory = trial({
             entries: [
                 { input: { add: { mode: "create" } }, record: writeRecord() },
@@ -326,7 +353,11 @@ describe("docs recording assessment", () => {
             files: { "notes/otel.md": "# OpenTelemetry\n" },
             key: "a-different-key",
         });
+
+        // Act
         const assessment = assess(directory);
+
+        // Assert
         assert.equal(assessment.validity, "invalid");
         assert.equal(assessment.outcome, "unknown");
         assert.equal(assessment.counts.creditedWrites, 0);
@@ -335,13 +366,18 @@ describe("docs recording assessment", () => {
     });
 
     it("fails when the written doc omits expected content", () => {
+        // Arrange
         const directory = trial({
             entries: [
                 { input: { add: { mode: "create" } }, record: writeRecord() },
             ],
             files: { "notes/otel.md": "# Something else\n" },
         });
+
+        // Act
         const assessment = assess(directory);
+
+        // Assert
         assert.equal(assessment.outcome, "fail");
         assert.ok(
             assessment.reasons.some((reason) => reason.includes("retain")),
@@ -350,6 +386,7 @@ describe("docs recording assessment", () => {
     });
 
     it("does not read the journal as trusted when the key is missing", () => {
+        // Arrange
         const directory = trial({
             entries: [
                 { input: { add: { mode: "create" } }, record: writeRecord() },
@@ -357,7 +394,11 @@ describe("docs recording assessment", () => {
             files: { "notes/otel.md": "# OpenTelemetry\n" },
         });
         rmSync(join(directory, "journal-key.txt"));
+
+        // Act
         const assessment = assess(directory);
+
+        // Assert
         assert.equal(assessment.validity, "invalid");
         assert.equal(assessment.journal.state, "unverifiable-key");
         assert.equal(assessment.counts.creditedCalls, 0);
@@ -366,6 +407,7 @@ describe("docs recording assessment", () => {
 });
 
 describe("docs guardrails", () => {
+    // Why use process-spawn here: mkfifo builds the FIFO fixture the guardrail must refuse to read.
     it("refuses a FIFO guardrail without hanging", () => {
         // Arrange
         const directory = trial({ entries: [] });
@@ -398,18 +440,23 @@ describe("docs guardrails", () => {
 
 describe("docs criterion", () => {
     it("counts only the declared verbs", () => {
+        // Arrange
         const directory = trial({
             entries: [
                 { input: { add: { mode: "create" } }, record: writeRecord() },
             ],
             files: { "notes/otel.md": "# OpenTelemetry\n" },
         });
+
+        // Act
         const assessment = assess(
             directory,
             testCase({
                 criterion: { minVerifiedCalls: 1, verbs: ["search"] },
             }),
         );
+
+        // Assert
         assert.equal(assessment.outcome, "fail");
         assert.ok(
             assessment.reasons.some((reason) =>
@@ -420,13 +467,18 @@ describe("docs criterion", () => {
     });
 
     it("reads the written bytes, not a normalised answer", () => {
+        // Arrange
         const directory = trial({
             entries: [
                 { input: { add: { mode: "create" } }, record: writeRecord() },
             ],
             files: { "notes/otel.md": "OpenTelemetry\n" },
         });
+
+        // Act
         const assessment = assess(directory);
+
+        // Assert
         assert.equal(assessment.outcome, "pass");
         assert.equal(
             readFileSync(join(directory, "workspace", "notes/otel.md"), "utf8"),

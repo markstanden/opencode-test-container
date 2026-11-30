@@ -275,12 +275,14 @@ describe("durable trial reservations", () => {
         const two = await made(1);
 
         // Act
-        const raced = await race(one.dir, one.root, [["s1"]]);
-        const other = await runCampaign(
-            two.root,
-            { slotIds: ["s1"] },
-            { runContainer: scripted(join(two.dir, "other.log")) },
-        );
+        const [raced, other] = [
+            await race(one.dir, one.root, [["s1"]]),
+            await runCampaign(
+                two.root,
+                { slotIds: ["s1"] },
+                { runContainer: scripted(join(two.dir, "other.log")) },
+            ),
+        ];
 
         // Assert
         assert.equal(raced.dispatches, 1);
@@ -300,8 +302,10 @@ describe("durable trial reservations", () => {
         assert.equal(claimed.ok, true);
 
         // Act
-        const retry = await runCampaign(campaignRoot, { slotIds: ["s1"] });
-        const closed = closeCampaign(campaignRoot);
+        const [retry, closed] = [
+            await runCampaign(campaignRoot, { slotIds: ["s1"] }),
+            closeCampaign(campaignRoot),
+        ];
 
         // Assert
         assert.equal(retry.ran.length, 0);
@@ -343,9 +347,11 @@ describe("durable trial reservations", () => {
         });
 
         // Act
-        const closed = closeCampaign(campaignRoot);
-        const refunded = releaseClaim(spawned);
-        const retry = await runCampaign(campaignRoot, { slotIds: ["s2"] });
+        const [closed, refunded, retry] = [
+            closeCampaign(campaignRoot),
+            releaseClaim(spawned),
+            await runCampaign(campaignRoot, { slotIds: ["s2"] }),
+        ];
 
         // Assert
         assert.equal(closed.ok, false);

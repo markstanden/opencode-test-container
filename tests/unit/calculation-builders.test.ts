@@ -155,8 +155,10 @@ describe("report calculation", () => {
         };
 
         // Act
-        const first = reportFor(values);
-        const second = reportFor({ ...values, slots: [...values.slots] });
+        const [first, second] = [
+            reportFor(values),
+            reportFor({ ...values, slots: [...values.slots] }),
+        ];
 
         // Assert
         assert.deepEqual(first, second);
@@ -194,12 +196,10 @@ describe("freeze calculation", () => {
         const secondRoot = await rootOf("equal-two");
 
         // Act
-        const first = await freezeCampaign(firstRoot, fakeImage as never, now);
-        const second = await freezeCampaign(
-            secondRoot,
-            fakeImage as never,
-            now,
-        );
+        const [first, second] = [
+            await freezeCampaign(firstRoot, fakeImage as never, now),
+            await freezeCampaign(secondRoot, fakeImage as never, now),
+        ];
 
         // Assert
         assert.equal(first.ok, true);
@@ -258,8 +258,10 @@ describe("primary record calculation", () => {
         };
 
         // Act
-        const first = primaryRecordFor(facts, 42, outcome);
-        const second = primaryRecordFor(facts, 42, { ...outcome });
+        const [first, second] = [
+            primaryRecordFor(facts, 42, outcome),
+            primaryRecordFor(facts, 42, { ...outcome }),
+        ];
 
         // Assert
         assert.deepEqual(first, second);
@@ -267,11 +269,12 @@ describe("primary record calculation", () => {
         assert.equal(first.status, "fail");
         assert.equal(first.stdout.length, 16_000);
         assert.equal(first.stderr.length, 16_000);
-        for (const status of ["pass", "timeout", "error"] as const) {
-            assert.equal(
-                primaryRecordFor(facts, 1, { ...outcome, status }).status,
-                status,
-            );
-        }
+        assert.deepEqual(
+            (["pass", "timeout", "error"] as const).map(
+                (status) =>
+                    primaryRecordFor(facts, 1, { ...outcome, status }).status,
+            ),
+            ["pass", "timeout", "error"],
+        );
     });
 });

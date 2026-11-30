@@ -280,18 +280,20 @@ describe("product primary check", () => {
         const current = toolIdentity();
 
         // Act
-        const delivery = deliveryCheck(localRoot, {
-            ...current,
-            version: "99.0.0",
-        });
-        const summary = await runCampaign(
-            localRoot,
-            { slotIds: ["primary-failure"] },
-            {
-                runContainer: fakeContainer(),
-                tool: { ...current, version: "99.0.0" },
-            },
-        );
+        const [delivery, summary] = [
+            deliveryCheck(localRoot, {
+                ...current,
+                version: "99.0.0",
+            }),
+            await runCampaign(
+                localRoot,
+                { slotIds: ["primary-failure"] },
+                {
+                    runContainer: fakeContainer(),
+                    tool: { ...current, version: "99.0.0" },
+                },
+            ),
+        ];
 
         // Assert
         assert.equal(

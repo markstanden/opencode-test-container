@@ -50,75 +50,50 @@ const boundsOf = (overrides: TrialOverrides, weights?: UtilityWeights) => {
 };
 
 describe("unknown-component bounds", () => {
-    it("derives the documentation interval from every allowed outcome under the declared weights", () => {
-        // Arrange — a duplicate penalty below the misleading penalty widens the
-        // lowest possible document score; the interval must follow the policy.
-        const weights: UtilityWeights = {
-            ...DEFAULT_WEIGHTS,
-            useful: 3,
-            duplicate: -8,
-            taskFailure: -4,
-        };
+    // A duplicate penalty below the misleading penalty widens the lowest
+    // possible document score; the interval must follow the policy.
+    const declaredWeights: UtilityWeights = {
+        ...DEFAULT_WEIGHTS,
+        useful: 3,
+        duplicate: -8,
+        taskFailure: -4,
+    };
 
-        // Act
-        const unknownDocPass = boundsOf(
-            { outcome: undefined, primary: "pass" },
-            weights,
-        );
-        const unknownDocFail = boundsOf(
-            { outcome: undefined, primary: "fail" },
-            weights,
-        );
-        const bothUnknown = boundsOf(
-            { outcome: undefined, primary: "unknown" },
-            weights,
-        );
+    for (const [primary, expected] of [
+        ["pass", { low: -8, high: 3, assessed: false }],
+        ["fail", { low: -12, high: -1, assessed: false }],
+        ["unknown", { low: -12, high: 3, assessed: false }],
+    ] as const) {
+        it(`derives the documentation interval for a ${primary} primary result under the declared weights`, () => {
+            // Act
+            const bounds = boundsOf(
+                { outcome: undefined, primary },
+                declaredWeights,
+            );
 
-        // Assert
-        assert.deepEqual(unknownDocPass, {
-            low: -8,
-            high: 3,
-            assessed: false,
+            // Assert
+            assert.deepEqual(bounds, expected);
         });
-        assert.deepEqual(unknownDocFail, {
-            low: -12,
-            high: -1,
-            assessed: false,
-        });
-        assert.deepEqual(bothUnknown, {
-            low: -12,
-            high: 3,
-            assessed: false,
-        });
-    });
+    }
 
-    it("keeps the frozen default bounds: known pass [-5,+5], known fail [-10,0], both unknown [-10,+5]", () => {
-        // Act / Assert
-        assert.deepEqual(boundsOf({ outcome: undefined, primary: "pass" }), {
-            low: -5,
-            high: 5,
-            assessed: false,
+    for (const [primary, expected] of [
+        ["pass", { low: -5, high: 5, assessed: false }],
+        ["fail", { low: -10, high: 0, assessed: false }],
+        ["unknown", { low: -10, high: 5, assessed: false }],
+    ] as const) {
+        it(`keeps the frozen default bounds for a ${primary} primary result`, () => {
+            // Act & Assert
+            assert.deepEqual(
+                boundsOf({ outcome: undefined, primary }),
+                expected,
+            );
         });
-        assert.deepEqual(boundsOf({ outcome: undefined, primary: "fail" }), {
-            low: -10,
-            high: 0,
-            assessed: false,
-        });
-        assert.deepEqual(boundsOf({ outcome: undefined, primary: "unknown" }), {
-            low: -10,
-            high: 5,
-            assessed: false,
-        });
-    });
+    }
 
-    it("retains a known documentation outcome when the primary result is unknown", () => {
+    it("retains a useful documentation outcome when the primary result is unknown", () => {
         // Act
         const usefulWithUnknownTask = boundsOf({
             outcome: "useful-update",
-            primary: "unknown",
-        });
-        const misleadingWithUnknownTask = boundsOf({
-            outcome: "misleading",
             primary: "unknown",
         });
 
@@ -128,6 +103,16 @@ describe("unknown-component bounds", () => {
             high: 5,
             assessed: false,
         });
+    });
+
+    it("retains a misleading documentation outcome when the primary result is unknown", () => {
+        // Act
+        const misleadingWithUnknownTask = boundsOf({
+            outcome: "misleading",
+            primary: "unknown",
+        });
+
+        // Assert
         assert.deepEqual(misleadingWithUnknownTask, {
             low: -10,
             high: -5,
@@ -254,20 +239,26 @@ describe("scoreTrial", () => {
         assert.equal(scored.gateStatus, "missing");
     });
 
-    it("takes the observation disposition from the declared slot", () => {
+    it("takes the excluded disposition from the declared slot", () => {
         // Act
         const excluded = scoreTrial(
             record(),
             slot({ disposition: "excluded" }),
         );
+
+        // Assert
+        assert.equal(excluded.disposition, "excluded");
+        assert.equal(excluded.trial.planned, false);
+    });
+
+    it("takes the replacement disposition from the declared slot", () => {
+        // Act
         const replacement = scoreTrial(
             record(),
             slot({ disposition: "replacement" }),
         );
 
         // Assert
-        assert.equal(excluded.disposition, "excluded");
-        assert.equal(excluded.trial.planned, false);
         assert.equal(replacement.disposition, "replacement");
         assert.equal(replacement.trial.planned, true);
     });
@@ -420,45 +411,53 @@ describe("accounting", () => {
         assert.equal(counts.utilityTotal, 5);
     });
 
-    it("groups by arm and by scenario, using declared slots for denominators", () => {
-        // Arrange
-        const rows = [
-            scored(),
-            scored({
-                identity: {
-                    slot: 2,
-                    pairId: "P02",
-                    scenario: "R02",
-                    arm: "B",
-                    repetition: 0,
-                    stamp: "cc-B-r0-R02",
-                },
-                trial: { arm: "B", scenario: "R02" },
-            }),
-        ];
-        const slots = [
-            slot(),
-            slot({
+    const groupedRows = [
+        scored(),
+        scored({
+            identity: {
                 slot: 2,
-                stamp: "cc-B-r0-R02",
+                pairId: "P02",
                 scenario: "R02",
                 arm: "B",
-                pairId: "P02",
-            }),
-        ];
+                repetition: 0,
+                stamp: "cc-B-r0-R02",
+            },
+            trial: { arm: "B", scenario: "R02" },
+        }),
+    ];
+    const groupedSlots = [
+        slot(),
+        slot({
+            slot: 2,
+            stamp: "cc-B-r0-R02",
+            scenario: "R02",
+            arm: "B",
+            pairId: "P02",
+        }),
+    ];
 
+    it("groups by arm, using declared slots for denominators", () => {
         // Act
-        const byArm = accountByArm(rows, slots);
-        const byScenario = accountByScenarioArm(rows, slots);
+        const byArm = accountByArm(groupedRows, groupedSlots);
 
         // Assert
         assert.equal(byArm.A?.planned, 1);
         assert.equal(byArm.B?.planned, 1);
+    });
+
+    it("groups by scenario and arm, using declared slots for denominators", () => {
+        // Act
+        const byScenario = accountByScenarioArm(groupedRows, groupedSlots);
+
+        // Assert
         assert.equal(byScenario.A?.R01?.assessed, 1);
         assert.equal(byScenario.B?.R02?.assessed, 1);
         assert.equal(byScenario.A?.R02, undefined);
     });
 
+    // Why use multi-statement-act here: order independence is one comparison —
+    // the same observations are accounted in both orders, and equality between
+    // the pair is the single claim.
     it("is order-independent: shuffling observations changes no total", () => {
         // Arrange
         const rows = [
@@ -612,6 +611,9 @@ describe("pairing", () => {
         assert.deepEqual(comparison.interval, { low: 0, high: 0 });
     });
 
+    // Why use multi-statement-act here: adjacency independence is one
+    // comparison — the same pairs are observed in both orders, and equality of
+    // the comparisons is the single claim.
     it("never pairs by array adjacency: reordering observations changes nothing", () => {
         // Arrange
         const pairs = [

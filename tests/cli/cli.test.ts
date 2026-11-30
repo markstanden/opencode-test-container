@@ -63,16 +63,22 @@ describe("installed-shape CLI", () => {
     });
 
     it("prints a version", () => {
+        // Act
         const result = otc(["--version"], work);
+
+        // Assert
         assert.equal(result.status, 0);
         assert.match(result.stdout.trim(), /^\d+\.\d+\.\d+$/);
     });
 
     it("validates a campaign with quoted absolute paths", () => {
+        // Act
         const result = otc(
             ["validate", "--campaign", campaignPath, "--json"],
             work,
         );
+
+        // Assert
         assert.equal(result.status, 0, result.stderr);
         const parsed = JSON.parse(result.stdout) as Record<string, unknown>;
         assert.equal(parsed.ok, true);
@@ -81,6 +87,7 @@ describe("installed-shape CLI", () => {
     });
 
     it("prepares and observes status without writing on status", () => {
+        // Arrange
         const root = join(work, "campaign root");
         const prepared = otc(
             ["prepare", "--campaign", campaignPath, "--root", root],
@@ -92,7 +99,11 @@ describe("installed-shape CLI", () => {
             join(root, "prepare", "manifest.json"),
             "utf8",
         );
+
+        // Act
         const status = otc(["status", "--root", root, "--json"], work);
+
+        // Assert
         assert.equal(status.status, 0, status.stderr);
         const parsed = JSON.parse(status.stdout) as {
             state: string;
@@ -107,16 +118,22 @@ describe("installed-shape CLI", () => {
     });
 
     it("refuses an unknown option with a usage error", () => {
+        // Act
         const result = otc(["status", "--wat"], work);
+
+        // Assert
         assert.equal(result.status, 2);
         assert.match(result.stderr, /unknown option/);
     });
 
     it("returns a blocked status for a missing root", () => {
+        // Act
         const result = otc(
             ["status", "--root", join(work, "absent"), "--json"],
             work,
         );
+
+        // Assert
         assert.equal(result.status, 1);
         const parsed = JSON.parse(result.stdout) as { state: string };
         assert.equal(parsed.state, "blocked");
@@ -183,6 +200,7 @@ describe("installed-shape CLI", () => {
             false,
         );
     });
+    // Why use assertion-in-loop here: each args row is one rejected command and every one must exit 2 leaving the sentinel ledger byte-identical.
     it("refuses per-command flags and bad selectors without touching the ledger", () => {
         // Arrange: a root whose ledger is a sentinel we can compare byte for byte.
         const root = join(work, "intent-root");
@@ -235,7 +253,10 @@ describe("installed-shape CLI", () => {
 });
 
 describe("packaged consumer", () => {
+    // Why use process-spawn here: npm pack/install and the installed binary are the packaged consumer under test, all run in a throwaway directory.
+    // Why use assertion-in-loop here: each args row is one rejected command and every one must exit 2 leaving the sentinel ledger untouched.
     it("installs the tarball and runs the binary with no repository paths", () => {
+        // Arrange
         const consumer = mkdtempSync(join(tmpdir(), "otc consumer-"));
         const stage = stagePackageInputs(REPO);
         try {
@@ -265,11 +286,14 @@ describe("packaged consumer", () => {
             assert.equal(typeof filename, "string");
             const tarball = join(consumer, filename ?? "");
             assert.equal(existsSync(tarball), true);
+            // Act
             const installed = spawnSync(
                 "npm",
                 ["install", "--no-audit", "--no-fund", tarball],
                 { cwd: consumer, encoding: "utf8" },
             );
+
+            // Assert
             assert.equal(installed.status, 0, installed.stderr);
             const binary = join(consumer, "node_modules", ".bin", "otc");
             const help = spawnSync(binary, ["--help"], {

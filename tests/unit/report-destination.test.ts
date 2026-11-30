@@ -185,8 +185,10 @@ describe("report destination containment", () => {
         const normalised = join(root, "reports", "..", "evidence", "out");
 
         // Act
-        const one = analyseCampaign(root, preparedChild);
-        const two = analyseCampaign(root, normalised);
+        const [one, two] = [
+            analyseCampaign(root, preparedChild),
+            analyseCampaign(root, normalised),
+        ];
 
         // Assert
         assert.equal(one.ok, false);
@@ -221,8 +223,10 @@ describe("report destination containment", () => {
         const preparedOut = join(root, "prepare", "..cache", "review");
 
         // Act
-        const one = analyseCampaign(root, out);
-        const two = analyseCampaign(root, preparedOut);
+        const [one, two] = [
+            analyseCampaign(root, out),
+            analyseCampaign(root, preparedOut),
+        ];
 
         // Assert
         assert.equal(one.ok, false);

@@ -3,11 +3,18 @@ import assert from "node:assert/strict";
 import { escapeCell } from "../../src/evaluators/docs/analysis/render.ts";
 
 describe("table escaping variants", () => {
-    it("renders absent and object values as single-line cells", () => {
-        assert.equal(escapeCell(null), "null");
-        assert.equal(escapeCell(undefined), "undefined");
-        assert.equal(escapeCell({ a: 1 }), "[object Object]");
-        assert.equal(escapeCell("a\r\nb"), "a b");
-        assert.equal(escapeCell("  spaced  "), "spaced");
-    });
+    const cells: ReadonlyArray<readonly [string, unknown, string]> = [
+        ["absent", null, "null"],
+        ["undefined", undefined, "undefined"],
+        ["an object", { a: 1 }, "[object Object]"],
+        ["a CRLF newline", "a\r\nb", "a b"],
+        ["surrounding spaces", "  spaced  ", "spaced"],
+    ];
+
+    for (const [name, value, expected] of cells) {
+        it(`renders ${name} as a single-line cell`, () => {
+            // Act & Assert
+            assert.equal(escapeCell(value), expected);
+        });
+    }
 });

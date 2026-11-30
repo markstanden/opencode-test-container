@@ -7,6 +7,7 @@ import {
 
 describe("prod014 schedule adapter", () => {
     it("keeps stamps and scenario ids while mapping new field names", () => {
+        // Act
         const parsed = readLegacySchedule({
             campaign: "pd-20261111",
             generator: "declared pair order",
@@ -29,6 +30,7 @@ describe("prod014 schedule adapter", () => {
                 },
             ],
         });
+        // Assert
         assert.equal(parsed.ok, true);
         if (!parsed.ok) return;
         assert.equal(parsed.value.legacyCampaignId, "pd-20261111");
@@ -39,6 +41,7 @@ describe("prod014 schedule adapter", () => {
     });
 
     it("refuses a duplicate stamp instead of renaming it", () => {
+        // Act
         const parsed = readLegacySchedule({
             campaign: "c",
             slots: [
@@ -60,23 +63,27 @@ describe("prod014 schedule adapter", () => {
                 },
             ],
         });
+        // Assert
         assert.equal(parsed.ok, false);
     });
 });
 
 describe("prod014 manifest adapter", () => {
     it("preserves scenario-specific blocks verbatim", () => {
+        // Arrange
         const block = {
             id: "R02",
             kind: "update",
             mutationPolicy: { allowed: ["work/src/**"] },
         };
+        // Act
         const parsed = readLegacyManifest({
             schemaVersion: 1,
             campaign: { id: "pd-fresh", question: "q" },
             arms: [{ id: "A", label: "native" }],
             scenarios: [block],
         });
+        // Assert
         assert.equal(parsed.ok, true);
         if (!parsed.ok) return;
         assert.deepEqual(parsed.value.scenarios[0]?.legacy, {
@@ -85,7 +92,9 @@ describe("prod014 manifest adapter", () => {
     });
 
     it("refuses an unknown schema version", () => {
+        // Act
         const parsed = readLegacyManifest({ schemaVersion: 2 });
+        // Assert
         assert.equal(parsed.ok, false);
     });
 });

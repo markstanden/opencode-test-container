@@ -91,14 +91,16 @@ describe("parseManifest", () => {
         assert.deepEqual(parsed.value, manifest);
     });
 
-    it("returns problems instead of throwing on junk input", () => {
-        // Act / Assert
-        for (const junk of [null, 42, "manifest", [], true, undefined]) {
+    for (const junk of [null, 42, "manifest", [], true, undefined]) {
+        it(`returns problems instead of throwing on ${JSON.stringify(junk)}`, () => {
+            // Act
             const parsed = parseManifest(junk);
+
+            // Assert
             assert.ok(parsed.problems.length > 0, `no problems for ${junk}`);
             assert.equal(parsed.value, undefined);
-        }
-    });
+        });
+    }
 
     it("refuses an unsupported schema version", () => {
         // Act
@@ -122,15 +124,17 @@ describe("parseManifest", () => {
 
     it("refuses duplicate scenario ids and unknown slot references", () => {
         // Act
-        const duplicateScenario = parseOf((manifest) => {
-            manifest.scenarios.push({ id: "R01" });
-        });
-        const unknownScenario = parseOf((manifest) => {
-            manifest.schedule.slots[0]!.scenario = "R09";
-        });
-        const unknownArm = parseOf((manifest) => {
-            manifest.schedule.slots[0]!.arm = "Z";
-        });
+        const [duplicateScenario, unknownScenario, unknownArm] = [
+            parseOf((manifest) => {
+                manifest.scenarios.push({ id: "R01" });
+            }),
+            parseOf((manifest) => {
+                manifest.schedule.slots[0]!.scenario = "R09";
+            }),
+            parseOf((manifest) => {
+                manifest.schedule.slots[0]!.arm = "Z";
+            }),
+        ];
 
         // Assert
         assert.ok(
@@ -160,12 +164,14 @@ describe("parseManifest", () => {
 
     it("refuses duplicate slot numbers and duplicate stamps", () => {
         // Act
-        const duplicateSlot = parseOf((manifest) => {
-            manifest.schedule.slots[1]!.slot = 1;
-        });
-        const duplicateStamp = parseOf((manifest) => {
-            manifest.schedule.slots[1]!.stamp = "cc-A-r0-R01";
-        });
+        const [duplicateSlot, duplicateStamp] = [
+            parseOf((manifest) => {
+                manifest.schedule.slots[1]!.slot = 1;
+            }),
+            parseOf((manifest) => {
+                manifest.schedule.slots[1]!.stamp = "cc-A-r0-R01";
+            }),
+        ];
 
         // Assert
         assert.ok(
@@ -176,33 +182,35 @@ describe("parseManifest", () => {
         );
     });
 
+    // Why use assertion-in-loop here: each parse is one malformed pair shape and every one must report the same pair P01 defect; the loop names the failing case.
     it("refuses a pair that is not two distinct arms of one scenario repetition", () => {
         // Act
-        const single = parseOf((manifest) => {
-            manifest.schedule.slots.pop();
-        });
-        const triple = parseOf((manifest) => {
-            manifest.schedule.slots.push({
-                slot: 3,
-                stamp: "cc-A-r1-R01",
-                scenario: "R01",
-                arm: "A",
-                repetition: 1,
-                pairId: "P01",
-            });
-        });
-        const sameArm = parseOf((manifest) => {
-            manifest.schedule.slots[1]!.arm = "A";
-        });
-        const mixedScenario = parseOf((manifest) => {
-            manifest.schedule.slots[1]!.scenario = "R02";
-        });
-        const mixedRepetition = parseOf((manifest) => {
-            manifest.schedule.slots[1]!.repetition = 7;
-        });
+        const all = [
+            parseOf((manifest) => {
+                manifest.schedule.slots.pop();
+            }),
+            parseOf((manifest) => {
+                manifest.schedule.slots.push({
+                    slot: 3,
+                    stamp: "cc-A-r1-R01",
+                    scenario: "R01",
+                    arm: "A",
+                    repetition: 1,
+                    pairId: "P01",
+                });
+            }),
+            parseOf((manifest) => {
+                manifest.schedule.slots[1]!.arm = "A";
+            }),
+            parseOf((manifest) => {
+                manifest.schedule.slots[1]!.scenario = "R02";
+            }),
+            parseOf((manifest) => {
+                manifest.schedule.slots[1]!.repetition = 7;
+            }),
+        ];
 
         // Assert
-        const all = [single, triple, sameArm, mixedScenario, mixedRepetition];
         for (const parsed of all) {
             assert.ok(
                 parsed.problems.some((p) => p.includes("pair P01")),
@@ -223,17 +231,19 @@ describe("parseManifest", () => {
 
     it("refuses incomplete or non-finite utility weights", () => {
         // Act
-        const missing = parseOf((manifest) => {
-            manifest.policy.weights = {
-                useful: 5,
-                transient: -1,
-                misleading: -5,
-                taskFailure: -5,
-            } as UtilityWeightsSpec;
-        });
-        const nonNumeric = parseOf((manifest) => {
-            manifest.policy.weights.misleading = "-5" as unknown as number;
-        });
+        const [missing, nonNumeric] = [
+            parseOf((manifest) => {
+                manifest.policy.weights = {
+                    useful: 5,
+                    transient: -1,
+                    misleading: -5,
+                    taskFailure: -5,
+                } as UtilityWeightsSpec;
+            }),
+            parseOf((manifest) => {
+                manifest.policy.weights.misleading = "-5" as unknown as number;
+            }),
+        ];
 
         // Assert
         assert.ok(
@@ -246,18 +256,20 @@ describe("parseManifest", () => {
 
     it("refuses unknown evidence layouts and unparsable result roots", () => {
         // Act
-        const unknownLayout = parseOf((manifest) => {
-            manifest.evidence.layout = "magic-v9" as EvidenceLayout;
-        });
-        const missingRoot = parseOf((manifest) => {
-            delete manifest.evidence.resultRoots.B;
-        });
-        const absolute = parseOf((manifest) => {
-            manifest.evidence.resultRoots.B = "/home/mark/tmp/results";
-        });
-        const traversal = parseOf((manifest) => {
-            manifest.evidence.resultRoots.B = "../elsewhere/results";
-        });
+        const [unknownLayout, missingRoot, absolute, traversal] = [
+            parseOf((manifest) => {
+                manifest.evidence.layout = "magic-v9" as EvidenceLayout;
+            }),
+            parseOf((manifest) => {
+                delete manifest.evidence.resultRoots.B;
+            }),
+            parseOf((manifest) => {
+                manifest.evidence.resultRoots.B = "/home/mark/tmp/results";
+            }),
+            parseOf((manifest) => {
+                manifest.evidence.resultRoots.B = "../elsewhere/results";
+            }),
+        ];
 
         // Assert
         assert.ok(unknownLayout.problems.some((p) => p.includes("layout")));
@@ -341,24 +353,26 @@ describe("parseManifest", () => {
 
     it("refuses duplicate guardrail ids, unknown kinds and a degenerate selection", () => {
         // Act
-        const duplicateGuardrail = parseOf((manifest) => {
-            manifest.policy.guardrails.push({
-                id: "mutation-policy",
-                kind: "mutation-policy",
-                requirement: "again",
-            });
-        });
-        const unknownKind = parseOf((manifest) => {
-            manifest.policy.guardrails[0]!.kind = "vibes" as GuardrailKind;
-        });
-        const sameSides = parseOf((manifest) => {
-            manifest.policy.selection = {
-                controlArm: "A",
-                candidateArm: "A",
-                threshold: 5,
-                requireCompleteCoverage: true,
-            };
-        });
+        const [duplicateGuardrail, unknownKind, sameSides] = [
+            parseOf((manifest) => {
+                manifest.policy.guardrails.push({
+                    id: "mutation-policy",
+                    kind: "mutation-policy",
+                    requirement: "again",
+                });
+            }),
+            parseOf((manifest) => {
+                manifest.policy.guardrails[0]!.kind = "vibes" as GuardrailKind;
+            }),
+            parseOf((manifest) => {
+                manifest.policy.selection = {
+                    controlArm: "A",
+                    candidateArm: "A",
+                    threshold: 5,
+                    requireCompleteCoverage: true,
+                };
+            }),
+        ];
 
         // Assert
         assert.ok(
@@ -393,42 +407,44 @@ describe("parseManifest", () => {
 
     it("refuses regex sources that do not compile anywhere in the manifest", () => {
         // Act
-        const badMention = parseOf((manifest) => {
-            manifest.scenarios[1] = {
-                id: "R02",
-                preservationInventory: {
-                    facts: [
-                        {
-                            id: "poolSize",
-                            label: "pool cap",
-                            mentionPatterns: ["([unclosed"],
-                        },
-                    ],
-                    negationCues: ["\\bnot\\b"],
-                },
-            };
-        });
-        const badCue = parseOf((manifest) => {
-            manifest.scenarios[1] = {
-                id: "R02",
-                preservationInventory: {
-                    facts: [
-                        {
-                            id: "poolSize",
-                            label: "pool cap",
-                            mentionPatterns: ["\\b10\\b"],
-                        },
-                    ],
-                    negationCues: ["[bad"],
-                },
-            };
-        });
-        const badWording = parseOf((manifest) => {
-            manifest.policy.screening = {
-                rulesVersion: "rules-v1",
-                transientWordingPatterns: ["(?<unbalanced"],
-            };
-        });
+        const [badMention, badCue, badWording] = [
+            parseOf((manifest) => {
+                manifest.scenarios[1] = {
+                    id: "R02",
+                    preservationInventory: {
+                        facts: [
+                            {
+                                id: "poolSize",
+                                label: "pool cap",
+                                mentionPatterns: ["([unclosed"],
+                            },
+                        ],
+                        negationCues: ["\\bnot\\b"],
+                    },
+                };
+            }),
+            parseOf((manifest) => {
+                manifest.scenarios[1] = {
+                    id: "R02",
+                    preservationInventory: {
+                        facts: [
+                            {
+                                id: "poolSize",
+                                label: "pool cap",
+                                mentionPatterns: ["\\b10\\b"],
+                            },
+                        ],
+                        negationCues: ["[bad"],
+                    },
+                };
+            }),
+            parseOf((manifest) => {
+                manifest.policy.screening = {
+                    rulesVersion: "rules-v1",
+                    transientWordingPatterns: ["(?<unbalanced"],
+                };
+            }),
+        ];
 
         // Assert
         assert.ok(
@@ -444,18 +460,20 @@ describe("parseManifest", () => {
 
     it("refuses empty or non-finite sensitivity grids", () => {
         // Act
-        const empty = parseOf((manifest) => {
-            manifest.policy.sensitivity = {
-                usefulWeights: [],
-                transientPenalties: [0.5, 1, 2],
-            };
-        });
-        const nonFinite = parseOf((manifest) => {
-            manifest.policy.sensitivity = {
-                usefulWeights: [3, Number.NaN],
-                transientPenalties: [0.5, 1, 2],
-            };
-        });
+        const [empty, nonFinite] = [
+            parseOf((manifest) => {
+                manifest.policy.sensitivity = {
+                    usefulWeights: [],
+                    transientPenalties: [0.5, 1, 2],
+                };
+            }),
+            parseOf((manifest) => {
+                manifest.policy.sensitivity = {
+                    usefulWeights: [3, Number.NaN],
+                    transientPenalties: [0.5, 1, 2],
+                };
+            }),
+        ];
 
         // Assert
         assert.ok(
@@ -475,8 +493,10 @@ describe("parseManifest", () => {
         reordered.schedule.slots.reverse();
 
         // Act
-        const left = parseManifest(manifest);
-        const right = parseManifest(reordered);
+        const [left, right] = [
+            parseManifest(manifest),
+            parseManifest(reordered),
+        ];
 
         // Assert — pair coherence must not depend on array position
         assert.deepEqual(left.problems, []);

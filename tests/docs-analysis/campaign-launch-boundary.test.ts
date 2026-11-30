@@ -105,8 +105,10 @@ describe("campaign attempt ledger", () => {
 
     it("distinguishes a missing ledger from an open empty one", () => {
         // Act
-        const missing = parseCampaignLedger(undefined);
-        const empty = parseCampaignLedger("");
+        const [missing, empty] = [
+            parseCampaignLedger(undefined),
+            parseCampaignLedger(""),
+        ];
 
         // Assert
         assert.equal(missing.state, "missing");
@@ -249,19 +251,21 @@ describe("attempt selection", () => {
 
     it("requires recovery to name its own, later selection", () => {
         // Act
-        const absent = resolveRecoverySelection({});
-        const same = resolveRecoverySelection({
-            manifestAttemptId: "attempt-002",
-            recoveryAttemptId: "attempt-002",
-        });
-        const earlier = resolveRecoverySelection({
-            manifestAttemptId: "attempt-003",
-            recoveryAttemptId: "attempt-002",
-        });
-        const later = resolveRecoverySelection({
-            manifestAttemptId: "attempt-001",
-            recoveryAttemptId: "attempt-002",
-        });
+        const [absent, same, earlier, later] = [
+            resolveRecoverySelection({}),
+            resolveRecoverySelection({
+                manifestAttemptId: "attempt-002",
+                recoveryAttemptId: "attempt-002",
+            }),
+            resolveRecoverySelection({
+                manifestAttemptId: "attempt-003",
+                recoveryAttemptId: "attempt-002",
+            }),
+            resolveRecoverySelection({
+                manifestAttemptId: "attempt-001",
+                recoveryAttemptId: "attempt-002",
+            }),
+        ];
 
         // Assert
         assert.equal(absent.ok, false);
@@ -272,6 +276,8 @@ describe("attempt selection", () => {
 });
 
 describe("durable budget claims", () => {
+    // Why use process-spawn here: twelve child claimers are the race under test, all pointed at one budget root.
+    // Why use ambient-environment here: each child inherits the parent env plus ROOT, the controlled budget location.
     it("lets exactly the ceiling number of callers claim a slot", async () => {
         // Arrange
         const root = temp("race");
@@ -310,9 +316,8 @@ process.stdout.write(JSON.stringify(result));`;
                         ),
                 ),
             );
-            const winners = outcomes.filter((outcome) => outcome.ok);
-
             // Assert
+            const winners = outcomes.filter((outcome) => outcome.ok);
             assert.equal(winners.length, 5);
             assert.equal(readClaims(root, "trial").length, 5);
             assert.equal(
@@ -337,9 +342,11 @@ process.stdout.write(JSON.stringify(result));`;
 
         try {
             // Act
-            const trial = claimBudget(root, "trial", 1);
-            const refusedTrial = claimBudget(root, "trial", 1);
-            const judge = claimBudget(root, "judge", 1);
+            const [trial, refusedTrial, judge] = [
+                claimBudget(root, "trial", 1),
+                claimBudget(root, "trial", 1),
+                claimBudget(root, "judge", 1),
+            ];
 
             // Assert
             assert.equal(trial.ok, true);
@@ -374,26 +381,36 @@ process.stdout.write(JSON.stringify(result));`;
         }
     });
 
+    const reserveSpawnClose = (root: string) => {
+        const reserved = claimBudget(root, "judge", 3);
+        assert.equal(reserved.ok, true);
+        advanceClaim(
+            (
+                reserved as {
+                    claim: import("../../src/evaluators/docs/analysis/budget.ts").BudgetClaim;
+                }
+            ).claim,
+            "spawned",
+        );
+        const second = claimBudget(root, "judge", 3);
+        assert.equal(second.ok, true);
+        advanceClaim(
+            (
+                second as {
+                    claim: import("../../src/evaluators/docs/analysis/budget.ts").BudgetClaim;
+                }
+            ).claim,
+            "closed",
+        );
+    };
+
     it("separates a reservation, a spawned call and a closed call", () => {
         // Arrange
         const root = temp("states");
 
         try {
             // Act
-            const reserved = claimBudget(root, "judge", 3);
-            assert.equal(reserved.ok, true);
-            const first = reserved as {
-                claim: import("../../src/evaluators/docs/analysis/budget.ts").BudgetClaim;
-            };
-            advanceClaim(first.claim, "spawned");
-            const second = claimBudget(root, "judge", 3);
-            assert.equal(second.ok, true);
-            const spawned = (
-                second as {
-                    claim: import("../../src/evaluators/docs/analysis/budget.ts").BudgetClaim;
-                }
-            ).claim;
-            advanceClaim(spawned, "closed");
+            reserveSpawnClose(root);
 
             // Assert
             assert.deepEqual(claimUsage(root, "judge"), {
@@ -423,9 +440,9 @@ process.stdout.write(JSON.stringify(result));`;
                 "not json",
                 "utf8",
             );
-            const claims = readClaims(root, "trial");
 
             // Assert
+            const claims = readClaims(root, "trial");
             assert.equal(claims.length, 2);
             assert.equal(claims[1]?.state, "reserved");
             assert.match(claims[1]?.note ?? "", /unreadable/);
@@ -438,6 +455,7 @@ process.stdout.write(JSON.stringify(result));`;
         }
     });
 
+    // Why use assertion-in-loop here: the loop is a table of unusable ceilings, each refused by the same invariant, and its message names the failing value.
     it("refuses a non-integer or non-positive ceiling", () => {
         // Arrange
         const root = temp("ceiling");
@@ -473,9 +491,9 @@ process.stdout.write(JSON.stringify(result));`;
                 '{"state":"abandoned"}',
                 "utf8",
             );
-            const claims = readClaims(root, "trial");
 
             // Assert
+            const claims = readClaims(root, "trial");
             assert.equal(claims.length, 2);
             assert.equal(claims[1]?.state, "reserved");
             assert.match(claims[1]?.note ?? "", /unreadable/);
@@ -501,8 +519,7 @@ process.stdout.write(JSON.stringify(result));`;
             ).claim;
 
             // Act
-            const first = releaseClaim(claim);
-            const second = releaseClaim(claim);
+            const [first, second] = [releaseClaim(claim), releaseClaim(claim)];
 
             // Assert
             assert.equal(first, true);
@@ -546,16 +563,18 @@ describe("logical attempt ownership", () => {
         const root = temp("logical");
         try {
             // Act
-            const first = claimBudget(root, "judge", 4, {
-                stamp: "pd-A-r0-X",
-                attemptId: "attempt-002",
-                key: "pd-A-r0-X|attempt-002",
-            });
-            const second = claimBudget(root, "judge", 4, {
-                stamp: "pd-A-r0-X",
-                attemptId: "attempt-002",
-                key: "pd-A-r0-X|attempt-002",
-            });
+            const [first, second] = [
+                claimBudget(root, "judge", 4, {
+                    stamp: "pd-A-r0-X",
+                    attemptId: "attempt-002",
+                    key: "pd-A-r0-X|attempt-002",
+                }),
+                claimBudget(root, "judge", 4, {
+                    stamp: "pd-A-r0-X",
+                    attemptId: "attempt-002",
+                    key: "pd-A-r0-X|attempt-002",
+                }),
+            ];
 
             // Assert
             assert.equal(first.ok, true);
@@ -575,14 +594,16 @@ describe("logical attempt ownership", () => {
         const root = temp("last");
         try {
             // Act
-            const first = claimBudget(root, "trial", 1, {
-                stamp: "pd-A-r0-X",
-                key: "pd-A-r0-X",
-            });
-            const second = claimBudget(root, "trial", 1, {
-                stamp: "pd-B-r0-X",
-                key: "pd-B-r0-X",
-            });
+            const [first, second] = [
+                claimBudget(root, "trial", 1, {
+                    stamp: "pd-A-r0-X",
+                    key: "pd-A-r0-X",
+                }),
+                claimBudget(root, "trial", 1, {
+                    stamp: "pd-B-r0-X",
+                    key: "pd-B-r0-X",
+                }),
+            ];
 
             // Assert
             assert.equal(first.ok, true);
@@ -619,15 +640,17 @@ describe("logical attempt ownership", () => {
             );
 
             // Act
-            const releasedReserved = releaseClaim(
-                (
-                    reserved as {
-                        ok: true;
-                        claim: Parameters<typeof releaseClaim>[0];
-                    }
-                ).claim,
-            );
-            const releasedSpawned = releaseClaim(spawnedClaim);
+            const [releasedReserved, releasedSpawned] = [
+                releaseClaim(
+                    (
+                        reserved as {
+                            ok: true;
+                            claim: Parameters<typeof releaseClaim>[0];
+                        }
+                    ).claim,
+                ),
+                releaseClaim(spawnedClaim),
+            ];
 
             // Assert
             assert.equal(releasedReserved, true);
@@ -638,6 +661,8 @@ describe("logical attempt ownership", () => {
         }
     });
 
+    // Why use process-spawn here: the two child processes are the race under test, released together by a barrier file.
+    // Why use ambient-environment here: each child inherits the parent env plus ROOT and BARRIER, the controlled paths.
     it("arbitrates one logical attempt across two processes", async () => {
         // Arrange
         const root = temp("barrier");
@@ -680,11 +705,13 @@ writeFileSync(process.env.RESULT, JSON.stringify(result));`;
 
         try {
             const pending = [spawnWorker("one"), spawnWorker("two")];
-            // Wait until both worker files exist only after claims are done;
-            // the barrier is released once both processes are running.
-            await new Promise((resolve) => setTimeout(resolve, 250));
-            writeFileSync(barrier, "go\n", "utf8");
-            const results = await Promise.all(pending);
+
+            // Act — wait for both processes to start, release the barrier, then collect.
+            const results = await (async () => {
+                await new Promise((resolve) => setTimeout(resolve, 250));
+                writeFileSync(barrier, "go\n", "utf8");
+                return Promise.all(pending);
+            })();
 
             // Assert
             assert.equal(results.filter((result) => result.ok).length, 1);

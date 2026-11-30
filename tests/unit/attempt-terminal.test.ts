@@ -117,21 +117,26 @@ describe("assessment is terminal-only", () => {
                 },
             );
 
+            const runScenario = async () => {
+                await started;
+                const early = assessCampaign(made.root, {
+                    slotIds: ["primary-failure"],
+                    now: () => "2026-11-17T00:05:00.000Z",
+                });
+                const earlyFile = existsSync(
+                    assessmentPath(made.root, "primary-failure"),
+                );
+                releaseChecker();
+                const summary = await running;
+                const later = assessCampaign(made.root, {
+                    slotIds: ["primary-failure"],
+                    now: () => "2026-11-17T00:10:00.000Z",
+                });
+                return { early, earlyFile, summary, later };
+            };
+
             // Act
-            await started;
-            const early = assessCampaign(made.root, {
-                slotIds: ["primary-failure"],
-                now: () => "2026-11-17T00:05:00.000Z",
-            });
-            const earlyFile = existsSync(
-                assessmentPath(made.root, "primary-failure"),
-            );
-            releaseChecker();
-            const summary = await running;
-            const later = assessCampaign(made.root, {
-                slotIds: ["primary-failure"],
-                now: () => "2026-11-17T00:10:00.000Z",
-            });
+            const { early, earlyFile, summary, later } = await runScenario();
 
             // Assert
             assert.equal(summary.ok, true, summary.problems.join("; "));

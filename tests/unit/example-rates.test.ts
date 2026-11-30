@@ -39,6 +39,7 @@ function report(slots: ReturnType<typeof slot>[]) {
 
 describe("example rate summary", () => {
     it("counts three positive activations as 3/3 activation and 3/3 pass", () => {
+        // Act
         const summary = summariseRates(
             report([
                 slot(),
@@ -47,6 +48,7 @@ describe("example rate summary", () => {
             ]),
         );
 
+        // Assert
         assert.equal(summary.rows.length, 1);
         const row = summary.rows[0];
         assert.ok(row !== undefined);
@@ -58,11 +60,13 @@ describe("example rate summary", () => {
     });
 
     it("counts three negative non-activations as 0/3 activation and 3/3 pass", () => {
+        // Arrange
         const negative = {
             caseId: "negative-near-miss",
             expected: "no-activation",
             observed: "no-invocation",
         };
+        // Act
         const summary = summariseRates(
             report([
                 slot({ ...negative, repetitionId: "r0" }),
@@ -71,6 +75,7 @@ describe("example rate summary", () => {
             ]),
         );
 
+        // Assert
         const row = summary.rows[0];
         assert.ok(row !== undefined);
         assert.equal(row.activation.count, 0);
@@ -82,6 +87,7 @@ describe("example rate summary", () => {
     });
 
     it("counts three negative activations as 3/3 activation and 0/3 pass", () => {
+        // Act
         const summary = summariseRates(
             report([
                 slot({
@@ -107,6 +113,7 @@ describe("example rate summary", () => {
             ]),
         );
 
+        // Assert
         const row = summary.rows[0];
         assert.ok(row !== undefined);
         assert.equal(row.activation.count, 3);
@@ -116,6 +123,7 @@ describe("example rate summary", () => {
     });
 
     it("keeps only valid rows in the denominator and reports every exclusion", () => {
+        // Act
         const summary = summariseRates(
             report([
                 slot({ repetitionId: "r0" }),
@@ -144,6 +152,7 @@ describe("example rate summary", () => {
             ]),
         );
 
+        // Assert
         const row = summary.rows[0];
         assert.ok(row !== undefined);
         assert.equal(row.scheduled, 5);
@@ -156,6 +165,7 @@ describe("example rate summary", () => {
     });
 
     it("renders a zero denominator as unavailable, never as 0%", () => {
+        // Arrange
         const summary = summariseRates(
             report([slot({ validity: "invalid", outcome: "unknown" })]),
         );
@@ -163,13 +173,16 @@ describe("example rate summary", () => {
         assert.ok(row !== undefined);
         assert.equal(row.activation.rate, null);
         assert.equal(row.pass.rate, null);
+        // Act
         const rendered = renderRates(summary);
+        // Assert
         assert.match(rendered, /unavailable/);
         assert.doesNotMatch(rendered, /0%/);
         assert.doesNotMatch(rendered, /NaN|Infinity/);
     });
 
     it("keeps the same case in two arms as separate rows", () => {
+        // Act
         const summary = summariseRates(
             report([
                 slot({ armId: "before" }),
@@ -178,6 +191,7 @@ describe("example rate summary", () => {
             ]),
         );
 
+        // Assert
         assert.equal(summary.rows.length, 2);
         const before = summary.rows.find((row) => row.armId === "before");
         const after = summary.rows.find((row) => row.armId === "after");
@@ -186,6 +200,7 @@ describe("example rate summary", () => {
     });
 
     it("reports an explicit control separately from treatment rows", () => {
+        // Act
         const summary = summariseRates(
             report([
                 slot(),
@@ -197,6 +212,7 @@ describe("example rate summary", () => {
             { controls: ["explicit-invocation"] },
         );
 
+        // Assert
         assert.deepEqual(
             summary.rows.map((row) => row.caseId),
             ["positive-instrument"],
@@ -263,9 +279,9 @@ describe("sharded report merge", () => {
                 ["near-r2", negative],
             ]),
         );
+        const merged = mergeReports([first, second]);
 
         // Act
-        const merged = mergeReports([first, second]);
         const summary = summariseRates(merged);
 
         // Assert

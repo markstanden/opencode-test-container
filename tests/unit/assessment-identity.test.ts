@@ -208,18 +208,18 @@ describe("semantic assessment identity", () => {
         // Arrange
         const root = await rootOf();
         await run(root, ["s1"]);
-
-        // Act
         const first = assessCampaign(root, {
             now: () => "2026-11-17T00:00:00.000Z",
         });
         const before = record(root, "s1");
+
+        // Act
         const second = assessCampaign(root, {
             now: () => "2026-11-17T00:30:00.000Z",
         });
-        const after = record(root, "s1");
 
         // Assert
+        const after = record(root, "s1");
         assert.equal(first.ok, true, first.problems.join("; "));
         assert.equal(second.ok, true, second.problems.join("; "));
         assert.equal(after.assessedAt, "2026-11-17T00:00:00.000Z");
@@ -227,6 +227,8 @@ describe("semantic assessment identity", () => {
         assert.equal(assessmentEvents(root, "s1").length, 1);
     });
 
+    // Why use process-spawn here: both children are the race under test, spawned behind a start-file barrier.
+    // Why use assertion-in-loop here: each child result is one attempt of the same race and each must report ok.
     it("publishes one record when two processes assess the same slot", async () => {
         // Arrange
         const root = await rootOf();
@@ -271,8 +273,9 @@ console.log(JSON.stringify(result));
                 }),
         );
 
-        // Act
         writeFileSync(start, "go\n", "utf8");
+
+        // Act
         const results = await Promise.all(children);
 
         // Assert
@@ -287,6 +290,7 @@ console.log(JSON.stringify(result));
         assert.equal(existsSync(assessmentPath(root, "s1")), true);
     });
 
+    // Why use process-spawn here: mkfifo builds the FIFO fixture the assessor must reject.
     it("assesses an unsafe workspace entry as invalid without hanging", async () => {
         // Arrange
         const root = await rootOf();
@@ -302,9 +306,9 @@ console.log(JSON.stringify(result));
         const assessed = assessCampaign(root, {
             now: () => "2026-11-17T00:00:00.000Z",
         });
-        const stored = record(root, "s1");
 
         // Assert
+        const stored = record(root, "s1");
         assert.equal(assessed.ok, true, assessed.problems.join("; "));
         assert.equal(stored.validity, "invalid");
         assert.equal(stored.outcome, "unknown");
@@ -323,14 +327,15 @@ console.log(JSON.stringify(result));
         const assessed = assessCampaign(root, {
             now: () => "2026-11-17T00:00:00.000Z",
         });
-        const stored = record(root, "s1");
 
         // Assert
+        const stored = record(root, "s1");
         assert.equal(assessed.ok, true, assessed.problems.join("; "));
         assert.equal(stored.validity, "invalid");
         assert.match((stored.reasons as string[]).join("; "), /unsafe object/);
     });
 
+    // Why use process-spawn here: mkfifo builds the FIFO fixture that later becomes unsafe.
     it("blocks status when a workspace entry becomes unsafe after assessment", async () => {
         // Arrange
         const root = await rootOf();
@@ -378,21 +383,30 @@ console.log(JSON.stringify(result));
         assert.equal(assessmentEvents(root, "s1").length, 1);
     });
 
-    it("writes nothing before a trial has run, and assesses after it does", async () => {
+    it("writes nothing before a trial has run", async () => {
         // Arrange
         const root = await rootOf();
 
         // Act
         const early = assessCampaign(root);
-        await run(root, ["s1"]);
-        const later = assessCampaign(root, {
-            now: () => "2026-11-17T00:00:00.000Z",
-        });
 
         // Assert
         assert.equal(early.ok, true);
         assert.equal(early.summary.assessed, 0);
         assert.equal(early.skipped.length, 3);
+    });
+
+    it("assesses once a trial has run", async () => {
+        // Arrange
+        const root = await rootOf();
+        await run(root, ["s1"]);
+
+        // Act
+        const later = assessCampaign(root, {
+            now: () => "2026-11-17T00:00:00.000Z",
+        });
+
+        // Assert
         assert.equal(existsSync(assessmentPath(root, "s1")), true);
         assert.equal(later.summary.assessed, 1);
         assert.equal(later.summary.pass, 1);
@@ -441,8 +455,6 @@ console.log(JSON.stringify(result));
 
         // Act
         const refused = closeCampaign(root);
-        assessCampaign(root, { now: () => "2026-11-17T00:00:00.000Z" });
-        const closed = closeCampaign(root);
 
         // Assert
         assert.equal(refused.ok, false);
@@ -450,6 +462,18 @@ console.log(JSON.stringify(result));
             refused.ok ? "" : refused.problems.join("; "),
             /no checked assessment/,
         );
+    });
+
+    it("closes a completed slot once it has been assessed", async () => {
+        // Arrange
+        const root = await rootOf();
+        await run(root, ["s1"]);
+        assessCampaign(root, { now: () => "2026-11-17T00:00:00.000Z" });
+
+        // Act
+        const closed = closeCampaign(root);
+
+        // Assert
         assert.equal(
             closed.ok,
             true,
@@ -464,8 +488,10 @@ console.log(JSON.stringify(result));
         assessCampaign(root);
 
         // Act
-        const first = closeCampaign(root, () => "2026-11-17T00:00:00.000Z");
-        const second = closeCampaign(root, () => "2026-11-18T00:00:00.000Z");
+        const [first, second] = [
+            closeCampaign(root, () => "2026-11-17T00:00:00.000Z"),
+            closeCampaign(root, () => "2026-11-18T00:00:00.000Z"),
+        ];
 
         // Assert
         assert.equal(first.ok, true, first.ok ? "" : first.problems.join("; "));
@@ -677,9 +703,11 @@ describe("tampered assessment evidence", () => {
         );
 
         // Act
-        const status = statusOf(root);
-        const closed = closeCampaign(root);
-        const report = analyseCampaign(root, join(root, "reports", "drift"));
+        const [status, closed, report] = [
+            statusOf(root),
+            closeCampaign(root),
+            analyseCampaign(root, join(root, "reports", "drift")),
+        ];
 
         // Assert
         assert.equal(status.state, "blocked");
@@ -754,8 +782,10 @@ describe("tampered assessment evidence", () => {
         );
 
         // Act
-        const missingStatus = statusOf(missing);
-        const duplicateStatus = statusOf(duplicate);
+        const [missingStatus, duplicateStatus] = [
+            statusOf(missing),
+            statusOf(duplicate),
+        ];
 
         // Assert
         assert.match(missingStatus.problems.join("; "), /no ledger binding/);

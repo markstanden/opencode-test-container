@@ -66,23 +66,33 @@ function assertRefuses(
 }
 
 describe("freeze refusal branches", () => {
-    it("refuses a started or already-frozen experiment", () => {
-        assertRefuses({ started: true }, "refusing to freeze after a launch");
-        assertRefuses({ frozen: true }, "refusing to overwrite");
-    });
-
-    it("refuses a dirty arm, a short set, duplicate ids or identical delivery", () => {
-        assertRefuses(
+    const refusals: ReadonlyArray<
+        readonly [string, Partial<FreezeInput>, string]
+    > = [
+        [
+            "a started experiment",
+            { started: true },
+            "refusing to freeze after a launch",
+        ],
+        [
+            "an already-frozen experiment",
+            { frozen: true },
+            "refusing to overwrite",
+        ],
+        [
+            "a dirty arm",
             { arms: [{ ...arm("A"), clean: false }, arm("B", OTHER)] },
             "dirty",
-        );
-        assertRefuses({ arms: [arm("A")] }, "at least two arms");
-        assertRefuses({ arms: [arm("A"), arm("A")] }, "distinct");
-        assertRefuses({ arms: [arm("A"), arm("B")] }, "identical description");
-    });
-
-    it("refuses delivery that differs from registration", () => {
-        assertRefuses(
+        ],
+        ["a single arm", { arms: [arm("A")] }, "at least two arms"],
+        ["duplicate arm ids", { arms: [arm("A"), arm("A")] }, "distinct"],
+        [
+            "an identical arm delivery",
+            { arms: [arm("A"), arm("B")] },
+            "identical description",
+        ],
+        [
+            "a delivered hash that differs",
             {
                 arms: [
                     { ...arm("A"), deliveredHash: sha256Text("drift") },
@@ -90,32 +100,38 @@ describe("freeze refusal branches", () => {
                 ],
             },
             "delivered description differs",
-        );
-        assertRefuses(
+        ],
+        [
+            "a delivered length that differs",
             {
                 arms: [{ ...arm("A"), deliveredChars: 1 }, arm("B", OTHER)],
             },
             "delivered description length differs",
-        );
-    });
-
-    it("refuses missing image, CLI, measurement, ceilings or rules", () => {
-        assertRefuses({ imageId: null }, "no container image identity");
-        assertRefuses({ containerCli: null }, "no container CLI identity");
-        assertRefuses(
+        ],
+        [
+            "a missing image identity",
+            { imageId: null },
+            "no container image identity",
+        ],
+        [
+            "a missing CLI identity",
+            { containerCli: null },
+            "no container CLI identity",
+        ],
+        [
+            "a missing measurement declaration",
             { measurementSha256: null },
             "no measurement declaration",
-        );
-        assertRefuses({ ceilings: null }, "ceiling");
-        assertRefuses({ stoppingRules: [] }, "stopping");
-    });
-
-    it("refuses empty or escaping inventories", () => {
-        assertRefuses(
+        ],
+        ["missing ceilings", { ceilings: null }, "ceiling"],
+        ["missing stopping rules", { stoppingRules: [] }, "stopping"],
+        [
+            "an empty inventory",
             { inventories: [{ path: "rubrics", files: [] }] },
             "is empty",
-        );
-        assertRefuses(
+        ],
+        [
+            "an inventory entry outside its directory",
             {
                 inventories: [
                     {
@@ -130,28 +146,44 @@ describe("freeze refusal branches", () => {
                 ],
             },
             "outside rubrics",
-        );
-        assertRefuses(
+        ],
+        [
+            "a blank inventory directory",
             { inventories: [{ path: " ", files: [] }] },
             "directory path",
-        );
-    });
-
-    it("refuses empty inputs, blank identities and degenerate ceilings", () => {
-        assertRefuses({ files: [] }, "no immutable inputs");
-        assertRefuses(
+        ],
+        ["no immutable inputs", { files: [] }, "no immutable inputs"],
+        [
+            "a blank input path",
             { files: [{ path: " ", sha256: sha256Text("a") }] },
             "path and a hash",
-        );
-        assertRefuses(
+        ],
+        [
+            "a blank input hash",
             { files: [{ path: "a.json", sha256: " " }] },
             "path and a hash",
-        );
-        assertRefuses({ imageId: " " }, "no container image identity");
-        assertRefuses({ ceilings: { trial: 0, judge: 1 } }, "ceilings");
-    });
+        ],
+        [
+            "a blank image identity",
+            { imageId: " " },
+            "no container image identity",
+        ],
+        [
+            "degenerate ceilings",
+            { ceilings: { trial: 0, judge: 1 } },
+            "ceilings",
+        ],
+    ];
+
+    for (const [name, overrides, fragment] of refusals) {
+        it(`refuses ${name}`, () => {
+            // Act & Assert
+            assertRefuses(overrides, fragment);
+        });
+    }
 
     it("deduplicates repeated file paths by path", () => {
+        // Act
         const outcome = freezeExperiment(
             input({
                 files: [
@@ -160,6 +192,8 @@ describe("freeze refusal branches", () => {
                 ],
             }),
         );
+
+        // Assert
         assert.equal(outcome.ok, true);
         if (!outcome.ok) return;
         assert.equal(outcome.record.files.length, 1);

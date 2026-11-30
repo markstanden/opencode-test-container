@@ -8,18 +8,24 @@ function node(script: string, options: Parameters<typeof runCommand>[2] = {}) {
 }
 
 describe("bounded process capture", () => {
-    it("accepts output exactly at the byte cap and rejects one byte over", async () => {
-        // Arrange / Act
+    it("accepts output exactly at the byte cap", async () => {
+        // Act
         const atCap = await node("process.stdout.write('abcd')", {
-            maxBuffer: 4,
-        });
-        const overCap = await node("process.stdout.write('abcde')", {
             maxBuffer: 4,
         });
 
         // Assert
         assert.equal(atCap.stdout, "abcd");
         assert.equal(atCap.overflowed, false);
+    });
+
+    it("rejects output one byte over the byte cap", async () => {
+        // Act
+        const overCap = await node("process.stdout.write('abcde')", {
+            maxBuffer: 4,
+        });
+
+        // Assert
         assert.equal(overCap.overflowed, true);
         assert.equal(
             overCap.stdout,
@@ -121,6 +127,8 @@ describe("bounded process capture", () => {
         );
     });
 
+    // Why use ambient-clock here: the test measures elapsed wall time around a
+    // 50 ms timeout to prove it does not wait for the child's 5 s timer.
     it("bounds a timeout and terminates the child", async () => {
         // Arrange
         const started = Date.now();

@@ -194,12 +194,14 @@ function plan(value: Prepared, trialDir: string) {
 
 describe("arm instruction staging", () => {
     it("refuses an arm instruction when the fixture already ships AGENTS.md", async () => {
+        // Arrange
         const value = await prepared({
             fixture: true,
             fixtureAgents: true,
             inline: false,
             instruction: "arm guidance\n",
         });
+        // Act
         const summary = await runCampaign(
             value.root,
             { dryRun: true },
@@ -210,6 +212,7 @@ describe("arm instruction staging", () => {
             },
         );
 
+        // Assert
         assert.equal(summary.ok, false);
         assert.ok(
             summary.problems.some((problem) =>
@@ -228,6 +231,7 @@ describe("arm instruction staging", () => {
     });
 
     it("refuses an arm instruction when case.files already created AGENTS.md", async () => {
+        // Arrange
         const value = await prepared({
             fixture: true,
             fixtureAgents: true,
@@ -235,8 +239,10 @@ describe("arm instruction staging", () => {
             instruction: "arm guidance\n",
         });
         const trialDir = mkdtempSync(join(tmpdir(), "otc-plan-"));
+        // Act
         const planned = plan(value, trialDir);
 
+        // Assert
         assert.equal(planned.ok, false);
         assert.ok(
             planned.problems.some((problem) =>
@@ -251,6 +257,7 @@ describe("arm instruction staging", () => {
     });
 
     it("stages exactly the arm's bytes when nothing else owns AGENTS.md", async () => {
+        // Arrange
         const value = await prepared({
             fixture: true,
             fixtureAgents: false,
@@ -258,8 +265,10 @@ describe("arm instruction staging", () => {
             instruction: "arm guidance\n",
         });
         const trialDir = mkdtempSync(join(tmpdir(), "otc-plan-"));
+        // Act
         const planned = plan(value, trialDir);
 
+        // Assert
         assert.equal(
             planned.ok,
             true,
@@ -274,6 +283,7 @@ describe("arm instruction staging", () => {
     });
 
     it("keeps inline bytes over a fixture AGENTS.md when no instruction collides", async () => {
+        // Act
         const value = await prepared({
             fixture: true,
             fixtureAgents: true,
@@ -281,6 +291,7 @@ describe("arm instruction staging", () => {
             instruction: null,
         });
 
+        // Assert
         assert.equal(
             readFileSync(
                 join(value.root, "prepare", "workspaces", "c1", "AGENTS.md"),
@@ -291,7 +302,10 @@ describe("arm instruction staging", () => {
         rmSync(value.dir, { recursive: true, force: true });
     });
 
+    // Why use assertion-in-loop here: the loop stages the two fixed arms of a
+    // single A/B comparison, and both sides are the subject under test.
     it("stages different guidance per arm over one identical fixture and skill", async () => {
+        // Arrange
         const dir = mkdtempSync(join(tmpdir(), "otc-staging-ab-"));
         write(join(dir, "skills", "otel-helper", "SKILL.md"), "skill body\n");
         write(join(dir, "fixture", "src", "app.ts"), "export const app = 1;\n");
@@ -376,6 +390,7 @@ describe("arm instruction staging", () => {
             string,
             { guidance: string; skill: string; fixture: string }
         >();
+        // Act
         for (const armId of ["before", "after"]) {
             const arm: StagedArm | undefined = result.manifest.subjects.find(
                 (entry) => entry.armId === armId,
@@ -425,6 +440,7 @@ describe("arm instruction staging", () => {
             rmSync(trialDir, { recursive: true, force: true });
         }
 
+        // Assert
         assert.equal(staged.get("before")?.guidance, "before guidance\n");
         assert.equal(staged.get("after")?.guidance, "after guidance\n");
         assert.equal(staged.get("before")?.skill, staged.get("after")?.skill);

@@ -64,26 +64,36 @@ function followUp(text: string): unknown[] {
 
 describe("scripted response selection", () => {
     it("starts every fresh identical conversation with the tool call", () => {
-        const first = selectResponse(plan, start(PROMPT));
-        const second = selectResponse(plan, start(PROMPT));
+        // Act
+        const [first, second] = [
+            selectResponse(plan, start(PROMPT)),
+            selectResponse(plan, start(PROMPT)),
+        ];
 
+        // Assert
         assert.equal(first.tool, "skill");
         assert.equal(second.tool, "skill");
     });
 
     it("continues one conversation to its final text after the tool result", () => {
+        // Act
         const reply = selectResponse(plan, followUp(PROMPT));
 
+        // Assert
         assert.equal(reply.tool, undefined);
         assert.equal(reply.text, "Instrumented the checkout service.");
     });
 
     it("keeps interleaved conversations independent", () => {
-        const a = selectResponse(plan, start(PROMPT));
-        const b = selectResponse(plan, start(PROMPT));
-        const aFollow = selectResponse(plan, followUp(PROMPT));
-        const bFollow = selectResponse(plan, followUp(PROMPT));
+        // Act
+        const [a, b, aFollow, bFollow] = [
+            selectResponse(plan, start(PROMPT)),
+            selectResponse(plan, start(PROMPT)),
+            selectResponse(plan, followUp(PROMPT)),
+            selectResponse(plan, followUp(PROMPT)),
+        ];
 
+        // Assert
         assert.equal(a.tool, "skill");
         assert.equal(b.tool, "skill");
         assert.equal(aFollow.text, "Instrumented the checkout service.");
@@ -91,15 +101,22 @@ describe("scripted response selection", () => {
     });
 
     it("replays an identical retried request without advancing", () => {
+        // Arrange
         const body = followUp(PROMPT);
-        const first = selectResponse(plan, body);
-        const retry = selectResponse(plan, body);
 
+        // Act
+        const [first, retry] = [
+            selectResponse(plan, body),
+            selectResponse(plan, body),
+        ];
+
+        // Assert
         assert.deepEqual(retry, first);
         assert.equal(retry.text, "Instrumented the checkout service.");
     });
 
     it("restarts at the first response for a new matching user turn", () => {
+        // Arrange
         const continued = [
             ...followUp(PROMPT),
             {
@@ -108,30 +125,40 @@ describe("scripted response selection", () => {
             },
             { role: "user", content: PROMPT },
         ];
+
+        // Act
         const reply = selectResponse(plan, continued);
 
+        // Assert
         assert.equal(reply.tool, "skill");
     });
 
     it("serves a text-only plan without inventing a tool turn", () => {
+        // Act
         const reply = selectResponse(plan, start(OTHER));
 
+        // Assert
         assert.equal(reply.tool, undefined);
         assert.equal(reply.text, "Renamed `total` to `subtotal`.");
     });
 
     it("falls back when nothing matches, including for follow-ups", () => {
-        const fresh = selectResponse(plan, start("Something else entirely."));
-        const follow = selectResponse(plan, [
-            ...start("Something else entirely."),
-            { role: "assistant", content: "An answer." },
-        ]);
+        // Act
+        const [fresh, follow] = [
+            selectResponse(plan, start("Something else entirely.")),
+            selectResponse(plan, [
+                ...start("Something else entirely."),
+                { role: "assistant", content: "An answer." },
+            ]),
+        ];
 
+        // Assert
         assert.equal(fresh.text, "No scripted response matched this prompt.");
         assert.equal(follow.text, "No scripted response matched this prompt.");
     });
 
     it("reads content-array user messages", () => {
+        // Arrange
         const body = [
             {
                 role: "user",
@@ -139,11 +166,16 @@ describe("scripted response selection", () => {
             },
         ];
 
-        assert.equal(userText(body), PROMPT);
-        assert.equal(selectResponse(plan, body).tool, "skill");
+        // Act
+        const [text, selection] = [userText(body), selectResponse(plan, body)];
+
+        // Assert
+        assert.equal(text, PROMPT);
+        assert.equal(selection.tool, "skill");
     });
 
     it("advances through a multi-response plan by assistant turns", () => {
+        // Arrange
         const multi = {
             entries: [
                 {
@@ -156,25 +188,30 @@ describe("scripted response selection", () => {
                 },
             ],
         };
-        const first = selectResponse(multi, start("three steps"));
-        const second = selectResponse(multi, [
-            ...start("three steps"),
-            { role: "assistant", content: null, tool_calls: [] },
-        ]);
-        const third = selectResponse(multi, [
-            ...start("three steps"),
-            { role: "assistant", content: null, tool_calls: [] },
-            { role: "tool", tool_call_id: "c1", content: "a" },
-            { role: "assistant", content: null, tool_calls: [] },
-            { role: "tool", tool_call_id: "c2", content: "b" },
-        ]);
+        // Act
+        const [first, second, third] = [
+            selectResponse(multi, start("three steps")),
+            selectResponse(multi, [
+                ...start("three steps"),
+                { role: "assistant", content: null, tool_calls: [] },
+            ]),
+            selectResponse(multi, [
+                ...start("three steps"),
+                { role: "assistant", content: null, tool_calls: [] },
+                { role: "tool", tool_call_id: "c1", content: "a" },
+                { role: "assistant", content: null, tool_calls: [] },
+                { role: "tool", tool_call_id: "c2", content: "b" },
+            ]),
+        ];
 
+        // Assert
         assert.equal(first.tool, "skill");
         assert.equal(second.tool, "skill");
         assert.equal(third.text, "Done.");
     });
 
     it("clamps to the last response rather than failing past the plan", () => {
+        // Arrange
         const body = [
             ...start(PROMPT),
             { role: "assistant", content: null, tool_calls: [] },
@@ -182,6 +219,7 @@ describe("scripted response selection", () => {
             { role: "assistant", content: "and again" },
         ];
 
+        // Act & Assert
         assert.equal(
             selectResponse(plan, body).text,
             "Instrumented the checkout service.",

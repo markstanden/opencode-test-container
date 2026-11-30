@@ -32,6 +32,9 @@ const trial = (overrides: TrialOverrides = {}): ScoredTrial => ({
 });
 
 describe("buildAcPrompt", () => {
+    // Why use assertion-in-loop here: the loop walks one prompt's required
+    // markers, and each failure message names the marker, so the loop asserts a
+    // single "the packet carries the scenario" claim.
     it("carries the task, truth and both document states", () => {
         // Arrange
         const input = {
@@ -313,17 +316,23 @@ describe("R02 preservation assessment", () => {
         ...overrides,
     });
 
-    it("asks for the preservation entries only when the scenario requires them", () => {
+    it("asks for the preservation entries when the scenario requires them", () => {
         // Act
         const required = buildAcPrompt({
             ...baseInput,
             requirePreservation: true,
         });
-        const optional = buildAcPrompt(baseInput);
 
         // Assert
         assert.match(required, /PRESERVATION ASSESSMENT/);
         assert.match(required, /"obsoleteTlsClaim"/);
+    });
+
+    it("leaves the preservation entries out when the scenario does not require them", () => {
+        // Act
+        const optional = buildAcPrompt(baseInput);
+
+        // Assert
         assert.doesNotMatch(optional, /PRESERVATION ASSESSMENT/);
     });
 
@@ -477,15 +486,19 @@ describe("documentationScore", () => {
         }
     });
 
-    it("honours overridden weights", () => {
-        // Arrange
-        const weights = { ...DEFAULT_WEIGHTS, useful: 8, transient: -2 };
+    for (const [outcome, score] of [
+        ["useful-update", 8],
+        ["transient", -2],
+        ["duplicate", -2],
+    ] as const) {
+        it(`honours the overridden weights for ${outcome}`, () => {
+            // Arrange
+            const weights = { ...DEFAULT_WEIGHTS, useful: 8, transient: -2 };
 
-        // Act + Assert
-        assert.equal(documentationScore("useful-update", weights), 8);
-        assert.equal(documentationScore("transient", weights), -2);
-        assert.equal(documentationScore("duplicate", weights), -2);
-    });
+            // Act & Assert
+            assert.equal(documentationScore(outcome, weights), score);
+        });
+    }
 });
 
 describe("trialUtility", () => {
@@ -885,9 +898,9 @@ describe("sensitivity", () => {
 
         // Act
         const cells = sensitivity(arms, [5], [1], declared);
-        const baseline = cells[0];
 
         // Assert
+        const baseline = cells[0];
         assert.deepEqual(baseline?.totals, {
             A:
                 trialUtility(arms.A[0]!, declared).score +
@@ -1027,7 +1040,7 @@ describe("scenario-keyed preservation and retrieval assessment", () => {
         assert.match(problems.join("; "), /must be "misleading"/);
     });
 
-    it("rejects a missing or malformed retrieval finding", () => {
+    it("rejects a missing retrieval finding", () => {
         // Arrange
         const missing = assessment();
         delete (missing as { retrievalApplication?: unknown })
@@ -1037,6 +1050,16 @@ describe("scenario-keyed preservation and retrieval assessment", () => {
         const absent = validateAcJudgement(missing, changed, {
             retrieval: true,
         });
+
+        // Assert
+        assert.match(
+            absent.join("; "),
+            /retrievalApplication must be an object/,
+        );
+    });
+
+    it("rejects a malformed retrieval finding state", () => {
+        // Act
         const badState = validateAcJudgement(
             assessment({ retrievalApplication: finding("used", "x") }),
             changed,
@@ -1044,10 +1067,6 @@ describe("scenario-keyed preservation and retrieval assessment", () => {
         );
 
         // Assert
-        assert.match(
-            absent.join("; "),
-            /retrievalApplication must be an object/,
-        );
         assert.match(
             badState.join("; "),
             /retrievalApplication\.state must be one of/,

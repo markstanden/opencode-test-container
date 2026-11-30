@@ -137,8 +137,9 @@ describe("analysis receipt binding", () => {
         const space = workspace("receipt-stable");
         const second = join(space.dir, "out-two");
         try {
-            // Act
             assert.equal(analyse(space).status, 0);
+
+            // Act
             const rerun = runCli([
                 "--campaign",
                 space.manifest,
@@ -147,9 +148,9 @@ describe("analysis receipt binding", () => {
                 "--out",
                 second,
             ]);
-            assert.equal(rerun.status, 0, rerun.stderr);
 
             // Assert
+            assert.equal(rerun.status, 0, rerun.stderr);
             assert.equal(
                 readFileSync(join(space.out, "analysis.json"), "utf8"),
                 readFileSync(join(second, "analysis.json"), "utf8"),
@@ -260,8 +261,6 @@ describe("analysis receipt binding", () => {
                 `${JSON.stringify(raw, null, 4)}\n`,
             );
             assert.equal(analyse(changed).status, 0);
-
-            // Act
             const before = readJson<Receipt>(
                 join(space.out, "analysis-receipt.json"),
             );
@@ -274,6 +273,8 @@ describe("analysis receipt binding", () => {
             const afterByReference = new Map(
                 after.inputs.map((input) => [input.reference, input]),
             );
+
+            // Act
             const differing = [
                 ...new Set([
                     ...beforeByReference.keys(),
@@ -524,6 +525,9 @@ describe("analysis publication safety", () => {
 });
 
 describe("capture, usage and ledger observability", () => {
+    // Why use assertion-in-loop here: the loop covers the one usage-field table
+    // and asserts a single invariant — every field with no telemetry is
+    // unknown, never zero.
     it("keeps absent token telemetry and cost unknown, never zero", () => {
         // Arrange
         const space = workspace("usage-absent");
@@ -674,6 +678,9 @@ describe("token coverage through the CLI", () => {
         writeFileSync(join(space.evidence, trail), `${lines.join("\n")}\n`);
     };
 
+    // Why use assertion-in-loop here: every field of the one observed step
+    // shares one outcome — unknown, not zero — so the loop is that invariant
+    // rather than four separate cases.
     it("counts a step with no token fields as an observed step with every field unknown", () => {
         // Arrange
         const space = workspace("usage-no-tokens");
@@ -712,6 +719,9 @@ describe("token coverage through the CLI", () => {
         }
     });
 
+    // Why use assertion-in-loop here: every field of the one explicit-zero step
+    // is measured independently at zero, so the loop restates one per-field
+    // rule rather than reporting four cases.
     it("keeps explicit zero token counts measured independently per field", () => {
         // Arrange
         const space = workspace("usage-explicit-zero");
@@ -753,6 +763,9 @@ describe("token coverage through the CLI", () => {
         }
     });
 
+    // Why use assertion-in-loop here: the unreported fields form one table with
+    // one shared outcome — unknown while input stays measured — so the loop
+    // asserts that single rule.
     it("keeps unreported fields unknown when a step reports only input", () => {
         // Arrange — the reported case: one step per trial, input only.
         const space = workspace("usage-input-only");
@@ -900,26 +913,20 @@ describe("screening evidence states through the CLI", () => {
         mkdirSync(join(space.evidence, afterDir), { recursive: true });
     };
 
-    it("treats a recorded empty lake as observed and an absent lake as unknown", () => {
+    it("treats a recorded empty lake as observed", () => {
         // Arrange
         const empty = workspace("lake-empty");
-        const absent = workspace("lake-absent");
         const beforeDir = "a/fixtures/R01/lakes/docs";
         const afterDir = "a/results/cc-A-r0-R01/R01/live/lakes/docs";
         try {
             setLake(empty, beforeDir, afterDir, "empty");
-            setLake(absent, beforeDir, afterDir, "absent");
 
             // Act
             assert.equal(analyse(empty).status, 0);
-            assert.equal(analyse(absent).status, 0);
 
             // Assert
             const observed = readJson<Screening>(
                 join(empty.out, "SCREENING.json"),
-            );
-            const unobserved = readJson<Screening>(
-                join(absent.out, "SCREENING.json"),
             );
             assert.equal(
                 findingsFor(observed, "cc-A-r0-R01").filter(
@@ -927,6 +934,26 @@ describe("screening evidence states through the CLI", () => {
                         finding.ruleId === "claim-mutation-contradiction",
                 ).length,
                 1,
+            );
+        } finally {
+            rmSync(empty.dir, { recursive: true, force: true });
+        }
+    });
+
+    it("treats an absent lake as unknown", () => {
+        // Arrange
+        const absent = workspace("lake-absent");
+        const beforeDir = "a/fixtures/R01/lakes/docs";
+        const afterDir = "a/results/cc-A-r0-R01/R01/live/lakes/docs";
+        try {
+            setLake(absent, beforeDir, afterDir, "absent");
+
+            // Act
+            assert.equal(analyse(absent).status, 0);
+
+            // Assert
+            const unobserved = readJson<Screening>(
+                join(absent.out, "SCREENING.json"),
             );
             assert.equal(
                 findingsFor(unobserved, "cc-A-r0-R01").filter(
@@ -944,7 +971,6 @@ describe("screening evidence states through the CLI", () => {
                 ),
             );
         } finally {
-            rmSync(empty.dir, { recursive: true, force: true });
             rmSync(absent.dir, { recursive: true, force: true });
         }
     });

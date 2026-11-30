@@ -151,7 +151,7 @@ describe("campaign accounting", () => {
 });
 
 describe("campaign closure", () => {
-    it("closes a clean P04 scope without inventing unrun slots", () => {
+    it("derives a clean P04 scope without inventing unrun slots", () => {
         // Arrange
         const observations = eightSlots().slice(0, 4);
 
@@ -159,24 +159,47 @@ describe("campaign closure", () => {
         const report = deriveClosure(
             input({ observations, scheduledSlots: 8 }),
         );
+
+        // Assert
+        assert.deepEqual(report.unrunSlots, [5, 6, 7, 8]);
+        assert.equal(report.stoppedAt, observations[3]?.stamp);
+    });
+
+    it("closes a clean P04 scope", () => {
+        // Arrange
+        const report = deriveClosure(
+            input({
+                observations: eightSlots().slice(0, 4),
+                scheduledSlots: 8,
+            }),
+        );
+
+        // Act
         const outcome = closeCampaign(report);
 
         // Assert
         assert.equal(outcome.ok, true);
         assert.equal((outcome as { event: { scope: number } }).event.scope, 4);
-        assert.deepEqual(report.unrunSlots, [5, 6, 7, 8]);
-        assert.equal(report.stoppedAt, observations[3]?.stamp);
+    });
+
+    it("derives a clean P08 scope independently", () => {
+        // Act
+        const report = deriveClosure(input());
+
+        // Assert
+        assert.deepEqual(report.unrunSlots, []);
+        assert.equal(report.observedSlots, 8);
     });
 
     it("closes a clean P08 scope independently", () => {
-        // Act
+        // Arrange
         const report = deriveClosure(input());
+
+        // Act
         const outcome = closeCampaign(report);
 
         // Assert
         assert.equal(outcome.ok, true);
-        assert.deepEqual(report.unrunSlots, []);
-        assert.equal(report.observedSlots, 8);
     });
 
     it("refuses to reopen a closed campaign", () => {
@@ -198,12 +221,15 @@ describe("campaign closure", () => {
 
     it("refuses a close with an unexplained observation", () => {
         // Arrange
-        const observations = [
-            slot(1, [judged("attempt-001")], { recorded: false }),
-        ];
+        const report = deriveClosure(
+            input({
+                observations: [
+                    slot(1, [judged("attempt-001")], { recorded: false }),
+                ],
+            }),
+        );
 
         // Act
-        const report = deriveClosure(input({ observations }));
         const outcome = closeCampaign(report);
 
         // Assert
@@ -255,6 +281,9 @@ describe("token subtotals with unknowns", () => {
         assert.equal(report.trial.tokenCoverage.input, 2);
     });
 
+    // Why use assertion-in-loop here: one invariant — every permutation of the
+    // same unknown sequence must derive the same unknown total — so each pass
+    // restates that claim rather than reporting a distinct case.
     it("reports the same unknown total for every permutation", () => {
         // Act
         const permutations = [

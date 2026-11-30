@@ -185,10 +185,17 @@ describe("checked capture", () => {
         const timedOut = trial({ meta: { timedOut: true } });
         const overflowed = trial({ meta: { overflowed: true } });
 
-        // Act / Assert
-        assert.match(checked(exits).problems.join("; "), /exited 3/);
-        assert.match(checked(timedOut).problems.join("; "), /timed out/);
-        assert.match(checked(overflowed).problems.join("; "), /byte limit/);
+        // Act
+        const [exitProblem, timeoutProblem, overflowProblem] = [
+            checked(exits),
+            checked(timedOut),
+            checked(overflowed),
+        ].map((capture) => capture.problems.join("; "));
+
+        // Assert
+        assert.match(exitProblem ?? "", /exited 3/);
+        assert.match(timeoutProblem ?? "", /timed out/);
+        assert.match(overflowProblem ?? "", /byte limit/);
     });
 
     it("rejects a missing raw capture and a missing answer bound by metadata", () => {
@@ -197,15 +204,15 @@ describe("checked capture", () => {
         rmSync(join(noEvents, "events.jsonl"));
         const noAnswer = trial({ answer: null });
 
-        // Act / Assert
-        assert.match(
-            checked(noEvents).problems.join("; "),
-            /event stream is missing/,
-        );
-        assert.match(
-            checked(noAnswer).problems.join("; "),
-            /answer record is missing/,
-        );
+        // Act
+        const [eventsProblem, answerProblem] = [
+            checked(noEvents),
+            checked(noAnswer),
+        ].map((capture) => capture.problems.join("; "));
+
+        // Assert
+        assert.match(eventsProblem ?? "", /event stream is missing/);
+        assert.match(answerProblem ?? "", /answer record is missing/);
     });
 
     it("rejects an answer that does not match the raw capture", () => {
@@ -228,30 +235,32 @@ describe("checked capture", () => {
         dirs.push(dir);
 
         // Act
-        const skills = assessSkillTrial({
-            campaignId: "campaign",
-            slotId: "slot",
-            caseId: "slot",
-            armId: "arm",
-            repetitionId: "r0",
-            testCase: skillCase,
-            trialDir: dir,
-            attemptId: "deterministic-slot",
-            assessedAt: "2026-11-17T00:00:00.000Z",
-        });
-        const docs = assessDocsTrial({
-            campaignId: "campaign",
-            slotId: "slot",
-            caseId: "slot",
-            armId: "arm",
-            repetitionId: "r0",
-            testCase: docsCase,
-            trialDir: dir,
-            workspace: join(dir, "workspace"),
-            prepared: new Map(),
-            attemptId: "deterministic-slot",
-            assessedAt: "2026-11-17T00:00:00.000Z",
-        });
+        const [skills, docs] = [
+            assessSkillTrial({
+                campaignId: "campaign",
+                slotId: "slot",
+                caseId: "slot",
+                armId: "arm",
+                repetitionId: "r0",
+                testCase: skillCase,
+                trialDir: dir,
+                attemptId: "deterministic-slot",
+                assessedAt: "2026-11-17T00:00:00.000Z",
+            }),
+            assessDocsTrial({
+                campaignId: "campaign",
+                slotId: "slot",
+                caseId: "slot",
+                armId: "arm",
+                repetitionId: "r0",
+                testCase: docsCase,
+                trialDir: dir,
+                workspace: join(dir, "workspace"),
+                prepared: new Map(),
+                attemptId: "deterministic-slot",
+                assessedAt: "2026-11-17T00:00:00.000Z",
+            }),
+        ];
 
         // Assert
         assert.equal(skills.validity, "invalid");

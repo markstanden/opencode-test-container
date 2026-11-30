@@ -64,12 +64,37 @@ const analyse = (
 
 describe("Markdown rendering", () => {
     it("escapes pipes and newlines so evidence cannot corrupt a table", () => {
-        // Act / Assert
+        // Act & Assert
         assert.equal(escapeCell("a|b\nc"), "a\\|b c");
+    });
+
+    it("renders a numeric cell as its decimal text", () => {
+        // Act & Assert
         assert.equal(escapeCell(42), "42");
     });
 
-    it("renders the report and the JSON from one structured result, byte-stable on rerender", () => {
+    it("re-renders the stored analysis JSON byte-identically", () => {
+        // Arrange
+        const out = freshDir("analysis-render-json");
+        try {
+            const run = analyse(out);
+            assert.equal(run.status, 0, run.stderr);
+            const json = readFileSync(join(out, "analysis.json"), "utf8");
+            const result = JSON.parse(json) as Parameters<
+                typeof renderAnalysisJson
+            >[0];
+
+            // Act
+            const rerendered = renderAnalysisJson(result);
+
+            // Assert
+            assert.equal(rerendered, json);
+        } finally {
+            rmSync(out, { recursive: true, force: true });
+        }
+    });
+
+    it("renders the report from the same structured result, byte-stable on rerender", () => {
         // Arrange
         const out = freshDir("analysis-render");
         try {
@@ -82,11 +107,9 @@ describe("Markdown rendering", () => {
             >[0];
 
             // Act
-            const rerenderedJson = renderAnalysisJson(result);
             const rerenderedReport = renderReport(result);
 
             // Assert
-            assert.equal(rerenderedJson, json);
             assert.equal(rerenderedReport, report);
             assert.ok(
                 report.startsWith(
@@ -191,7 +214,24 @@ describe("analyse CLI", () => {
         }
     });
 
-    it("refuses an accidental overwrite and preserves authored interpretation on rerender", () => {
+    it("refuses an accidental overwrite", () => {
+        // Arrange
+        const out = freshDir("analysis-overwrite");
+        try {
+            assert.equal(analyse(out).status, 0);
+
+            // Act
+            const refused = analyse(out);
+
+            // Assert
+            assert.notEqual(refused.status, 0);
+            assert.match(refused.stderr, /not empty/);
+        } finally {
+            rmSync(out, { recursive: true, force: true });
+        }
+    });
+
+    it("preserves authored interpretation on rerender", () => {
         // Arrange
         const out = freshDir("analysis-overwrite");
         try {
@@ -200,12 +240,9 @@ describe("analyse CLI", () => {
             writeFileSync(interpretation, "Authored: B looks promising.\n");
 
             // Act
-            const refused = analyse(out);
             const rerendered = analyse(out, ["--rerender"]);
 
             // Assert
-            assert.notEqual(refused.status, 0);
-            assert.match(refused.stderr, /not empty/);
             assert.equal(rerendered.status, 0, rerendered.stderr);
             assert.equal(
                 readFileSync(interpretation, "utf8"),
@@ -275,6 +312,8 @@ describe("analyse CLI", () => {
 });
 
 describe("committed manifests", () => {
+    // Why use assertion-in-loop here: one table of committed manifests shares
+    // one behaviour — every one must validate — and the message names the file.
     it("validate without requiring any external evidence", () => {
         // Arrange
         const dir = join(here, "..", "fixtures", "docs-analysis", "manifests");

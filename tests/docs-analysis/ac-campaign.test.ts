@@ -15,6 +15,25 @@ import {
 const schedule = buildSchedule();
 
 describe("schedule", () => {
+    /** The screening scenario order within one repetition. */
+    const order = (repetition: number) => [
+        ...new Set(
+            schedule.screening
+                .filter((slot) => slot.repetition === repetition)
+                .map((slot) => slot.scenario),
+        ),
+    ];
+
+    /** The role that leads one confirmation pair. */
+    const firstRole = (repetition: number, scenario: string) =>
+        schedule.confirmation.find(
+            (slot) =>
+                slot.repetition === repetition && slot.scenario === scenario,
+        )?.role;
+
+    // Why use multi-statement-act here: reproducibility is one comparison — the
+    // second schedule replays the same seed, and deep equality between the pair
+    // is the single claim.
     it("is reproducible from its seed", () => {
         // Arrange
         const seed = 20261110;
@@ -38,6 +57,9 @@ describe("schedule", () => {
         assert.deepEqual(counts, { screening: 48, confirmation: 40 });
     });
 
+    // Why use assertion-in-loop here: the loop walks every screening block and
+    // asserts the one invariant — all six arms appear once — with the block
+    // itself as the failure message.
     it("runs every arm exactly once inside every screening block", () => {
         // Arrange
         const blocks = new Map();
@@ -56,52 +78,38 @@ describe("schedule", () => {
         }
     });
 
-    it("rotates the screening scenario order across repetitions", () => {
-        // Arrange
-        const order = (repetition: number) => [
-            ...new Set(
-                schedule.screening
-                    .filter((slot) => slot.repetition === repetition)
-                    .map((slot) => slot.scenario),
-            ),
-        ];
-
+    it("keeps the first screening repetition in the declared note order", () => {
         // Act
         const first = order(1);
-        const second = order(2);
 
         // Assert
         assert.deepEqual(first, NOTE_CASES);
+    });
+
+    it("rotates the screening scenario order on the second repetition", () => {
+        // Act
+        const second = order(2);
+
+        // Assert
         assert.deepEqual(second, [...NOTE_CASES.slice(1), NOTE_CASES[0]]);
     });
 
-    it("alternates the confirmation pair order on scenario plus repetition", () => {
-        // Arrange
-        const firstRole = (repetition: number, scenario: string) =>
-            schedule.confirmation.find(
-                (slot) =>
-                    slot.repetition === repetition &&
-                    slot.scenario === scenario,
-            )?.role;
-
-        // Act
-        const pairs: Array<[string, number, string]> = [
-            ["H01", 0, "F"],
-            ["H01", 1, "A"],
-            ["H02", 0, "A"],
-            ["H02", 1, "F"],
-            ["H03", 2, "F"],
-        ];
-
-        // Assert
-        for (const [scenario, repetition, expected] of pairs) {
+    for (const [scenario, repetition, expected] of [
+        ["H01", 0, "F"],
+        ["H01", 1, "A"],
+        ["H02", 0, "A"],
+        ["H02", 1, "F"],
+        ["H03", 2, "F"],
+    ] as const) {
+        it(`puts the ${expected} role first for ${scenario} at repetition ${repetition}`, () => {
+            // Act & Assert
             assert.equal(
                 firstRole(repetition, scenario),
                 expected,
                 `${scenario} r${repetition}`,
             );
-        }
-    });
+        });
+    }
 
     it("keeps slot order strictly increasing so execution order is the schedule", () => {
         // Act
@@ -167,8 +175,12 @@ describe("armDir", () => {
     });
 
     it("refuses an unknown arm instead of inventing a path", () => {
-        // Act + Assert
+        // Act & Assert
         assert.throws(() => armDir("/campaign", "G"), /unknown arm/);
+    });
+
+    it("refuses a traversal arm as unknown", () => {
+        // Act & Assert
         assert.throws(() => armDir("/campaign", "../a"), /unknown arm/);
     });
 });
@@ -235,13 +247,17 @@ describe("labelLeaks", () => {
         assert.ok(leaks.length > 0);
     });
 
-    it("refuses a packet naming an arm or a stamp", () => {
-        // Act + Assert
-        assert.ok(labelLeaks("this is arm B's trial").length > 0);
-        assert.ok(labelLeaks("fr-B-s1-NOTE-01 judged it").length > 0);
-        assert.ok(labelLeaks("cc-A-r0-R01 judged it").length > 0);
-        assert.ok(labelLeaks("compare against the candidate").length > 0);
-    });
+    for (const [label, packet] of [
+        ["an arm", "this is arm B's trial"],
+        ["a stamp", "fr-B-s1-NOTE-01 judged it"],
+        ["a confirmation stamp", "cc-A-r0-R01 judged it"],
+        ["the candidate wording", "compare against the candidate"],
+    ] as const) {
+        it(`refuses a packet naming ${label}`, () => {
+            // Act & Assert
+            assert.ok(labelLeaks(packet).length > 0);
+        });
+    }
 
     it("refuses a packet naming the confirmation campaign", () => {
         // Act

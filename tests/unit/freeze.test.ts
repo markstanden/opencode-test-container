@@ -73,6 +73,7 @@ async function frozenFixture(): Promise<{ dir: string; root: string }> {
 
 describe("freeze and isolation", () => {
     it("records a declared suite hash and refuses drift", () => {
+        // Arrange
         const { dir, campaignPath } = fixture();
         const campaign = JSON.parse(
             readFileSync(campaignPath, "utf8"),
@@ -84,7 +85,9 @@ describe("freeze and isolation", () => {
             `${JSON.stringify(campaign, null, 2)}\n`,
             "utf8",
         );
+        // Act
         const loaded = loadCampaignBundle(campaignPath);
+        // Assert
         assert.equal(loaded.ok, false);
         assert.ok(
             loaded.ok
@@ -97,12 +100,15 @@ describe("freeze and isolation", () => {
     });
 
     it("refuses a symlink that escapes the subject root", () => {
+        // Arrange
         const { dir, campaignPath } = fixture();
         symlinkSync(
             "/etc/passwd",
             join(dir, "skills", "otel-helper", "escape"),
         );
+        // Act
         const prepared = prepareCampaign(campaignPath, join(dir, "root"));
+        // Assert
         assert.equal(prepared.ok, false);
         assert.ok(
             prepared.ok
@@ -115,6 +121,7 @@ describe("freeze and isolation", () => {
     });
 
     it("refuses a changed staged subject before freeze", async () => {
+        // Arrange
         const { dir, root } = await frozenFixture();
         const skill = join(
             root,
@@ -126,7 +133,9 @@ describe("freeze and isolation", () => {
             "SKILL.md",
         );
         writeFileSync(skill, "changed", "utf8");
+        // Act
         const frozen = await freezeCampaign(root, fakeRun as typeof runCommand);
+        // Assert
         assert.equal(frozen.ok, false);
         assert.ok(
             frozen.ok
@@ -139,6 +148,7 @@ describe("freeze and isolation", () => {
     });
 
     it("refuses a changed subject at delivery check", async () => {
+        // Arrange
         const { dir, root } = await frozenFixture();
         const skill = join(
             root,
@@ -150,12 +160,15 @@ describe("freeze and isolation", () => {
             "SKILL.md",
         );
         writeFileSync(skill, "changed", "utf8");
+        // Act
         const problems = deliveryCheck(root);
+        // Assert
         assert.ok(problems.some((problem) => problem.includes("changed")));
         rmSync(dir, { recursive: true, force: true });
     });
 
     it("detects an added staged file", async () => {
+        // Arrange
         const { dir, root } = await frozenFixture();
         mkdirSync(join(root, "prepare", "subjects", "skill-only", "extra"), {
             recursive: true,
@@ -172,15 +185,20 @@ describe("freeze and isolation", () => {
             "x",
             "utf8",
         );
+        // Act
         const problems = deliveryCheck(root);
+        // Assert
         assert.ok(problems.some((problem) => problem.includes("added")));
         rmSync(dir, { recursive: true, force: true });
     });
 
     it("refuses to prepare over an existing root", () => {
+        // Arrange
         const { dir, campaignPath } = fixture();
         mkdirSync(join(dir, "root"));
+        // Act
         const prepared = prepareCampaign(campaignPath, join(dir, "root"));
+        // Assert
         assert.equal(prepared.ok, false);
         assert.ok(
             prepared.ok

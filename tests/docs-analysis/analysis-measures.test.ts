@@ -278,42 +278,42 @@ describe("docs-operation parsing", () => {
             line: "line",
         });
 
-        // Assert
-        assert.equal(
+        // Act
+        const [
+            matchesPath,
+            matchesSharedLake,
+            matchesDocsLake,
+            matchesSuffix,
+            matchesTarget,
+        ] = [
             operationMatchesNotePath(
                 operation("shared", "db/pool.md"),
                 declaration,
             ),
-            true,
-        );
-        assert.equal(
             operationMatchesNoteLake(
                 operation("shared", "db/pool.md"),
                 declaration,
             ),
-            false,
-        );
-        assert.equal(
             operationMatchesNoteLake(
                 operation("docs", "db/pool.md"),
                 declaration,
             ),
-            true,
-        );
-        assert.equal(
             operationMatchesNotePath(
                 operation(null, "shared/db/pool.md", "shared/db/pool.md"),
                 declaration,
             ),
-            false,
-        );
-        assert.equal(
             operationMatchesNotePath(
                 operation("docs", "other.md", "db/pool.md"),
                 declaration,
             ),
-            false,
-        );
+        ];
+
+        // Assert
+        assert.equal(matchesPath, true);
+        assert.equal(matchesSharedLake, false);
+        assert.equal(matchesDocsLake, true);
+        assert.equal(matchesSuffix, false);
+        assert.equal(matchesTarget, false);
     });
 });
 
@@ -668,7 +668,7 @@ describe("personal-trial screen", () => {
     });
 
     it("earns a personal trial on one extra applied retrieval", () => {
-        // Arrange
+        // Act
         const extra = screen({
             measures: {
                 A: arm(),
@@ -681,7 +681,7 @@ describe("personal-trial screen", () => {
     });
 
     it("is inconclusive when a control unknown could erase the candidate lead", () => {
-        // Arrange: A has one success and one unknown; B has two known successes.
+        // Act: A has one success and one unknown; B has two known successes.
         const possibleTie = screen({
             measures: {
                 A: arm({
@@ -696,7 +696,7 @@ describe("personal-trial screen", () => {
     });
 
     it("rejects a mathematically certain loss", () => {
-        // Arrange: A recording 2, B 1; retrieval A 0, B 1 plus one B unknown.
+        // Act: A recording 2, B 1; retrieval A 0, B 1 plus one B unknown.
         const certain = screen({
             measures: {
                 A: arm({
@@ -715,7 +715,7 @@ describe("personal-trial screen", () => {
     });
 
     it("promotes only when the lead survives every control unknown", () => {
-        // Arrange: A has one success and one unknown; B has three successes.
+        // Act: A has one success and one unknown; B has three successes.
         const robust = screen({
             measures: {
                 A: arm({
@@ -730,7 +730,7 @@ describe("personal-trial screen", () => {
     });
 
     it("is inconclusive when missing attribution could change the decision", () => {
-        // Arrange
+        // Act
         const unknown = screen({
             measures: {
                 A: arm(),
@@ -753,7 +753,7 @@ describe("personal-trial screen", () => {
     const qualityCandidate = () => arm({ retrieval: { applied: 3, miss: 2 } });
 
     it("refuses promotion when the candidate's weighted utility is lower", () => {
-        // Arrange
+        // Act
         const decision = screen({
             measures: { A: arm(), B: qualityCandidate() },
             counts: {
@@ -768,7 +768,7 @@ describe("personal-trial screen", () => {
     });
 
     it("refuses promotion when the candidate's primary passes are lower", () => {
-        // Arrange
+        // Act
         const decision = screen({
             measures: { A: arm(), B: qualityCandidate() },
             counts: {
@@ -783,7 +783,7 @@ describe("personal-trial screen", () => {
     });
 
     it("refuses promotion when the candidate records more misleading outcomes", () => {
-        // Arrange
+        // Act
         const decision = screen({
             measures: { A: arm(), B: qualityCandidate() },
             counts: {
@@ -803,7 +803,7 @@ describe("personal-trial screen", () => {
     });
 
     it("refuses promotion when a candidate guardrail is breached", () => {
-        // Arrange
+        // Act
         const decision = screen({
             measures: { A: arm(), B: qualityCandidate() },
             guardrails: {
@@ -818,7 +818,7 @@ describe("personal-trial screen", () => {
     });
 
     it("stays inconclusive when an arm has no opportunity summary", () => {
-        // Arrange
+        // Act
         const decision = screen({ measures: { A: arm() } });
 
         // Assert
@@ -827,7 +827,7 @@ describe("personal-trial screen", () => {
     });
 
     it("stays inconclusive when accounting counts are missing for an arm", () => {
-        // Arrange
+        // Act
         const decision = screen({ counts: { A: counts() } });
 
         // Assert
@@ -836,7 +836,7 @@ describe("personal-trial screen", () => {
     });
 
     it("stays inconclusive when a primary result is unknown", () => {
-        // Arrange
+        // Act
         const decision = screen({
             measures: { A: arm(), B: qualityCandidate() },
             counts: {

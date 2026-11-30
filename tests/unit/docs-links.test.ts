@@ -79,6 +79,7 @@ const guidanceIndex = join(repoRoot, "docs", "guidance", "README.md");
 
 describe("consumer-facing Markdown links", () => {
     it("discovers the guidance index through the recursive walk", () => {
+        // Act & Assert
         assert.ok(
             documents.includes(guidanceIndex),
             "docs/guidance/README.md is missing from the discovered set",
@@ -86,6 +87,7 @@ describe("consumer-facing Markdown links", () => {
     });
 
     it("reads relative links from the guidance index", () => {
+        // Act & Assert
         assert.ok(
             relativeLinks(readFileSync(guidanceIndex, "utf8")).length >= 5,
             "the guidance index yielded fewer relative links than expected",
@@ -97,6 +99,7 @@ describe("consumer-facing Markdown links", () => {
         if (links.length === 0) continue;
 
         it(`${relative(repoRoot, document)} resolves every relative link`, () => {
+            // Act
             const unresolved = links
                 .map((link) => ({
                     link,
@@ -105,6 +108,7 @@ describe("consumer-facing Markdown links", () => {
                 .filter(({ target }) => !existsSync(target))
                 .map(({ link }) => link);
 
+            // Assert
             assert.deepEqual(
                 unresolved,
                 [],

@@ -211,16 +211,25 @@ describe("operations-journal verification", () => {
         assert.deepEqual(lines, before);
     });
 
-    it("signs only when the MAC covers exactly the record body", () => {
+    it("accepts a MAC covering exactly the record body", () => {
         // Arrange
         const body = JSON.parse(signed()) as Record<string, unknown>;
 
         // Act
         const valid = journalMacValid(body, KEY);
-        const wrongKey = journalMacValid(body, OTHER_KEY);
 
         // Assert
         assert.equal(valid, true);
+    });
+
+    it("rejects the same body under another run's key", () => {
+        // Arrange
+        const body = JSON.parse(signed()) as Record<string, unknown>;
+
+        // Act
+        const wrongKey = journalMacValid(body, OTHER_KEY);
+
+        // Assert
         assert.equal(wrongKey, false);
     });
 
@@ -241,15 +250,21 @@ describe("operations-journal verification", () => {
         assert.deepEqual(result.rejected, [{ index: 0, reason: "bad-mac" }]);
     });
 
-    it("rejects a record replayed from another run's identity", () => {
+    it("rejects a record replayed from another run's session", () => {
         // Act
         const replay = verify([signed({ sessionID: "ses_other" })]);
-        const foreignCall = verify([signed({ callID: "call_other" })]);
 
         // Assert
         assert.deepEqual(replay.rejected, [
             { index: 0, reason: "unattributed" },
         ]);
+    });
+
+    it("rejects a record replayed from another run's call", () => {
+        // Act
+        const foreignCall = verify([signed({ callID: "call_other" })]);
+
+        // Assert
         assert.deepEqual(foreignCall.rejected, [
             { index: 0, reason: "unattributed" },
         ]);
@@ -343,7 +358,7 @@ describe("operations-journal verification", () => {
     });
 
     it("credits a native write whose host add is a JSON string", () => {
-        // Arrange: the observed 2026-11-12 shape — the host trail keeps the
+        // Act: the observed 2026-11-12 shape — the host trail keeps the
         // pre-decode string, the signed journal holds the decoded struct.
         const result = nativeAddVerify({ add: JSON.stringify(ADD_STRUCT) });
 
@@ -401,7 +416,7 @@ describe("operations-journal verification", () => {
     }
 
     it("credits a string-form add beside a matching sibling lake", () => {
-        // Arrange: the whole input must match, including the lake selector.
+        // Act: the whole input must match, including the lake selector.
         const result = verify(
             [
                 signed({
@@ -433,7 +448,7 @@ describe("operations-journal verification", () => {
     });
 
     it("rejects a string-form add beside a different sibling lake", () => {
-        // Arrange: the decoded add matches, but the lake selector does not.
+        // Act: the decoded add matches, but the lake selector does not.
         const result = verify(
             [
                 signed({
@@ -485,6 +500,8 @@ describe("operations-journal verification", () => {
             callID: "call_add",
             input: { add: ADD_STRUCT },
         });
+
+        // Act
         const result = verify([twin], {
             dispatches: [
                 {
@@ -921,15 +938,21 @@ describe("captured answer identity", () => {
         assert.match(problem ?? "", /does not match meta\.answerHash/);
     });
 
-    it("refuses an unhashed answer unless legacy coverage is explicit", () => {
+    it("refuses an unhashed answer", () => {
         // Act
         const strict = answerIdentityProblem(answer, undefined);
+
+        // Assert
+        assert.match(String(strict), /no recorded answer hash/);
+    });
+
+    it("accepts an unhashed answer when legacy coverage is explicit", () => {
+        // Act
         const legacy = answerIdentityProblem(answer, undefined, {
             allowUnbound: true,
         });
 
         // Assert
-        assert.match(String(strict), /no recorded answer hash/);
         assert.equal(legacy, null);
     });
 });

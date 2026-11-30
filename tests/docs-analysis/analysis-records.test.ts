@@ -164,18 +164,22 @@ describe("loadTrialRecord", () => {
 
     it("marks a run unusable when validity fields disagree, and limited when absent", () => {
         // Act
-        const timedOut = load({
-            "results/cc-A-r0-R01/R01/meta.json": JSON.stringify({
-                exit: 0,
-                signal: null,
-                timedOut: true,
-                outputOverflow: false,
-                answerValid: true,
+        const [timedOut, limited] = [
+            load({
+                "results/cc-A-r0-R01/R01/meta.json": JSON.stringify({
+                    exit: 0,
+                    signal: null,
+                    timedOut: true,
+                    outputOverflow: false,
+                    answerValid: true,
+                }),
             }),
-        });
-        const limited = load({
-            "results/cc-A-r0-R01/R01/meta.json": JSON.stringify({ exit: 0 }),
-        });
+            load({
+                "results/cc-A-r0-R01/R01/meta.json": JSON.stringify({
+                    exit: 0,
+                }),
+            }),
+        ];
 
         // Assert
         assert.equal(timedOut.attempt.usable, false);
@@ -190,11 +194,13 @@ describe("loadTrialRecord", () => {
 
     it("keeps primary unknown when the check is missing or malformed", () => {
         // Act
-        const missing = load({});
-        const malformed = load({
-            ...completeTrial("cc-A-r0-R01"),
-            "results/cc-A-r0-R01/R01/primary-check.json": "not json",
-        });
+        const [missing, malformed] = [
+            load({}),
+            load({
+                ...completeTrial("cc-A-r0-R01"),
+                "results/cc-A-r0-R01/R01/primary-check.json": "not json",
+            }),
+        ];
 
         // Assert
         assert.equal(missing.primary.status, "unknown");
@@ -223,22 +229,24 @@ describe("loadTrialRecord", () => {
 
     it("never turns a judge error or invalid verdict into an outcome", () => {
         // Act
-        const judgeError = load({
-            ...completeTrial("cc-A-r0-R01"),
-            "results/cc-A-r0-R01/R01/ac/attempt-001/judgement.json":
-                JSON.stringify({
-                    status: "judge-error",
-                    problems: ["process not ok (exit null)"],
-                }),
-        });
-        const invalid = load({
-            ...completeTrial("cc-A-r0-R01"),
-            "results/cc-A-r0-R01/R01/ac/attempt-001/judgement.json":
-                JSON.stringify({
-                    status: "invalid-verdict",
-                    problems: ["documentationOutcome must be one of ..."],
-                }),
-        });
+        const [judgeError, invalid] = [
+            load({
+                ...completeTrial("cc-A-r0-R01"),
+                "results/cc-A-r0-R01/R01/ac/attempt-001/judgement.json":
+                    JSON.stringify({
+                        status: "judge-error",
+                        problems: ["process not ok (exit null)"],
+                    }),
+            }),
+            load({
+                ...completeTrial("cc-A-r0-R01"),
+                "results/cc-A-r0-R01/R01/ac/attempt-001/judgement.json":
+                    JSON.stringify({
+                        status: "invalid-verdict",
+                        problems: ["documentationOutcome must be one of ..."],
+                    }),
+            }),
+        ];
 
         // Assert
         assert.equal(judgeError.assessment.status, "judge-error");
@@ -346,8 +354,10 @@ describe("loadTrialRecord", () => {
     });
 
     it("reports unassessed when an attempt exists without a judgement", () => {
-        // Act
+        // Arrange
         const files = completeTrial("cc-A-r0-R01");
+
+        // Act
         const record = load(
             Object.fromEntries(
                 Object.entries(files).filter(
@@ -387,8 +397,10 @@ describe("loadTrialRecord", () => {
         ];
 
         // Act
-        const parsed = load(judged, { inventoryFactIds: factIds });
-        const absent = load(files, { inventoryFactIds: factIds });
+        const [parsed, absent] = [
+            load(judged, { inventoryFactIds: factIds }),
+            load(files, { inventoryFactIds: factIds }),
+        ];
 
         // Assert
         assert.equal(parsed.assessment.preservation.state, "available");
@@ -406,11 +418,9 @@ describe("loadTrialRecord", () => {
         assert.equal(facts["obsoleteTlsClaim"]?.state, "available");
         assert.equal(facts["startupMigrations"]?.state, "missing");
         assert.equal(facts["acquireTimeout"]?.state, "malformed");
+        if (facts["acquireTimeout"]?.state !== "malformed") return;
         assert.ok(
-            facts["acquireTimeout"]?.state === "malformed" &&
-                facts["acquireTimeout"].problems.some((p) =>
-                    p.includes("quote"),
-                ),
+            facts["acquireTimeout"].problems.some((p) => p.includes("quote")),
         );
         // No judgement at all: the whole preservation record is missing.
         assert.equal(absent.assessment.preservation.state, "missing");
@@ -418,14 +428,15 @@ describe("loadTrialRecord", () => {
 
     it("reads a missing document snapshot as missing and an empty one as empty", () => {
         // Act
-        const absent = readMarkdownTree(
-            evidence({}),
-            "gen/a/fixtures/R01/lakes/docs",
-        );
-        const empty = readMarkdownTree(
-            evidence({ "gen/a/fixtures/R01/lakes/docs/keep.txt": "not md" }),
-            "gen/a/fixtures/R01/lakes/docs",
-        );
+        const [absent, empty] = [
+            readMarkdownTree(evidence({}), "gen/a/fixtures/R01/lakes/docs"),
+            readMarkdownTree(
+                evidence({
+                    "gen/a/fixtures/R01/lakes/docs/keep.txt": "not md",
+                }),
+                "gen/a/fixtures/R01/lakes/docs",
+            ),
+        ];
 
         // Assert
         assert.equal(absent.state, "missing");
@@ -508,10 +519,8 @@ describe("loadTrialRecord", () => {
 
         // Assert
         assert.equal(record.tokens.state, "malformed");
-        assert.ok(
-            record.tokens.state === "malformed" &&
-                record.tokens.problems.some((p) => p.includes("oops")),
-        );
+        if (record.tokens.state !== "malformed") return;
+        assert.ok(record.tokens.problems.some((p) => p.includes("oops")));
     });
 
     it("keeps each token field's coverage independent within one step", () => {
@@ -552,8 +561,10 @@ describe("loadTrialRecord", () => {
     });
 
     it("reports unselected judge attempts instead of silently ignoring them", () => {
-        // Act
+        // Arrange
         const files = completeTrial("cc-A-r0-R01");
+
+        // Act
         const record = load({
             ...files,
             "results/cc-A-r0-R01/R01/ac/attempt-002/judgement.json":
@@ -589,16 +600,15 @@ describe("loadLaunchLedger", () => {
 
     it("reports a missing ledger as missing and a corrupt line as malformed", () => {
         // Act
-        const missing = loadLaunchLedger(
-            evidence({}),
-            "evidence/ATTEMPTS.jsonl",
-        );
-        const malformed = loadLaunchLedger(
-            evidence({
-                "evidence/ATTEMPTS.jsonl": '{"event":"launch"}\nbroken\n',
-            }),
-            "evidence/ATTEMPTS.jsonl",
-        );
+        const [missing, malformed] = [
+            loadLaunchLedger(evidence({}), "evidence/ATTEMPTS.jsonl"),
+            loadLaunchLedger(
+                evidence({
+                    "evidence/ATTEMPTS.jsonl": '{"event":"launch"}\nbroken\n',
+                }),
+                "evidence/ATTEMPTS.jsonl",
+            ),
+        ];
 
         // Assert
         assert.equal(missing.state, "missing");

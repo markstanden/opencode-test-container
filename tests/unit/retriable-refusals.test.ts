@@ -162,6 +162,8 @@ describe("pre-dispatch refusal is retriable", () => {
         delete process.env[TOKEN];
     });
 
+    // Why use ambient-environment here: each test writes its own passthrough
+    // TOKEN to the exact value under test and removes it in a finally block.
     it("retries a trial, cleans its provisional files and closes", async () => {
         // Arrange
         const { dir, root } = await frozen(SKILLS);
@@ -219,6 +221,8 @@ describe("pre-dispatch refusal is retriable", () => {
         }
     });
 
+    // Why use ambient-environment here: the test writes its own passthrough
+    // TOKEN, first safe then corrupt, and removes it in a finally block.
     it("retries a judge attempt and closes the campaign", async () => {
         // Arrange
         const { dir, root } = await frozen(DOCS, (campaign) => {
@@ -239,8 +243,9 @@ describe("pre-dispatch refusal is retriable", () => {
             const assessed = assessCampaign(root);
             assert.equal(assessed.ok, true, assessed.problems.join("; "));
 
-            // Act: the judge cannot build a safe environment for the attempt.
             process.env[TOKEN] = "line\nbreak";
+
+            // Act: the judge cannot build a safe environment for the attempt.
             const refused = await judgeCampaign(
                 root,
                 {},

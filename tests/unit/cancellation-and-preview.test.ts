@@ -244,6 +244,8 @@ describe("budget preview", () => {
         }
     });
 
+    // Why use ambient-environment here: the test writes its own
+    // OTC_PREVIEW_TOKEN to the invalid value under test and deletes it after.
     it("distinguishes staging invalidity from budget availability", async () => {
         // Arrange: planning refuses a value Podman could not carry, which is
         // a staging problem, not a budget one.

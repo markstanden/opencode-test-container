@@ -50,59 +50,55 @@ describe("CLI source surface", () => {
         assert.equal(options.provided.includes("--slot"), false);
     });
 
-    it("refuses an explicit empty, blank or malformed selector", () => {
-        // Arrange
-        const malformed = ["", " ", "s1,,s2", "s1, ", ",s1", "s1,s1"];
-
-        // Act / Assert
-        for (const value of malformed) {
+    for (const value of ["", " ", "s1,,s2", "s1, ", ",s1", "s1,s1"]) {
+        it(`refuses the malformed selector ${JSON.stringify(value)}`, () => {
+            // Act / Assert
             assert.throws(
                 () =>
                     parseArgs(["run", "--root", "/tmp/root", "--slot", value]),
                 /--slot/,
                 `accepted selector ${JSON.stringify(value)}`,
             );
-        }
-    });
+        });
+    }
 
-    it("refuses a flag the command does not define", () => {
-        // Act / Assert
-        assert.throws(
-            () => parseArgs(["close", "--root", "/tmp/root", "--dry-run"]),
+    for (const [args, pattern] of [
+        [
+            ["close", "--root", "/tmp/root", "--dry-run"],
             /close does not accept --dry-run/,
-        );
-        assert.throws(
-            () => parseArgs(["status", "--root", "/tmp/root", "--slot", "s1"]),
+        ],
+        [
+            ["status", "--root", "/tmp/root", "--slot", "s1"],
             /status does not accept --slot/,
-        );
-        assert.throws(
-            () =>
-                parseArgs(["delivery-check", "--root", "/tmp/root", "--json"]),
+        ],
+        [
+            ["delivery-check", "--root", "/tmp/root", "--json"],
             /delivery-check does not accept --json/,
-        );
-    });
+        ],
+    ] as Array<[string[], RegExp]>) {
+        it(`refuses the undefined flag for ${args[0]}`, () => {
+            // Act / Assert
+            assert.throws(() => parseArgs(args), pattern);
+        });
+    }
 
     it("accepts the documented flags for run, judge and assess", () => {
         // Act
-        const run = parseArgs([
-            "run",
-            "--root",
-            "/tmp/root",
-            "--slot",
-            "s1",
-            "--passthrough",
-            "TOKEN",
-            "--dry-run",
-            "--json",
-        ]);
-        const judge = parseArgs([
-            "judge",
-            "--root",
-            "/tmp/root",
-            "--dry-run",
-            "--json",
-        ]);
-        const assess = parseArgs(["assess", "--root", "/tmp/root", "--json"]);
+        const [run, judge, assess] = [
+            parseArgs([
+                "run",
+                "--root",
+                "/tmp/root",
+                "--slot",
+                "s1",
+                "--passthrough",
+                "TOKEN",
+                "--dry-run",
+                "--json",
+            ]),
+            parseArgs(["judge", "--root", "/tmp/root", "--dry-run", "--json"]),
+            parseArgs(["assess", "--root", "/tmp/root", "--json"]),
+        ];
 
         // Assert
         assert.deepEqual(run.slots, ["s1"]);
@@ -117,18 +113,20 @@ describe("CLI source surface", () => {
         const original = [...argv];
 
         // Act
-        const first = parseArgsWithDefaults(argv, {
-            campaign: "campaign.json",
-            root: "/tmp/root",
-        });
-        const second = parseArgsWithDefaults(argv, {
-            campaign: null,
-            root: null,
-        });
-        const overridden = parseArgsWithDefaults(["run", "--root", "/x"], {
-            campaign: null,
-            root: "default-root",
-        });
+        const [first, second, overridden] = [
+            parseArgsWithDefaults(argv, {
+                campaign: "campaign.json",
+                root: "/tmp/root",
+            }),
+            parseArgsWithDefaults(argv, {
+                campaign: null,
+                root: null,
+            }),
+            parseArgsWithDefaults(["run", "--root", "/x"], {
+                campaign: null,
+                root: "default-root",
+            }),
+        ];
 
         // Assert
         assert.deepEqual(argv, original);
@@ -150,6 +148,7 @@ describe("CLI source surface", () => {
         );
     });
 
+    // Why use ambient-environment here: OTC_CAMPAIGN and OTC_ROOT are the entry point's env defaults; the test sets both and restores them in a finally block.
     it("keeps the environment defaults on the public entry point", () => {
         // Arrange
         const campaign = process.env.OTC_CAMPAIGN;

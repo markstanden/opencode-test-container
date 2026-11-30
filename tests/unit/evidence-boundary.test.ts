@@ -215,11 +215,11 @@ describe("workspace containment at the judge boundary", () => {
         const assessed = assessCampaign(root, {
             now: () => "2026-11-15T00:05:00.000Z",
         });
+
+        // Assert
         const stored = readAssessments(root).find(
             (entry) => entry.slotId === "restraint",
         );
-
-        // Assert
         assert.equal(stored?.validity, "invalid");
         assert.equal(stored?.outcome, "unknown");
         assert.equal(
@@ -230,17 +230,13 @@ describe("workspace containment at the judge boundary", () => {
         assert.equal(assessed.summary.unrun, 0);
     });
 
-    it("still builds the packet and assesses an ordinary workspace", async () => {
+    it("still builds the packet for an ordinary workspace", async () => {
         // Arrange
         const { dir, root } = await runRoot();
         temp.push(dir);
 
         // Act
         const packet = buildJudgePacketForSlot(root, "useful-write");
-        assessCampaign(root, { now: () => "2026-11-15T00:05:00.000Z" });
-        const stored = readAssessments(root).find(
-            (entry) => entry.slotId === "restraint",
-        );
 
         // Assert
         assert.equal(
@@ -251,6 +247,20 @@ describe("workspace containment at the judge boundary", () => {
         assert.equal(
             packet.ok && packet.packet.includes("OpenTelemetry"),
             true,
+        );
+    });
+
+    it("still assesses an ordinary workspace", async () => {
+        // Arrange
+        const { dir, root } = await runRoot();
+        temp.push(dir);
+
+        // Act
+        assessCampaign(root, { now: () => "2026-11-15T00:05:00.000Z" });
+
+        // Assert
+        const stored = readAssessments(root).find(
+            (entry) => entry.slotId === "restraint",
         );
         assert.equal(stored?.validity, "valid");
         assert.equal(stored?.outcome, "pass");
@@ -308,8 +318,11 @@ describe("assessment binds every consumed input", () => {
         >;
 
         // Act
-        value.status = "fail";
-        writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+        writeFileSync(
+            path,
+            `${JSON.stringify({ ...value, status: "fail" }, null, 2)}\n`,
+            "utf8",
+        );
 
         // Assert
         assert.match(conflicts(root), /primarySha256 changed/);
@@ -332,9 +345,9 @@ describe("assessment binds every consumed input", () => {
         // Arrange
         const { root } = await assessed();
         const trial = trialDirectory(root, "useful-write");
+        mkdirSync(join(trial, "journal"), { recursive: true });
 
         // Act
-        mkdirSync(join(trial, "journal"), { recursive: true });
         writeFileSync(
             join(trial, "journal", "docs-operations.jsonl"),
             "{}\n",
@@ -370,10 +383,13 @@ describe("assessment binds every consumed input", () => {
     it("keeps a genuine historical record readable without a binding", async () => {
         // The genuine old-format fixture is covered in historical-assessment;
         // this asserts the current format still records every field.
+        // Arrange
         const { root } = await assessed();
+        // Act
         const value = JSON.parse(
             readFileSync(assessmentPath(root, "useful-write"), "utf8"),
         ) as { evidence?: Record<string, unknown> };
+        // Assert
         assert.equal(typeof value.evidence?.primarySha256, "string");
         assert.equal(typeof value.evidence?.workspaceSha256, "string");
         assert.equal(typeof value.evidence?.workspaceSafe, "boolean");

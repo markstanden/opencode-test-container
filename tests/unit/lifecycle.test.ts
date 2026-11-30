@@ -184,7 +184,10 @@ describe("campaign lifecycle", () => {
     });
 
     it("writes a freeze receipt with the resolved image and CLI version", () => {
+        // Act
         const frozen = loadFrozen(root);
+
+        // Assert
         assert.equal(frozen.ok, true);
         if (!frozen.ok) return;
         assert.equal(frozen.record.imageId, IMAGE_ID);
@@ -192,8 +195,12 @@ describe("campaign lifecycle", () => {
     });
 
     it("plans a dry run without writing a trial or ledger event", () => {
+        // Arrange
         const beforeRun = treeSnapshot(join(root, "evidence"));
+
+        // Act
         return runCampaign(root, { dryRun: true }).then((summary) => {
+            // Assert
             assert.equal(summary.ok, true, summary.problems.join("; "));
             assert.deepEqual(summary.ran, ["s1", "s2", "s3"]);
             assert.equal(treeSnapshot(join(root, "evidence")), beforeRun);
@@ -201,16 +208,47 @@ describe("campaign lifecycle", () => {
     });
 
     it("runs the documented pre-dispatch sequence in order", async () => {
+        // Arrange
         const ordered = fixtureCampaign();
         try {
-            const validated = loadCampaignBundle(ordered.campaignPath);
+            const freshRoot = join(ordered.dir, "ordered-root");
+
+            // Act
+            const [validated, prepared, frozen, dry, dispatched] = [
+                loadCampaignBundle(ordered.campaignPath),
+                prepareCampaign(ordered.campaignPath, freshRoot),
+                await freezeCampaign(freshRoot, fakeImage as never),
+                await runCampaign(
+                    freshRoot,
+                    { dryRun: true },
+                    {
+                        runContainer: async () => {
+                            throw new Error("dry run started a container");
+                        },
+                    },
+                ),
+                await runCampaign(
+                    freshRoot,
+                    { slotIds: ["s1"] },
+                    {
+                        runContainer: async (plan) => ({
+                            status: 0,
+                            signal: null,
+                            stdout: streamFor(slotOf(plan)),
+                            stderr: "",
+                            timedOut: false,
+                            error: null,
+                        }),
+                    },
+                ),
+            ];
+
+            // Assert
             assert.equal(
                 validated.ok,
                 true,
                 validated.ok ? "" : validated.problems.join("; "),
             );
-            const freshRoot = join(ordered.dir, "ordered-root");
-            const prepared = prepareCampaign(ordered.campaignPath, freshRoot);
             assert.equal(
                 prepared.ok,
                 true,
@@ -227,36 +265,12 @@ describe("campaign lifecycle", () => {
                 ),
                 true,
             );
-            const frozen = await freezeCampaign(freshRoot, fakeImage as never);
             assert.equal(
                 frozen.ok,
                 true,
                 frozen.ok ? "" : frozen.problems.join("; "),
             );
-            const dry = await runCampaign(
-                freshRoot,
-                { dryRun: true },
-                {
-                    runContainer: async () => {
-                        throw new Error("dry run started a container");
-                    },
-                },
-            );
             assert.equal(dry.ok, true, dry.problems.join("; "));
-            const dispatched = await runCampaign(
-                freshRoot,
-                { slotIds: ["s1"] },
-                {
-                    runContainer: async (plan) => ({
-                        status: 0,
-                        signal: null,
-                        stdout: streamFor(slotOf(plan)),
-                        stderr: "",
-                        timedOut: false,
-                        error: null,
-                    }),
-                },
-            );
             assert.equal(dispatched.ok, true, dispatched.problems.join("; "));
             assert.equal(
                 existsSync(
@@ -271,6 +285,7 @@ describe("campaign lifecycle", () => {
     });
 
     it("runs every slot through the injected container adapter", async () => {
+        // Act
         const summary = await runCampaign(
             root,
             {},
@@ -285,6 +300,8 @@ describe("campaign lifecycle", () => {
                 }),
             },
         );
+
+        // Assert
         assert.equal(summary.ok, true, summary.problems.join("; "));
         assert.deepEqual(summary.ran, ["s1", "s2", "s3"]);
         assert.equal(
@@ -294,7 +311,10 @@ describe("campaign lifecycle", () => {
     });
 
     it("refuses to relaunch a started slot", async () => {
+        // Act
         const summary = await runCampaign(root);
+
+        // Assert
         assert.equal(summary.ok, false);
         assert.deepEqual(summary.refused, ["s1", "s2", "s3"]);
         assert.ok(
@@ -305,7 +325,10 @@ describe("campaign lifecycle", () => {
     });
 
     it("assesses deterministic evidence without a judge", () => {
+        // Act
         const assessed = assessCampaign(root);
+
+        // Assert
         assert.equal(assessed.ok, true, assessed.problems.join("; "));
         assert.equal(assessed.summary.assessed, 3);
         assert.equal(assessed.summary.pass, 3);
@@ -313,10 +336,15 @@ describe("campaign lifecycle", () => {
     });
 
     it("refuses to overwrite a different assessment", () => {
+        // Arrange
         const path = join(root, "evidence", "assessments", "s2.json");
         const original = readFileSync(path, "utf8");
         writeFileSync(path, `${JSON.stringify({ drifted: true })}\n`, "utf8");
+
+        // Act
         const assessed = assessCampaign(root);
+
+        // Assert
         assert.equal(assessed.ok, false);
         assert.ok(
             assessed.problems.some((problem) => problem.includes("immutable")),
@@ -325,15 +353,23 @@ describe("campaign lifecycle", () => {
     });
 
     it("reports read-only status without changing the tree", () => {
+        // Arrange
         const beforeStatus = treeSnapshot(root);
+
+        // Act
         const status = statusOf(root);
+
+        // Assert
         assert.equal(status.state, "assessed");
         assert.equal(status.counts.assessed, 3);
         assert.equal(treeSnapshot(root), beforeStatus);
     });
 
     it("refuses final analysis before closure", () => {
+        // Act
         const analysed = analyseCampaign(root, join(dir, "early-report"));
+
+        // Assert
         assert.equal(analysed.ok, false);
         assert.ok(
             analysed.problems.some((problem) => problem.includes("close it")),
@@ -341,21 +377,32 @@ describe("campaign lifecycle", () => {
     });
 
     it("closes idempotently", () => {
-        const first = closeCampaign(root, () => "2026-01-01T00:00:00.000Z");
+        // Act
+        const [first, second] = [
+            closeCampaign(root, () => "2026-01-01T00:00:00.000Z"),
+            closeCampaign(root),
+        ];
+
+        // Assert
         assert.equal(first.ok, true);
-        const second = closeCampaign(root);
         assert.equal(second.ok, true);
-        if (second.ok) assert.equal(second.alreadyClosed, true);
+        if (!second.ok) return;
+        assert.equal(second.alreadyClosed, true);
         assert.equal(statusOf(root).state, "closed");
     });
 
     it("renders a final report with a valid denominator", () => {
+        // Arrange
         const out = join(dir, "final-report");
+
+        // Act
         const analysed = analyseCampaign(
             root,
             out,
             () => "2026-01-01T00:00:00.000Z",
         );
+
+        // Assert
         assert.equal(
             analysed.ok,
             true,
@@ -372,12 +419,18 @@ describe("campaign lifecycle", () => {
     });
 
     it("refuses a second report into the same directory", () => {
+        // Act
         const analysed = analyseCampaign(root, join(dir, "final-report"));
+
+        // Assert
         assert.equal(analysed.ok, false);
     });
 
     it("refuses dispatch after closure", async () => {
+        // Act
         const summary = await runCampaign(root);
+
+        // Assert
         assert.equal(summary.ok, false);
         assert.ok(
             summary.problems.some((problem) => problem.includes("closed")),
@@ -387,6 +440,7 @@ describe("campaign lifecycle", () => {
 
 describe("budget refusal", () => {
     it("stops before a slot that exceeds the declared trial budget", async () => {
+        // Arrange
         const fixture = fixtureCampaign();
         const campaign = JSON.parse(
             readFileSync(fixture.campaignPath, "utf8"),
@@ -399,31 +453,34 @@ describe("budget refusal", () => {
             "utf8",
         );
         const root = join(fixture.dir, "campaign-root");
-        const prepared = prepareCampaign(fixture.campaignPath, root);
+
+        // Act
+        const [prepared, frozen, summary] = [
+            prepareCampaign(fixture.campaignPath, root),
+            await freezeCampaign(root, fakeImage as typeof runCommand),
+            await runCampaign(
+                root,
+                {},
+                {
+                    runContainer: async (plan) => ({
+                        status: 0,
+                        signal: null,
+                        stdout: streamFor(slotOf(plan)),
+                        stderr: "",
+                        timedOut: false,
+                        error: null,
+                    }),
+                },
+            ),
+        ];
+
+        // Assert
         assert.equal(
             prepared.ok,
             true,
             prepared.ok ? "" : prepared.problems.join("; "),
         );
-        const frozen = await freezeCampaign(
-            root,
-            fakeImage as typeof runCommand,
-        );
         assert.equal(frozen.ok, true);
-        const summary = await runCampaign(
-            root,
-            {},
-            {
-                runContainer: async (plan) => ({
-                    status: 0,
-                    signal: null,
-                    stdout: streamFor(slotOf(plan)),
-                    stderr: "",
-                    timedOut: false,
-                    error: null,
-                }),
-            },
-        );
         assert.equal(summary.ok, false);
         assert.deepEqual(summary.ran, ["s1"]);
         assert.ok(
@@ -437,16 +494,20 @@ describe("budget refusal", () => {
 
 describe("missing evidence", () => {
     it("reports unrun rather than a passing negative", async () => {
+        // Arrange
         const fixture = fixtureCampaign();
         const root = join(fixture.dir, "campaign-root");
-        const prepared = prepareCampaign(fixture.campaignPath, root);
+
+        // Act
+        const [prepared, frozen, assessed] = [
+            prepareCampaign(fixture.campaignPath, root),
+            await freezeCampaign(root, fakeImage as typeof runCommand),
+            assessCampaign(root),
+        ];
+
+        // Assert
         assert.equal(prepared.ok, true);
-        const frozen = await freezeCampaign(
-            root,
-            fakeImage as typeof runCommand,
-        );
         assert.equal(frozen.ok, true);
-        const assessed = assessCampaign(root);
         assert.equal(assessed.ok, true, assessed.problems.join("; "));
         // Unrun is derived state, never a persisted terminal record: early
         // inspection must not poison a later assessment.

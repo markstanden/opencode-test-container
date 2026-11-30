@@ -25,94 +25,147 @@ function operation(overrides: Partial<DocsOperation> = {}): DocsOperation {
 const declaration = { note: "ops/deploy.md", lake: "docs", facts: [] };
 
 describe("retrieval identity matching", () => {
-    it("accepts the reported path, the qualified path and the bare target", () => {
-        assert.equal(
-            operationMatchesNotePath(
-                operation({ path: "lakes/docs/ops/deploy.md" }),
-                declaration,
-            ),
-            true,
-        );
-        assert.equal(
-            operationMatchesNotePath(
-                operation({ target: "docs/ops/deploy.md" }),
-                declaration,
-            ),
-            true,
-        );
-        assert.equal(
-            operationMatchesNotePath(
-                operation({ target: "ops/deploy.md" }),
-                declaration,
-            ),
-            true,
-        );
-    });
+    const pathCases: ReadonlyArray<{
+        readonly verdict: "accepts" | "refuses";
+        readonly name: string;
+        readonly overrides: Partial<DocsOperation>;
+        readonly expected: boolean;
+        readonly note?: string;
+    }> = [
+        {
+            verdict: "accepts",
+            name: "the reported path",
+            overrides: { path: "lakes/docs/ops/deploy.md" },
+            expected: true,
+        },
+        {
+            verdict: "accepts",
+            name: "the qualified target path",
+            overrides: { target: "docs/ops/deploy.md" },
+            expected: true,
+        },
+        {
+            verdict: "accepts",
+            name: "the bare target",
+            overrides: { target: "ops/deploy.md" },
+            expected: true,
+        },
+        {
+            verdict: "refuses",
+            name: "a suffix",
+            overrides: { path: "shared/db/pool.md" },
+            expected: false,
+            note: "db/pool.md",
+        },
+        {
+            verdict: "refuses",
+            name: "a contradiction between path and target",
+            overrides: {
+                path: "lakes/docs/ops/deploy.md",
+                target: "ops/other.md",
+            },
+            expected: false,
+        },
+        {
+            verdict: "refuses",
+            name: "a missing identity",
+            overrides: {},
+            expected: false,
+        },
+    ];
 
-    it("refuses a suffix, a contradiction and a missing identity", () => {
-        assert.equal(
-            operationMatchesNotePath(operation({ path: "shared/db/pool.md" }), {
-                note: "db/pool.md",
-                lake: "docs",
-                facts: [],
-            }),
-            false,
-        );
-        assert.equal(
-            operationMatchesNotePath(
-                operation({
-                    path: "lakes/docs/ops/deploy.md",
-                    target: "ops/other.md",
-                }),
-                declaration,
-            ),
-            false,
-        );
-        assert.equal(operationMatchesNotePath(operation(), declaration), false);
-    });
+    for (const { verdict, name, overrides, expected, note } of pathCases) {
+        it(`${verdict} ${name}`, () => {
+            // Arrange
+            const subject = { ...declaration, note: note ?? declaration.note };
 
-    it("matches a lake only exactly", () => {
-        assert.equal(operationMatchesNoteLake(operation(), declaration), true);
-        assert.equal(
-            operationMatchesNoteLake(
-                operation({ lake: "shared" }),
-                declaration,
-            ),
-            false,
-        );
-    });
+            // Act & Assert
+            assert.equal(
+                operationMatchesNotePath(operation(overrides), subject),
+                expected,
+            );
+        });
+    }
+
+    const lakeCases: ReadonlyArray<{
+        readonly verdict: "accepts" | "refuses";
+        readonly name: string;
+        readonly lake: string;
+        readonly expected: boolean;
+    }> = [
+        {
+            verdict: "accepts",
+            name: "the declared lake",
+            lake: "docs",
+            expected: true,
+        },
+        {
+            verdict: "refuses",
+            name: "a different lake",
+            lake: "shared",
+            expected: false,
+        },
+    ];
+
+    for (const { verdict, name, lake, expected } of lakeCases) {
+        it(`${verdict} ${name}`, () => {
+            // Act & Assert
+            assert.equal(
+                operationMatchesNoteLake(operation({ lake }), declaration),
+                expected,
+            );
+        });
+    }
 });
 
 describe("changed-document matching", () => {
-    it("requires an identity and the same resolved lake", () => {
-        assert.equal(
-            operationMatchesChangedDocument(
-                operation({ path: "lakes/docs/ops/deploy.md" }),
-                { path: "ops/deploy.md", lake: "docs", kind: "modified" },
-            ),
-            true,
-        );
-        assert.equal(
-            operationMatchesChangedDocument(operation(), {
-                path: "ops/deploy.md",
-                lake: "docs",
-                kind: "modified",
-            }),
-            false,
-        );
-        assert.equal(
-            operationMatchesChangedDocument(
-                operation({ path: "lakes/docs/ops/deploy.md", lake: null }),
-                { path: "ops/deploy.md", lake: "docs", kind: "modified" },
-            ),
-            false,
-        );
-        assert.equal(
-            operationMatchesChangedDocument(
-                operation({ path: "lakes/other/ops/deploy.md" }),
-                { path: "ops/deploy.md", lake: "docs", kind: "modified" },
-            ),
-            false,
-        );
-    });
+    const document = {
+        path: "ops/deploy.md",
+        lake: "docs",
+        kind: "modified",
+    } as const;
+    const cases: ReadonlyArray<{
+        readonly verdict: "accepts" | "refuses";
+        readonly name: string;
+        readonly overrides: Partial<DocsOperation>;
+        readonly expected: boolean;
+    }> = [
+        {
+            verdict: "accepts",
+            name: "a matching identity and lake",
+            overrides: { path: "lakes/docs/ops/deploy.md" },
+            expected: true,
+        },
+        {
+            verdict: "refuses",
+            name: "a missing identity",
+            overrides: {},
+            expected: false,
+        },
+        {
+            verdict: "refuses",
+            name: "a missing resolved lake",
+            overrides: {
+                path: "lakes/docs/ops/deploy.md",
+                lake: null,
+            },
+            expected: false,
+        },
+        {
+            verdict: "refuses",
+            name: "a different lake",
+            overrides: { path: "lakes/other/ops/deploy.md" },
+            expected: false,
+        },
+    ];
+
+    for (const { verdict, name, overrides, expected } of cases) {
+        it(`${verdict} ${name}`, () => {
+            // Act & Assert
+            assert.equal(
+                operationMatchesChangedDocument(operation(overrides), document),
+                expected,
+            );
+        });
+    }
 });

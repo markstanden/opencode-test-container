@@ -118,8 +118,9 @@ describe("paired misleading veto", () => {
 
 describe("authoritative personal-trial screen", () => {
     it("gives no promotion even when a paired swap hides equal aggregates", () => {
-        // Arrange: A misleading in P01, B in P02; B has one extra retrieval, so
-        // the opportunity counts and aggregate utility both look like a win.
+        // A misleading in P01, B in P02; B has one extra retrieval, so the
+        // opportunity counts and aggregate utility both look like a win.
+        // Act
         const decision = personalTrialDecision(
             "A",
             "B",

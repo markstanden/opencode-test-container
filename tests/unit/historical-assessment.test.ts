@@ -44,9 +44,9 @@ describe("genuine v0.1.1 assessment reader", () => {
         try {
             // Act
             const { checkedSet } = checked(dir);
-            const entry = checkedSet.records[0];
 
             // Assert
+            const entry = checkedSet.records[0];
             assert.equal(entry?.state, "valid", checkedSet.problems.join("; "));
             assert.equal(entry?.historical, true);
             assert.equal(entry?.record?.evaluatorVersion, undefined);
@@ -77,9 +77,9 @@ describe("genuine v0.1.1 assessment reader", () => {
                 unknown
             >;
             value.outcome = "pass";
+            writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, "utf8");
 
             // Act
-            writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, "utf8");
             const { checkedSet } = checked(dir);
 
             // Assert
@@ -97,9 +97,10 @@ describe("genuine v0.1.1 assessment reader", () => {
         // Arrange
         const dir = root();
         try {
+            rmSync(join(dir, "evidence", "trials", "s1", "events.jsonl"));
+
             // Act: deleting evidence the old reader never bound must not be
             // reported as a conflict; the limitation is explicit instead.
-            rmSync(join(dir, "evidence", "trials", "s1", "events.jsonl"));
             const { checkedSet } = checked(dir);
 
             // Assert

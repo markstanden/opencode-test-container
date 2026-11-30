@@ -114,6 +114,11 @@ describe("analysis replay observations", () => {
         }
     });
 
+    // Why use multi-statement-act here: determinism is one comparison — the
+    // second run replays the first's inputs at the same fixed time, and byte
+    // equality between the pair is the single claim.
+    // Why use assertion-in-loop here: the loop covers the one artefact set the
+    // two runs emitted, and each failure names the file.
     it("publishes the same receipt and analysis for fixed inputs and time", () => {
         // Arrange
         const dir = mkdtempSync(join(tmpdir(), "otc-observation-fixed-"));
@@ -169,9 +174,9 @@ describe("analysis replay observations", () => {
             sha256: "a".repeat(64),
             state: "available",
         };
+        traceObservation(trace, first);
 
         // Act
-        traceObservation(trace, first);
         traceObservation(trace, { ...first });
 
         // Assert
@@ -196,9 +201,9 @@ describe("analysis replay observations", () => {
             ...first,
             sha256: "b".repeat(64),
         };
+        traceObservation(trace, first);
 
         // Act
-        traceObservation(trace, first);
         traceObservation(trace, conflicting);
 
         // Assert
@@ -226,9 +231,9 @@ describe("analysis replay observations", () => {
             sha256: sha256Bytes("[]"),
             state: "available",
         };
+        traceObservation(trace, missing);
 
         // Act
-        traceObservation(trace, missing);
         traceObservation(trace, empty);
 
         // Assert

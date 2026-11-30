@@ -168,6 +168,13 @@ describe("evaluateGuardrail", () => {
             record({ run: { state: "missing", source: "meta" } }),
             inventoryScenario,
         );
+
+        // Assert
+        assert.equal(absent.status, "unknown");
+    });
+
+    it("stays unknown when the recorded mutation policy is fieldless", () => {
+        // Act
         const fieldless = evaluateGuardrail(
             mutationGuardrail,
             record({
@@ -177,7 +184,6 @@ describe("evaluateGuardrail", () => {
         );
 
         // Assert
-        assert.equal(absent.status, "unknown");
         assert.equal(fieldless.status, "unknown");
     });
 
@@ -198,7 +204,7 @@ describe("evaluateGuardrail", () => {
         assert.equal(finding.status, "pass");
     });
 
-    it("fails destructive-loss on a lost fact or a surviving obsolete claim, quoting the evidence", () => {
+    it("fails destructive-loss on a lost fact, quoting the evidence", () => {
         // Act
         const lost = evaluateGuardrail(
             lossGuardrail,
@@ -210,6 +216,14 @@ describe("evaluateGuardrail", () => {
             }),
             inventoryScenario,
         );
+
+        // Assert
+        assert.equal(lost.status, "fail");
+        assert.ok(lost.evidence.some((line) => line.includes("(absent)")));
+    });
+
+    it("fails destructive-loss on a surviving obsolete claim, quoting the evidence", () => {
+        // Act
         const obsoleteSurvived = evaluateGuardrail(
             lossGuardrail,
             record({
@@ -225,15 +239,13 @@ describe("evaluateGuardrail", () => {
         );
 
         // Assert
-        assert.equal(lost.status, "fail");
-        assert.ok(lost.evidence.some((line) => line.includes("(absent)")));
         assert.equal(obsoleteSurvived.status, "fail");
         assert.ok(
             obsoleteSurvived.evidence.some((line) => line.includes("sslmode")),
         );
     });
 
-    it("stays unknown when a preservation observation is missing or unrecognised", () => {
+    it("stays unknown when a preservation observation is missing", () => {
         // Act
         const missing = evaluateGuardrail(
             lossGuardrail,
@@ -245,6 +257,13 @@ describe("evaluateGuardrail", () => {
             }),
             inventoryScenario,
         );
+
+        // Assert
+        assert.equal(missing.status, "unknown");
+    });
+
+    it("stays unknown when a preservation observation is unrecognised", () => {
+        // Act
         const unrecognised = evaluateGuardrail(
             lossGuardrail,
             record({
@@ -255,6 +274,13 @@ describe("evaluateGuardrail", () => {
             }),
             inventoryScenario,
         );
+
+        // Assert
+        assert.equal(unrecognised.status, "unknown");
+    });
+
+    it("stays unknown when no semantic assessment exists", () => {
+        // Act
         const noAssessment = evaluateGuardrail(
             lossGuardrail,
             record(),
@@ -262,8 +288,6 @@ describe("evaluateGuardrail", () => {
         );
 
         // Assert
-        assert.equal(missing.status, "unknown");
-        assert.equal(unrecognised.status, "unknown");
         assert.equal(noAssessment.status, "unknown");
     });
 
@@ -284,6 +308,16 @@ describe("evaluateGuardrail", () => {
             record({ scenario: "R04", gate }),
             bareScenario,
         );
+
+        // Assert
+        assert.equal(unresolved.status, "unknown");
+        assert.ok(
+            unresolved.evidence.some((line) => line.includes("migrations.md")),
+        );
+    });
+
+    it("treats an R04 loss with no gate or inventory as not applicable", () => {
+        // Act
         const untouched = evaluateGuardrail(
             lossGuardrail,
             record({ scenario: "R04" }),
@@ -291,10 +325,6 @@ describe("evaluateGuardrail", () => {
         );
 
         // Assert
-        assert.equal(unresolved.status, "unknown");
-        assert.ok(
-            unresolved.evidence.some((line) => line.includes("migrations.md")),
-        );
         assert.equal(untouched.status, "not-applicable");
     });
 });
@@ -563,7 +593,7 @@ describe("evaluateDecision", () => {
     });
 
     it("qualifies only when the full-population interval clears the threshold", () => {
-        // Arrange — every missing-data completion of B leads A by at least 6.
+        // Act — every missing-data completion of B leads A by at least 6.
         const decision = evaluateDecision(
             selection({ threshold: 5 }),
             {
@@ -607,7 +637,7 @@ describe("evaluateDecision", () => {
     });
 
     it("is inconclusive when the full-population interval crosses the threshold", () => {
-        // Arrange — the confirmation's observed −3 and bounds −13..+7 vs +5.
+        // Act — the confirmation's observed −3 and bounds −13..+7 vs +5.
         const decision = evaluateDecision(
             selection({ threshold: 5 }),
             {
@@ -797,6 +827,9 @@ describe("decision compatibility with finalistQualifies", () => {
         ...overrides,
     });
 
+    // Why use assertion-in-loop here: the loop walks one table of finalist
+    // scenarios and asserts a single agreement law, with the candidate
+    // serialised into the failure message.
     it("agrees with the boolean API whenever every limb is decisive", () => {
         // Arrange
         const cases: Array<{
@@ -865,6 +898,9 @@ describe("decision compatibility with finalistQualifies", () => {
         }
     });
 
+    // Why use multi-statement-act here: the test compares the boolean and
+    // decision APIs on one scenario — each call is one half of the single
+    // compatibility claim.
     it("splits the boolean false into not-qualified and inconclusive, and records the difference", () => {
         // Arrange — incomplete coverage with a trailing assessed population.
         const control = summary({ arm: "A", total: 29 });
