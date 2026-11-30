@@ -1,5 +1,6 @@
 {
     "version": "c67a11c07de6",
+    "seed": ["editorconfig", "agentsBlock", "workflow"],
     "coverage": {
         "node": {
             "command": "npm run build && node scripts/check-coverage.mjs",
