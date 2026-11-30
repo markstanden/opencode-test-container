@@ -83,8 +83,8 @@ migration table: `docs/schema.md`. Rehearsal evidence:
 This project is gated by Mark's portable defined gate. Run `defined comply` —
 bootstrap, repair and verify in one pass. (`defined verify` is the
 pipeline-only read-only check; `defined scan` is the install-less read-only
-check that never adopts — no seed files, managed workflow or AGENTS block.)
-A missing ecosystem skips; a missing tool fails loudly.
+check that never adopts.) A missing ecosystem skips; a missing tool fails
+loudly.
 
 **When to run it.** After a coherent set of edits, before committing or
 handing work back. One run after a batch beats one per file.
@@ -99,11 +99,13 @@ could not run at all, report the failing step and its error rather than
 retrying it as-is. Do not weaken or disable a check just to get green — fix
 the finding or raise it upstream.
 
-**What the gate owns.** Bootstrap seeds house defaults (`.editorconfig`,
-`.gitattributes`, `Directory.Build.props`) that this project then owns, and
-manages plumbing (the CI workflow and this block), realigned on each run.
-Edit the seeded defaults here as you wish; raise changes to managed files and
-house standards upstream — never fork them locally.
+**What the gate owns.** Nothing is installed unless `.defined.json` `seed`
+names it. A named artefact — `.editorconfig`, `.gitattributes`,
+`Directory.Build.props`, the CI workflow and this block — is gate-owned:
+`comply` keeps it at the gate's copy and `verify` reports a hand-edit as
+drift. Everything else in the repo is yours. Keep project tightening in a
+layer you own (for .NET, `Directory.Build.targets`) and raise changes to
+gate-owned files upstream — never fork them locally.
 
 **Public APIs are documented.** Doc comments carry purpose, parameters,
 returns, constraints — never name-restating filler; small, well-named private
