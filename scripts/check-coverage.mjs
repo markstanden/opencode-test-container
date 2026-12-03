@@ -41,7 +41,7 @@ const POPULATIONS = [
     {
         name: "all OTC runtime",
         include: (_file) => true,
-        floors: { line: 75, branch: 55, function: 80 },
+        floors: { line: 80, branch: 55, function: 80 },
     },
     {
         name: "new OTC lifecycle, adapters and evaluators",

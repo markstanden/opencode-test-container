@@ -5,7 +5,7 @@
         "node": {
             "command": "npm run build && node scripts/check-coverage.mjs",
             "minimums": {
-                "line": 75,
+                "line": 80,
                 "branch": 55,
                 "function": 80
             }
