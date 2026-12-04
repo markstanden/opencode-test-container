@@ -204,6 +204,7 @@ describe("recovery eligibility", () => {
         });
     });
 
+    // Why not use property here: the rows are the documented failure classes.
     for (const failureClass of [
         "schema",
         "semantic",
@@ -211,7 +212,6 @@ describe("recovery eligibility", () => {
         "transport-or-process",
         null,
     ]) {
-        // Why not use property here: the rows are the documented failure classes.
         it(`refuses the ${String(failureClass)} failure class`, () => {
             // Act
             const decision = recoveryDecision(

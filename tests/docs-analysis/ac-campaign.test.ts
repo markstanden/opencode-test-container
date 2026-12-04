@@ -94,6 +94,7 @@ describe("schedule", () => {
         assert.deepEqual(second, [...NOTE_CASES.slice(1), NOTE_CASES[0]]);
     });
 
+    // Why not use property here: the rows are the documented campaign replay cases.
     for (const [scenario, repetition, expected] of [
         ["H01", 0, "F"],
         ["H01", 1, "A"],
@@ -101,7 +102,6 @@ describe("schedule", () => {
         ["H02", 1, "F"],
         ["H03", 2, "F"],
     ] as const) {
-        // Why not use property here: the rows are the documented campaign replay cases.
         it(`puts the ${expected} role first for ${scenario} at repetition ${repetition}`, () => {
             // Act & Assert
             assert.equal(
@@ -248,13 +248,13 @@ describe("labelLeaks", () => {
         assert.ok(leaks.length > 0);
     });
 
+    // Why not use property here: the rows are the documented packet-leak shapes.
     for (const [label, packet] of [
         ["an arm", "this is arm B's trial"],
         ["a stamp", "fr-B-s1-NOTE-01 judged it"],
         ["a confirmation stamp", "cc-A-r0-R01 judged it"],
         ["the candidate wording", "compare against the candidate"],
     ] as const) {
-        // Why not use property here: the rows are the documented packet-leak shapes.
         it(`refuses a packet naming ${label}`, () => {
             // Act & Assert
             assert.ok(labelLeaks(packet).length > 0);

@@ -50,8 +50,8 @@ describe("CLI source surface", () => {
         assert.equal(options.provided.includes("--slot"), false);
     });
 
+    // Why not use property here: the rows are the documented malformed selector shapes.
     for (const value of ["", " ", "s1,,s2", "s1, ", ",s1", "s1,s1"]) {
-        // Why not use property here: the rows are the documented malformed selector shapes.
         it(`refuses the malformed selector ${JSON.stringify(value)}`, () => {
             // Act / Assert
             assert.throws(
