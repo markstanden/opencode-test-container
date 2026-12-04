@@ -92,6 +92,7 @@ describe("parseManifest", () => {
     });
 
     for (const junk of [null, 42, "manifest", [], true, undefined]) {
+        // Why not use property here: the rows are the documented malformed manifest shapes.
         it(`returns problems instead of throwing on ${JSON.stringify(junk)}`, () => {
             // Act
             const parsed = parseManifest(junk);

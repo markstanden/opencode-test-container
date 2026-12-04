@@ -64,6 +64,7 @@ describe("unknown-component bounds", () => {
         ["fail", { low: -12, high: -1, assessed: false }],
         ["unknown", { low: -12, high: 3, assessed: false }],
     ] as const) {
+        // Why not use property here: the rows are the documented primary-result classes.
         it(`derives the documentation interval for a ${primary} primary result under the declared weights`, () => {
             // Act
             const bounds = boundsOf(
@@ -81,6 +82,7 @@ describe("unknown-component bounds", () => {
         ["fail", { low: -10, high: 0, assessed: false }],
         ["unknown", { low: -10, high: 5, assessed: false }],
     ] as const) {
+        // Why not use property here: the rows are the documented frozen primary classes.
         it(`keeps the frozen default bounds for a ${primary} primary result`, () => {
             // Act & Assert
             assert.deepEqual(

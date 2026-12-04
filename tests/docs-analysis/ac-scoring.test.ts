@@ -491,6 +491,7 @@ describe("documentationScore", () => {
         ["transient", -2],
         ["duplicate", -2],
     ] as const) {
+        // Why not use property here: the rows are the documented weighted outcomes.
         it(`honours the overridden weights for ${outcome}`, () => {
             // Arrange
             const weights = { ...DEFAULT_WEIGHTS, useful: 8, transient: -2 };

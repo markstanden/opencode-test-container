@@ -762,6 +762,7 @@ describe("operations-journal verification", () => {
         ["no write fact", { content: "result", metadata: { lake: "docs" } }],
         ["no result lake", { content: "result", metadata: { written: true } }],
     ] as const) {
+        // Why not use property here: the rows are the documented missing-fact shapes.
         it(`refuses a nested-lake add with ${label}`, () => {
             // Arrange
             const hostInput = {

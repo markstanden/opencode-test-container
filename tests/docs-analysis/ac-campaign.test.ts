@@ -101,6 +101,7 @@ describe("schedule", () => {
         ["H02", 1, "F"],
         ["H03", 2, "F"],
     ] as const) {
+        // Why not use property here: the rows are the documented campaign replay cases.
         it(`puts the ${expected} role first for ${scenario} at repetition ${repetition}`, () => {
             // Act & Assert
             assert.equal(
@@ -253,6 +254,7 @@ describe("labelLeaks", () => {
         ["a confirmation stamp", "cc-A-r0-R01 judged it"],
         ["the candidate wording", "compare against the candidate"],
     ] as const) {
+        // Why not use property here: the rows are the documented packet-leak shapes.
         it(`refuses a packet naming ${label}`, () => {
             // Act & Assert
             assert.ok(labelLeaks(packet).length > 0);
