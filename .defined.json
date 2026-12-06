@@ -1,5 +1,5 @@
 {
-    "version": "c6b7cedfc3dd",
+    "version": "609b5367bf8c",
     "seed": ["editorconfig", "agentsBlock", "workflow"],
     "coverage": {
         "node": {
