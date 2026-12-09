@@ -1,10 +1,16 @@
 {
-    "version": "609b5367bf8c",
+    "version": "e2631b209cb3",
     "seed": ["editorconfig", "agentsBlock", "workflow"],
+    "eslint": { "cognitiveComplexityMax": 34 },
     "coverage": {
         "node": {
             "command": "npm run build && node scripts/check-coverage.mjs",
             "minimums": {
+                "line": 80,
+                "branch": 55,
+                "function": 80
+            },
+            "fileMinimums": {
                 "line": 80,
                 "branch": 55,
                 "function": 80

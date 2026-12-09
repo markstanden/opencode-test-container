@@ -100,8 +100,9 @@ retrying it as-is. Do not weaken or disable a check just to get green — fix
 the finding or raise it upstream.
 
 **What the gate owns.** Nothing is installed unless `.defined.json` `seed`
-names it. A named artefact — `.editorconfig`, `.gitattributes`,
-`Directory.Build.props`, the CI workflow and this block — is gate-owned:
+names it. A named artefact — `.editorconfig`, `.gitattributes`, the ESLint
+config, `Directory.Build.props`, `tsconfig.json`, the CI workflow and this
+block — is gate-owned:
 `comply` keeps it at the gate's copy and `verify` reports a hand-edit as
 drift. Everything else in the repo is yours. Keep project tightening in a
 layer you own (for .NET, `Directory.Build.targets`) and raise changes to

@@ -7,12 +7,21 @@ import {
     mkdtempSync,
     readFileSync,
     rmSync,
+    statSync,
     writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { prepareCampaign } from "../../src/campaign/prepare.ts";
+import {
+    CONTAINER_CHECKER,
+    CONTAINER_CHECKER_LIVE,
+    CONTAINER_CHECKER_PRISTINE,
+    executePrimaryCheck,
+    primaryCheckPlan,
+    readPrimaryCheck,
+} from "../../src/campaign/primary.ts";
 import { freezeCampaign, deliveryCheck } from "../../src/campaign/freeze.ts";
 import { runCampaign } from "../../src/campaign/run.ts";
 import { assessDocsTrial } from "../../src/evaluators/docs/assess.ts";
@@ -469,4 +478,290 @@ describe("product primary check", () => {
             true,
         );
     });
+});
+
+describe("primary-check boundary", () => {
+    /** Prepare a docs fixture root and return its manifest. */
+    function preparedRoot() {
+        const fixture = fixtureCampaign();
+        const root = join(fixture.dir, "root");
+        const prepared = prepareCampaign(fixture.campaignPath, root);
+        if (!prepared.ok) assert.fail(prepared.problems.join("; "));
+        return { dir: fixture.dir, root, manifest: prepared.manifest };
+    }
+
+    it("skips the check when the case declares no primary check", async () => {
+        // Arrange
+        const { dir, root, manifest } = preparedRoot();
+        const testCase = manifest.suite.cases.find(
+            (entry) => entry.caseId === "restraint",
+        );
+        const prepared = manifest.cases.find(
+            (entry) => entry.caseId === "restraint",
+        );
+        assert.equal(testCase?.kind, "docs-task");
+        assert.notEqual(prepared, undefined);
+        if (testCase?.kind !== "docs-task" || prepared === undefined) return;
+        const trialDir = mkdtempSync(join(tmpdir(), "otc-primary-skip-"));
+
+        try {
+            // Act
+            const outcome = await executePrimaryCheck({
+                root,
+                testCase,
+                prepared,
+                trialDir,
+                workspace: join(root, "prepare", "workspaces", "restraint"),
+                imageId: IMAGE_ID,
+                run: async () => {
+                    throw new Error("the checker must not run");
+                },
+            });
+
+            // Assert
+            assert.deepEqual(outcome, {
+                ok: true,
+                record: null,
+                problem: null,
+            });
+            assert.equal(
+                existsSync(join(trialDir, "primary-check.json")),
+                false,
+            );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+            rmSync(trialDir, { recursive: true, force: true });
+        }
+    });
+
+    it("records a missing staged checker as an execution error", async () => {
+        // Arrange
+        const { dir, root, manifest } = preparedRoot();
+        const testCase = manifest.suite.cases.find(
+            (entry) => entry.caseId === "useful-write",
+        );
+        const prepared = manifest.cases.find(
+            (entry) => entry.caseId === "useful-write",
+        );
+        assert.equal(testCase?.kind, "docs-task");
+        assert.notEqual(prepared?.primaryCheck, undefined);
+        if (
+            testCase?.kind !== "docs-task" ||
+            prepared?.primaryCheck === undefined
+        ) {
+            return;
+        }
+        rmSync(
+            join(
+                root,
+                "prepare",
+                prepared.primaryCheck.directory,
+                prepared.primaryCheck.script,
+            ),
+            { force: true },
+        );
+        const trialDir = mkdtempSync(join(tmpdir(), "otc-primary-missing-"));
+
+        try {
+            // Act
+            const outcome = await executePrimaryCheck({
+                root,
+                testCase,
+                prepared,
+                trialDir,
+                workspace: join(root, "prepare", "workspaces", "useful-write"),
+                imageId: IMAGE_ID,
+                run: async () => {
+                    throw new Error("the checker must not run");
+                },
+            });
+
+            // Assert
+            assert.equal(outcome.ok, false);
+            assert.equal(outcome.record?.status, "error");
+            assert.match(
+                outcome.record?.reason ?? "",
+                /primary checker pass\.mjs is missing from the staged payload/,
+            );
+            assert.equal(readPrimaryCheck(trialDir)?.status, "error");
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+            rmSync(trialDir, { recursive: true, force: true });
+        }
+    });
+
+    it("classifies a timeout as unknown, never a task verdict", async () => {
+        // Arrange
+        const { dir, root, manifest } = preparedRoot();
+        const testCase = manifest.suite.cases.find(
+            (entry) => entry.caseId === "primary-failure",
+        );
+        const prepared = manifest.cases.find(
+            (entry) => entry.caseId === "primary-failure",
+        );
+        assert.equal(testCase?.kind, "docs-task");
+        assert.notEqual(prepared, undefined);
+        if (testCase?.kind !== "docs-task" || prepared === undefined) return;
+        const trialDir = mkdtempSync(join(tmpdir(), "otc-primary-timeout-"));
+
+        try {
+            // Act
+            const outcome = await executePrimaryCheck({
+                root,
+                testCase,
+                prepared,
+                trialDir,
+                workspace: join(
+                    root,
+                    "prepare",
+                    "workspaces",
+                    "primary-failure",
+                ),
+                imageId: IMAGE_ID,
+                run: async () => ({
+                    status: null,
+                    signal: "SIGTERM",
+                    stdout: "",
+                    stderr: "",
+                    timedOut: true,
+                    error: null,
+                }),
+            });
+
+            // Assert
+            assert.equal(outcome.ok, false);
+            assert.equal(outcome.record?.status, "timeout");
+            assert.match(outcome.problem ?? "", /primary check fail timeout/);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+            rmSync(trialDir, { recursive: true, force: true });
+        }
+    });
+
+    it("writes a 0600 checker environment and removes it afterwards", async () => {
+        // Arrange
+        const { dir, root, manifest } = preparedRoot();
+        const testCase = manifest.suite.cases.find(
+            (entry) => entry.caseId === "useful-write",
+        );
+        const prepared = manifest.cases.find(
+            (entry) => entry.caseId === "useful-write",
+        );
+        assert.equal(testCase?.kind, "docs-task");
+        assert.notEqual(prepared, undefined);
+        if (testCase?.kind !== "docs-task" || prepared === undefined) return;
+        const trialDir = mkdtempSync(join(tmpdir(), "otc-primary-env-"));
+        let observed:
+            | { path: string; mode: number; names: readonly string[] }
+            | undefined;
+
+        try {
+            // Act
+            await executePrimaryCheck({
+                root,
+                testCase,
+                prepared,
+                trialDir,
+                workspace: join(root, "prepare", "workspaces", "useful-write"),
+                imageId: IMAGE_ID,
+                run: async (plan) => {
+                    if (plan.envFile === null) {
+                        throw new Error("checker env file was not planned");
+                    }
+                    observed = {
+                        path: plan.envFile,
+                        mode: statSync(plan.envFile).mode & 0o777,
+                        names: plan.envNames,
+                    };
+                    return {
+                        status: 0,
+                        signal: null,
+                        stdout: "",
+                        stderr: "",
+                        timedOut: false,
+                        error: null,
+                    };
+                },
+            });
+
+            // Assert
+            assert.equal(observed?.mode, 0o600);
+            assert.deepEqual(observed?.names, [
+                "HOME",
+                "XDG_DATA_HOME",
+                "XDG_CACHE_HOME",
+            ]);
+            assert.equal(existsSync(observed?.path ?? ""), false);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+            rmSync(trialDir, { recursive: true, force: true });
+        }
+    });
+
+    it("records owner name, labels and cancellation on the checker plan", () => {
+        // Arrange
+        const controller = new AbortController();
+
+        // Act
+        const plan = primaryCheckPlan({
+            imageId: IMAGE_ID,
+            checkerDir: "/checker-src",
+            script: "pass.mjs",
+            workspace: "/live-src",
+            pristine: "/pristine-src",
+            envFile: "/env/checker.env",
+            timeoutMs: 1234,
+            name: "otc-owned",
+            labels: { "otc.slot": "s1" },
+            signal: controller.signal,
+        });
+
+        // Assert
+        assert.equal(plan.name, "otc-owned");
+        assert.deepEqual(plan.labels, { "otc.slot": "s1" });
+        assert.equal(plan.signal, controller.signal);
+        assert.equal(plan.network, "none");
+        assert.deepEqual(
+            plan.mounts.map((mount) => [mount.target, mount.readOnly]),
+            [
+                [CONTAINER_CHECKER_LIVE, true],
+                [CONTAINER_CHECKER_PRISTINE, true],
+                [CONTAINER_CHECKER, true],
+            ],
+        );
+    });
+
+    // Why not use property here: each row is a distinct stored-record shape, and only the last is readable; a generator cannot express "anything else is refused".
+    for (const [name, contents, expected] of [
+        ["an absent record", null, null],
+        ["invalid JSON", "{broken", null],
+        ["a JSON null", "null", null],
+        [
+            "a stored object",
+            JSON.stringify({ status: "pass" }),
+            { status: "pass" },
+        ],
+    ] as const) {
+        it(`reads ${name} without trusting its shape`, () => {
+            // Arrange
+            const trialDir = mkdtempSync(join(tmpdir(), "otc-primary-read-"));
+            if (contents !== null) {
+                writeFileSync(
+                    join(trialDir, "primary-check.json"),
+                    contents,
+                    "utf8",
+                );
+            }
+
+            try {
+                // Act
+                const record = readPrimaryCheck(trialDir);
+
+                // Assert
+                assert.deepEqual(record, expected);
+            } finally {
+                rmSync(trialDir, { recursive: true, force: true });
+            }
+        });
+    }
 });
