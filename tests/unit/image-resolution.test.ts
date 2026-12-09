@@ -112,6 +112,23 @@ describe("image resolution", () => {
         );
     });
 
+    it("refuses exit-zero output that carries no parsable version", async () => {
+        // Arrange
+        const podman = fakePodman({
+            version: result({ stdout: "opencode (development build)\n" }),
+        });
+
+        // Act
+        const resolved = await resolveImage(IMAGE, "2.2.6", podman.run);
+
+        // Assert
+        assert.equal(resolved.ok, false);
+        assert.match(
+            resolved.ok ? "" : resolved.problem,
+            /did not report an OpenCode version: no output/,
+        );
+    });
+
     it("refuses a version that differs from the declared campaign version", async () => {
         // Arrange
         const podman = fakePodman({

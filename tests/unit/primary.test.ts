@@ -418,7 +418,7 @@ describe("product primary check", () => {
         assert.equal(record.id, "fail");
     });
 
-    it("treats a checker failure as a failed criterion, not a pass", () => {
+    it("treats a checker failure as a failed criterion, not a pass", (t) => {
         // Arrange
         const directory = assessedTrial({
             schemaVersion: 1,
@@ -426,6 +426,7 @@ describe("product primary check", () => {
             status: "fail",
             exit: 3,
         });
+        t.after(() => rmSync(directory, { recursive: true, force: true }));
 
         // Act
         const result = assess(directory);
@@ -442,7 +443,7 @@ describe("product primary check", () => {
         );
     });
 
-    it("treats a checker timeout as unknown, never pass or fail", () => {
+    it("treats a checker timeout as unknown, never pass or fail", (t) => {
         // Arrange
         const directory = assessedTrial({
             schemaVersion: 1,
@@ -451,6 +452,7 @@ describe("product primary check", () => {
             exit: null,
             reason: "timed out",
         });
+        t.after(() => rmSync(directory, { recursive: true, force: true }));
 
         // Act
         const result = assess(directory);
@@ -461,9 +463,10 @@ describe("product primary check", () => {
         assert.equal(result.primary?.status, "timeout");
     });
 
-    it("treats a missing checker result as invalid evidence", () => {
+    it("treats a missing checker result as invalid evidence", (t) => {
         // Arrange
         const directory = assessedTrial(null);
+        t.after(() => rmSync(directory, { recursive: true, force: true }));
 
         // Act
         const result = assess(directory);
@@ -632,6 +635,55 @@ describe("primary-check boundary", () => {
             assert.equal(outcome.ok, false);
             assert.equal(outcome.record?.status, "timeout");
             assert.match(outcome.problem ?? "", /primary check fail timeout/);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+            rmSync(trialDir, { recursive: true, force: true });
+        }
+    });
+
+    it("records a checker process error as an error, never a task verdict", async () => {
+        // Arrange
+        const { dir, root, manifest } = preparedRoot();
+        const testCase = manifest.suite.cases.find(
+            (entry) => entry.caseId === "primary-failure",
+        );
+        const prepared = manifest.cases.find(
+            (entry) => entry.caseId === "primary-failure",
+        );
+        assert.equal(testCase?.kind, "docs-task");
+        assert.notEqual(prepared, undefined);
+        if (testCase?.kind !== "docs-task" || prepared === undefined) return;
+        const trialDir = mkdtempSync(join(tmpdir(), "otc-primary-error-"));
+
+        try {
+            // Act
+            const outcome = await executePrimaryCheck({
+                root,
+                testCase,
+                prepared,
+                trialDir,
+                workspace: join(
+                    root,
+                    "prepare",
+                    "workspaces",
+                    "primary-failure",
+                ),
+                imageId: IMAGE_ID,
+                run: async () => ({
+                    status: null,
+                    signal: null,
+                    stdout: "",
+                    stderr: "",
+                    timedOut: false,
+                    error: "podman exploded",
+                }),
+            });
+
+            // Assert
+            assert.equal(outcome.ok, false);
+            assert.equal(outcome.record?.status, "error");
+            assert.equal(outcome.record?.reason, "podman exploded");
+            assert.match(outcome.problem ?? "", /primary check fail error/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
             rmSync(trialDir, { recursive: true, force: true });
