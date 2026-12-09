@@ -1,0 +1,20 @@
+{
+    "name": "otc-mutation-audit-tooling",
+    "private": true,
+    "description": "Isolated Stryker tooling for the read-only whole-repo mutation audit. Not part of the published package or the gate.",
+    "type": "module",
+    "engines": {
+        "node": ">=26"
+    },
+    "scripts": {
+        "mutation:dry": "cd ../.. && node tools/mutation/node_modules/@stryker-mutator/core/bin/stryker.js run tools/mutation/stryker.config.mjs --dryRunOnly",
+        "mutation": "cd ../.. && node tools/mutation/node_modules/@stryker-mutator/core/bin/stryker.js run tools/mutation/stryker.config.mjs",
+        "mutation:force": "cd ../.. && node tools/mutation/node_modules/@stryker-mutator/core/bin/stryker.js run tools/mutation/stryker.config.mjs --force",
+        "mutation:summary": "cd ../.. && node tools/mutation/mutation-summary.mts .mutation-testing/stryker.json coverage/lcov.info .mutation-testing/summary"
+    },
+    "devDependencies": {
+        "@stryker-mutator/core": "10.1.1",
+        "@stryker-mutator/tap-runner": "10.1.1",
+        "typescript": "6.0.3"
+    }
+}
