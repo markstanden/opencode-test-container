@@ -4,6 +4,7 @@ coverage/
 *.log
 !tests/fixtures/docs-parity/evidence/**/*.log
 .otc/
+.mutation-testing/
 
 # Scratch handoff plans (never committed)
 docs/plans/
