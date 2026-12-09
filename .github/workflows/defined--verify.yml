@@ -11,12 +11,17 @@ name: "Defined Gate"
 # image; a written pin must be an immutable tag, never "latest". The verb is
 # always read-only `verify`: `comply` is the local/agent loop, never CI.
 #
-# Triggers are owned here, not by a caller, so they are name-agnostic: gate every
-# pull request and every push, on any branch name.
+# Triggers are owned here, not by a caller. Every pull request is gated, and the
+# push trigger is limited to main for the post-merge run: an unfiltered push
+# gates a PR branch a second time, and refs/heads/<branch> and
+# refs/pull/<n>/merge never share a concurrency group, so nothing collapses the
+# two. A repo whose default branch is not main still gets every PR gated; raise
+# the name upstream.
 
 on:
     pull_request:
     push:
+        branches: [main]
 
 concurrency:
     group: defined-gate-${{ github.ref }}
