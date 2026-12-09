@@ -52,7 +52,9 @@ export default {
     timeoutMS: 5000,
     timeoutFactor: 0.1,
     thresholds: { high: 100, low: 0, break: null },
-    incremental: false,
+    // Resumable: a completed or interrupted run writes a partial report here;
+    // --force ignores it for a clean audit. A cache, not mutant identity.
+    incremental: true,
     incrementalFile: ".mutation-testing/incremental.json",
     tempDirName: ".mutation-testing/sandbox",
     jsonReporter: { fileName: ".mutation-testing/stryker.json" },

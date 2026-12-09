@@ -59,12 +59,20 @@ TMPDIR=/var/tmp/otc-mutation npm --prefix tools/mutation run mutation:dry
 # 5. Whole-repo run (JSON + clear-text; artefacts under .mutation-testing/)
 TMPDIR=/var/tmp/otc-mutation npm --prefix tools/mutation run mutation
 
-# 5. Per-module table + survivor/no-coverage ledger
+# 6. Per-module table + survivor/no-coverage ledger
 npm --prefix tools/mutation run mutation:summary
 ```
 
 Do not run `stryker` with `tools/mutation` as the working directory: the scope
 globs would resolve there and match nothing.
+
+## Resuming
+
+`incremental: true` writes `.mutation-testing/incremental.json` on completion
+and on SIGINT/SIGTERM. Rerunning the mutation step skips mutants whose result is
+still compatible; a changed test file reruns every mutant it covers. Use
+`npm --prefix tools/mutation run mutation:force` when a clean audit is required.
+The incremental file is a cache, not mutant identity, and stays gitignored.
 
 ## Scope and exclusions
 

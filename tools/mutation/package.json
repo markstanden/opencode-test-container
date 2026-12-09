@@ -9,6 +9,7 @@
     "scripts": {
         "mutation:dry": "cd ../.. && node tools/mutation/node_modules/@stryker-mutator/core/bin/stryker.js run tools/mutation/stryker.config.mjs --dryRunOnly",
         "mutation": "cd ../.. && node tools/mutation/node_modules/@stryker-mutator/core/bin/stryker.js run tools/mutation/stryker.config.mjs",
+        "mutation:force": "cd ../.. && node tools/mutation/node_modules/@stryker-mutator/core/bin/stryker.js run tools/mutation/stryker.config.mjs --force",
         "mutation:summary": "cd ../.. && node tools/mutation/mutation-summary.mts .mutation-testing/stryker.json coverage/lcov.info .mutation-testing/summary"
     },
     "devDependencies": {
