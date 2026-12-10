@@ -350,52 +350,10 @@ export type ContainedEntry =
       }
     | { ok: false; problem: string };
 
-/**
- * Classify one root-relative path without following a final symlink. A
- * dangling or escaping symlink is a refusal, never "missing": refusing is the
- * only safe interpretation when the object's identity is unknown.
- * @param root The contained root.
- * @param path The root-relative path.
- * @returns The entry kind, or the refusal.
- */
 /** Classify one existing object for the final path component. */
-function kindOf(
-    stat: import("node:fs").Stats,
-): "file" | "directory" | "symlink" {
+function kindOf(stat: Stats): "file" | "directory" | "symlink" {
     if (stat.isDirectory()) return "directory";
     return stat.isFile() ? "file" : "symlink";
-}
-
-/** Descend through one non-final component. */
-function descend(
-    candidate: string,
-    stat: import("node:fs").Stats,
-    path: string,
-): { ok: true; path: string } | { ok: false; problem: string } {
-    return stat.isDirectory()
-        ? { ok: true, path: candidate }
-        : { ok: false, problem: `${path} crosses a non-directory` };
-}
-
-/** Resolve one symlink component, or the final entry kind. */
-function symlinkComponent(
-    base: string,
-    candidate: string,
-    path: string,
-    last: boolean,
-):
-    | { ok: true; kind: "symlink" }
-    | { ok: true; next: string }
-    | { ok: false; problem: string } {
-    const linked = linkedTarget(base, candidate, path);
-    if (!linked.ok) return linked;
-    if (last) return { ok: true, kind: "symlink" };
-    return lstatSync(linked.real).isDirectory()
-        ? { ok: true, next: linked.real }
-        : {
-              ok: false,
-              problem: `${path} crosses a symlink to a non-directory`,
-          };
 }
 
 /**
@@ -412,21 +370,17 @@ export function containedEntry(root: string, path: string): ContainedEntry {
     }
     const base = realRoot(root);
     if (!base.ok) return base;
-    let current = base.path;
     const parts = path.split("/").filter((part) => part !== "");
-    for (const [index, part] of parts.entries()) {
-        const step = entryStep(
-            base.path,
-            current,
-            part,
-            path,
-            index === parts.length - 1,
-        );
+    const finalPart = parts.pop();
+    if (finalPart === undefined) return { ok: true, kind: "directory" };
+    let current = base.path;
+    for (const part of parts) {
+        const step = descendInto(base.path, current, part, path);
         if (!step.ok) return step;
-        if (step.final) return { ok: true, kind: step.kind };
+        if ("kind" in step) return { ok: true, kind: step.kind };
         current = step.next;
     }
-    return { ok: true, kind: "directory" };
+    return finalEntry(base.path, current, finalPart, path);
 }
 
 /** lstat that treats an unreadable entry as absent. */
@@ -438,36 +392,70 @@ function statOrNull(path: string): Stats | null {
     }
 }
 
-/** One path component: a final classification, or the next directory. */
-type EntryStep =
+/** One non-final component: the next directory, a missing path, or a refusal. */
+type DescendStep =
     | { ok: false; problem: string }
-    | { ok: true; final: true; kind: EntryKind }
-    | { ok: true; final: false; next: string };
+    | { ok: true; kind: "missing" }
+    | { ok: true; next: string };
 
-/** Classify one path component, or name the directory to descend into. */
-function entryStep(
+/**
+ * Descend through one non-final component. A symlink is resolved and must lead
+ * to a directory; a missing component classifies the whole path as missing.
+ * @param base The contained root.
+ * @param current The directory the walk stands in.
+ * @param part The next component name.
+ * @param path The whole root-relative path, for refusal messages.
+ * @returns The next directory, a missing classification, or the refusal.
+ */
+function descendInto(
     base: string,
     current: string,
     part: string,
     path: string,
-    last: boolean,
-): EntryStep {
+): DescendStep {
     const candidate = join(current, part);
     const stat = statOrNull(candidate);
-    if (stat === null) return { ok: true, final: true, kind: "missing" };
+    if (stat === null) return { ok: true, kind: "missing" };
     if (stat.isSymbolicLink()) {
-        const linked = symlinkComponent(base, candidate, path, last);
+        const linked = linkedTarget(base, candidate, path);
         if (!linked.ok) return linked;
-        if ("kind" in linked) return { ok: true, final: true, kind: "symlink" };
-        return { ok: true, final: false, next: linked.next };
+        return lstatSync(linked.real).isDirectory()
+            ? { ok: true, next: linked.real }
+            : {
+                  ok: false,
+                  problem: `${path} crosses a symlink to a non-directory`,
+              };
     }
-    if (last) return { ok: true, final: true, kind: kindOf(stat) };
-    const next = descend(candidate, stat, path);
-    if (!next.ok) return next;
-    return { ok: true, final: false, next: next.path };
+    return stat.isDirectory()
+        ? { ok: true, next: candidate }
+        : { ok: false, problem: `${path} crosses a non-directory` };
 }
 
-/** Resolve one symlink and prove its target stays inside the root. */ /** Resolve one symlink and prove its target stays inside the root. */
+/**
+ * Classify the final component, without following a final symlink.
+ * @param base The contained root.
+ * @param current The directory the walk stands in.
+ * @param part The final component name.
+ * @param path The whole root-relative path, for refusal messages.
+ * @returns The entry kind, or the refusal.
+ */
+function finalEntry(
+    base: string,
+    current: string,
+    part: string,
+    path: string,
+): ContainedEntry {
+    const candidate = join(current, part);
+    const stat = statOrNull(candidate);
+    if (stat === null) return { ok: true, kind: "missing" };
+    if (stat.isSymbolicLink()) {
+        const linked = linkedTarget(base, candidate, path);
+        return linked.ok ? { ok: true, kind: "symlink" } : linked;
+    }
+    return { ok: true, kind: kindOf(stat) };
+}
+
+/** Resolve one symlink and prove its target stays inside the root. */
 function linkedTarget(
     base: string,
     candidate: string,

@@ -112,27 +112,33 @@ describe("environment rules", () => {
         assert.equal((newline ?? "").includes(secret), false);
     });
 
-    it("refuses a campaign that tries to override an OTC-owned variable", async () => {
+    it("refuses a campaign that tries to override an OTC-owned variable", () => {
         // Arrange
         const dir = mkdtempSync(join(tmpdir(), "otc-env-campaign-"));
-        dirs.push(dir);
-        cpSync(FIXTURE, dir, { recursive: true });
-        const campaignPath = join(dir, "campaign.json");
-        const campaign = JSON.parse(readFileSync(campaignPath, "utf8")) as {
-            runtime: Record<string, unknown>;
-        };
-        campaign.runtime.passthroughEnv = ["HOME"];
-        writeFileSync(campaignPath, `${JSON.stringify(campaign, null, 2)}\n`);
+        try {
+            cpSync(FIXTURE, dir, { recursive: true });
+            const campaignPath = join(dir, "campaign.json");
+            const campaign = JSON.parse(readFileSync(campaignPath, "utf8")) as {
+                runtime: Record<string, unknown>;
+            };
+            campaign.runtime.passthroughEnv = ["HOME"];
+            writeFileSync(
+                campaignPath,
+                `${JSON.stringify(campaign, null, 2)}\n`,
+            );
 
-        // Act
-        const prepared = prepareCampaign(campaignPath, join(dir, "root"));
+            // Act
+            const prepared = prepareCampaign(campaignPath, join(dir, "root"));
 
-        // Assert
-        assert.equal(prepared.ok, false);
-        assert.match(
-            prepared.ok ? "" : prepared.problems.join("; "),
-            /reserved by OTC/,
-        );
+            // Assert
+            assert.equal(prepared.ok, false);
+            assert.match(
+                prepared.ok ? "" : prepared.problems.join("; "),
+                /reserved by OTC/,
+            );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
     });
 
     // Why use ambient-environment here: the test writes OTC_TEST_UNSAFE itself

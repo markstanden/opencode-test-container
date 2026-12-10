@@ -1,14 +1,14 @@
 {
-    "version": "221aaddc4ee6",
+    "version": "f10031a5f817",
     "seed": ["editorconfig", "agentsBlock", "workflow"],
     "eslint": { "cognitiveComplexityMax": 34 },
     "coverage": {
         "node": {
             "command": "npm run build && node scripts/check-coverage.mjs",
             "minimums": {
-                "line": 80,
-                "branch": 55,
-                "function": 80
+                "line": 93,
+                "branch": 82,
+                "function": 95
             },
             "fileMinimums": {
                 "line": 80,
@@ -16,6 +16,38 @@
                 "function": 80
             }
         }
+    },
+    "legacyCodebase": {
+        "purpose": "Per-file coverage floors rise toward the repo aggregate; the base tree keeps its current floor until the due date and new files meet the target immediately.",
+        "migrations": [
+            {
+                "rule": "coverage.fileMinimums.line",
+                "from": 80,
+                "to": 93,
+                "owner": "mark",
+                "ticket": "opencode-test-container#25",
+                "due": "2026-12-31",
+                "legacy": "base tree at the migration date"
+            },
+            {
+                "rule": "coverage.fileMinimums.branch",
+                "from": 55,
+                "to": 82,
+                "owner": "mark",
+                "ticket": "opencode-test-container#25",
+                "due": "2026-12-31",
+                "legacy": "base tree at the migration date"
+            },
+            {
+                "rule": "coverage.fileMinimums.function",
+                "from": 80,
+                "to": 95,
+                "owner": "mark",
+                "ticket": "opencode-test-container#25",
+                "due": "2026-12-31",
+                "legacy": "base tree at the migration date"
+            }
+        ]
     },
     "node": {
         "packages": [

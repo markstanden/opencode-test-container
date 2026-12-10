@@ -285,6 +285,11 @@ function isFiniteNumber(value: unknown): value is number {
     return typeof value === "number" && Number.isFinite(value);
 }
 
+/** Whether a value is an array carrying at least one entry. */
+function isNonemptyArray(value: unknown): value is unknown[] {
+    return Array.isArray(value) && value.length > 0;
+}
+
 /** Whether a value is an array made only of strings. */
 function isStringArray(value: unknown): value is string[] {
     return (
@@ -395,7 +400,7 @@ function campaignProblems(value: unknown): string[] {
  * @returns Problems; empty means valid.
  */
 function armsProblems(value: unknown): string[] {
-    if (!Array.isArray(value) || value.length === 0) {
+    if (!isNonemptyArray(value)) {
         return ["arms must be a nonempty array"];
     }
     const problems: string[] = [];
@@ -522,7 +527,7 @@ function mutationPolicyProblems(label: string, value: unknown): string[] {
  * @returns Problems; empty means valid.
  */
 function scenariosProblems(value: unknown): string[] {
-    if (!Array.isArray(value) || value.length === 0) {
+    if (!isNonemptyArray(value)) {
         return ["scenarios must be a nonempty array"];
     }
     const problems: string[] = [];
@@ -910,7 +915,7 @@ function weightsProblems(value: unknown): string[] {
  * @returns Problems; empty means valid.
  */
 function guardrailsProblems(value: unknown): string[] {
-    if (!Array.isArray(value) || value.length === 0) {
+    if (!isNonemptyArray(value)) {
         return ["policy.guardrails must be a nonempty array"];
     }
     const problems: string[] = [];

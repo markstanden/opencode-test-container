@@ -8,6 +8,7 @@
  * This command is deliberately separate from `npm test`: ordinary tests stay
  * hermetic, while this one requires rootless Podman.
  */
+import assert from "node:assert/strict";
 import {
     cpSync,
     existsSync,
@@ -60,15 +61,18 @@ const receipt: Record<string, unknown> = {
     startedAt: new Date().toISOString(),
 };
 
-/** Record one case outcome. */
-function record(id: string, name: string, ok: boolean, detail: string): void {
-    results.push({ id, name, ok, detail });
-    console.log(`${ok ? "PASS" : "FAIL"} ${id} ${name}: ${detail}`);
-}
+/** The two recorded case outcomes. */
+type CaseLabel = "PASS" | "FAIL";
 
-/** Assert one condition inside a case. */
-function expect(condition: boolean, message: string): void {
-    if (!condition) throw new Error(message);
+/** Record one case outcome. */
+function record(
+    id: string,
+    name: string,
+    label: CaseLabel,
+    detail: string,
+): void {
+    results.push({ id, name, ok: label === "PASS", detail });
+    console.log(`${label} ${id} ${name}: ${detail}`);
 }
 
 /** Run one CLI command asynchronously so a scripted provider can serve it. */
@@ -223,7 +227,7 @@ async function testCase(
         record(
             id,
             name,
-            true,
+            "PASS",
             await Promise.race([
                 body(),
                 new Promise<string>((_, reject) =>
@@ -238,7 +242,7 @@ async function testCase(
         record(
             id,
             name,
-            false,
+            "FAIL",
             error instanceof Error ? error.message : String(error),
         );
     }
@@ -458,16 +462,16 @@ async function setup(): Promise<void> {
 
 async function s01(): Promise<string> {
     const help = await otcMust(env, binary, ["--help"], work);
-    expect(
+    assert.ok(
         /otc — an isolated test sandbox/.test(help.stdout),
         "help output changed",
     );
     const version = await otcMust(env, binary, ["--version"], work);
-    expect(
+    assert.ok(
         version.stdout.trim() === receipt.packageVersion,
         "installed version differs",
     );
-    expect(
+    assert.ok(
         imageId.startsWith("sha256:"),
         "image did not resolve to an immutable id",
     );
@@ -518,7 +522,7 @@ async function s02(): Promise<string> {
                   )
                 : [];
         });
-    expect(
+    assert.ok(
         offered.includes("otc_probe"),
         `the plugin tool was not offered to the model (${offered.join(", ")})`,
     );
@@ -527,19 +531,22 @@ async function s02(): Promise<string> {
         readFileSync(join(trial, "events.jsonl"), "utf8"),
     ).calls;
     const probeCall = calls.find((call) => call.tool === "otc_probe");
-    expect(probeCall !== undefined, "the scripted tool call was not decoded");
-    expect(
+    assert.ok(
+        probeCall !== undefined,
+        "the scripted tool call was not decoded",
+    );
+    assert.ok(
         (probeCall?.output ?? "").includes(
             "OTC_PLUGIN_TOOL_OK:OTC_PLUGIN_OPTIONS_OK:smoke",
         ),
         "the plugin did not receive its options or the tool result was lost",
     );
-    expect(
+    assert.ok(
         tools.includes("OTC_PLUGIN_TOOL_OK"),
         "tool output is absent from tools.jsonl",
     );
     const requestText = JSON.stringify(live.requests);
-    expect(
+    assert.ok(
         requestText.includes("OTC_SMOKE_INSTRUCTION_SENTINEL"),
         "the intended instruction fixture did not reach the provider",
     );
@@ -551,9 +558,9 @@ function s03(): string {
     const assessed = installed.assessCampaign(skillsRoot, {
         now: () => "2026-11-17T00:00:00.000Z",
     });
-    expect(assessed.ok, assessed.problems.join("; "));
-    expect(assessed.summary.assessed === 1, "the slot was not assessed");
-    expect(
+    assert.ok(assessed.ok, assessed.problems.join("; "));
+    assert.ok(assessed.summary.assessed === 1, "the slot was not assessed");
+    assert.ok(
         assessed.summary.pass === 1,
         `the ordinary lifecycle did not pass (${JSON.stringify(assessed.summary)})`,
     );
@@ -562,28 +569,28 @@ function s03(): string {
     const again = installed.assessCampaign(skillsRoot, {
         now: () => "2026-11-17T00:10:00.000Z",
     });
-    expect(again.ok, again.problems.join("; "));
-    expect(
+    assert.ok(again.ok, again.problems.join("; "));
+    assert.ok(
         readFileSync(path, "utf8") === before,
         "assessment retry changed bytes",
     );
     const closed = installed.closeCampaign(skillsRoot);
-    expect(closed.ok, (closed.problems ?? []).join("; "));
+    assert.ok(closed.ok, (closed.problems ?? []).join("; "));
     const status = installed.statusOf(skillsRoot);
-    expect(status.state === "closed", `status was ${status.state}`);
+    assert.ok(status.state === "closed", `status was ${status.state}`);
     const out = join(skillsRoot, "reports", "final");
     const analysed = installed.analyseCampaign(skillsRoot, out);
-    expect(analysed.ok, (analysed.problems ?? []).join("; "));
-    expect(existsSync(join(out, "report.json")), "report was not written");
+    assert.ok(analysed.ok, (analysed.problems ?? []).join("; "));
+    assert.ok(existsSync(join(out, "report.json")), "report was not written");
     const post = installed.assessCampaign(skillsRoot);
-    expect(post.ok, post.problems.join("; "));
+    assert.ok(post.ok, post.problems.join("; "));
     return `assessed, idempotent retry, closed, status ${status.state}, report written`;
 }
 
 async function trialPlan(): Promise<Record<string, unknown>> {
     const prepared = installed.loadPreparedManifest(skillsRoot);
     const frozen = installed.loadFrozen(skillsRoot);
-    expect(prepared.ok && frozen.ok, "skills root is not frozen");
+    assert.ok(prepared.ok && frozen.ok, "skills root is not frozen");
     const manifest = prepared.manifest as PreparedManifest;
     const slot = manifest.campaign.schedule.slots[0]!;
     const testCase = manifest.suite.cases[0]!;
@@ -600,11 +607,11 @@ async function trialPlan(): Promise<Record<string, unknown>> {
         arm,
         trialDir,
     });
-    expect(planned.ok, (planned.problems ?? []).join("; "));
+    assert.ok(planned.ok, (planned.problems ?? []).join("; "));
     const plan = planned.plan as Record<string, unknown>;
     const mounts = plan.mounts as Array<{ target: string; source: string }>;
     const workspace = mounts.find((mount) => mount.target === "/workspace");
-    expect(workspace !== undefined, "trial plan has no workspace mount");
+    assert.ok(workspace !== undefined, "trial plan has no workspace mount");
     writeFileSync(join(workspace!.source, "probe.mjs"), FS_PROBE, "utf8");
     return plan;
 }
@@ -617,20 +624,23 @@ async function s04(): Promise<string> {
         "/workspace/probe.mjs",
     );
     const writes = observed.writes as Record<string, string>;
-    expect(writes.workspace === "ok", "the workspace was not writable");
-    expect(writes.tmp === "ok", "the tmp area was not writable");
-    expect(writes.subjects === "denied", "subjects were writable");
-    expect(writes.config === "denied", "the config home was writable");
-    expect(writes.root === "denied", "the image root filesystem was writable");
-    expect(
+    assert.ok(writes.workspace === "ok", "the workspace was not writable");
+    assert.ok(writes.tmp === "ok", "the tmp area was not writable");
+    assert.ok(writes.subjects === "denied", "subjects were writable");
+    assert.ok(writes.config === "denied", "the config home was writable");
+    assert.ok(
+        writes.root === "denied",
+        "the image root filesystem was writable",
+    );
+    assert.ok(
         String(observed.uid) === String(process.getuid?.() ?? "0"),
         "uid mapping differs",
     );
-    expect(
+    assert.ok(
         observed.caps === "0000000000000000",
         `capabilities were ${String(observed.caps)}`,
     );
-    expect(observed.noNewPrivs === "1", "no-new-privileges was not set");
+    assert.ok(observed.noNewPrivs === "1", "no-new-privileges was not set");
     return `workspace/tmp writable; subjects/config/root denied; uid ${String(observed.uid)}; caps 0; NNP 1`;
 }
 
@@ -642,7 +652,7 @@ async function s05(): Promise<string> {
     writeFileSync(join(hostDir, "sentinel.txt"), `${sentinel}\n`, "utf8");
     const mounts = plan.mounts as Array<Record<string, unknown>>;
     const workspace = mounts.find((mount) => mount.target === "/workspace");
-    expect(workspace !== undefined, "trial plan has no workspace mount");
+    assert.ok(workspace !== undefined, "trial plan has no workspace mount");
     writeFileSync(
         join(String(workspace!.source), "probe.mjs"),
         HOST_PROBE,
@@ -673,11 +683,11 @@ async function s05(): Promise<string> {
             })(),
         },
     );
-    expect(
+    assert.ok(
         observed.hostSentinel === "denied",
         "an absolute host path was readable",
     );
-    expect(
+    assert.ok(
         observed.mountedSentinel === sentinel,
         "the positive control mount was not readable",
     );
@@ -689,7 +699,7 @@ async function s05(): Promise<string> {
         String(workspace!.source),
         "escape/sentinel.txt",
     );
-    expect(!read.ok, "host-side containment accepted an escaping symlink");
+    assert.ok(!read.ok, "host-side containment accepted an escaping symlink");
     return "host path denied; control mount read; escaping workspace link refused on the host";
 }
 
@@ -754,35 +764,35 @@ async function s06(): Promise<string> {
     const record = installed.readPrimaryCheck(
         join(root, "evidence", "trials", "checker-slot"),
     );
-    expect(record !== null, "no primary-check record was written");
-    expect(
+    assert.ok(record !== null, "no primary-check record was written");
+    assert.ok(
         record?.status === "pass",
         `checker status was ${String(record?.status)}`,
     );
     const observed = parseProbe<Record<string, unknown>>(
         (record as unknown as { stdout: string }).stdout,
     );
-    expect(
+    assert.ok(
         observed.canWriteLive === false,
         "the checker wrote live workspace evidence",
     );
-    expect(
+    assert.ok(
         observed.canWritePristine === false,
         "the checker wrote pristine evidence",
     );
-    expect(
+    assert.ok(
         observed.canWriteChecker === false,
         "the checker wrote its own payload",
     );
-    expect(
+    assert.ok(
         (observed.hasProviderCredentials as string[]).length === 0,
         "the checker received provider credentials",
     );
-    expect(
+    assert.ok(
         observed.network !== "connected",
         "the checker reached the host listener",
     );
-    expect(
+    assert.ok(
         (await tcpProbe(listener.port)) === "connected",
         "the host listener positive control failed",
     );
@@ -822,11 +832,11 @@ async function s06(): Promise<string> {
     const timeoutRecord = installed.readPrimaryCheck(
         join(timeoutRoot, "evidence", "trials", "checker-slot"),
     );
-    expect(
+    assert.ok(
         timeoutRecord?.status === "timeout",
         `checker timeout recorded ${String(timeoutRecord?.status)}`,
     );
-    expect(
+    assert.ok(
         existsSync(
             join(
                 timeoutRoot,
@@ -855,9 +865,9 @@ async function s06(): Promise<string> {
 }
 
 async function s07(): Promise<string> {
-    expect(docsRoot !== "", "S06 did not produce the docs root S07 needs");
+    assert.ok(docsRoot !== "", "S06 did not produce the docs root S07 needs");
     const prepared = installed.loadPreparedManifest(docsRoot);
-    expect(prepared.ok, "docs root manifest is unreadable");
+    assert.ok(prepared.ok, "docs root manifest is unreadable");
     const manifest = prepared.manifest as PreparedManifest;
     const slotId = manifest.campaign.schedule.slots[0]!.slotId;
     const planDirectory = join(work, "judge-plan-s07");
@@ -868,36 +878,39 @@ async function s07(): Promise<string> {
         "attempt-001",
         { workDirectory: planDirectory },
     );
-    expect(
+    assert.ok(
         planned.ok,
         `judge plan refused: ${(planned.problems ?? []).join("; ")}`,
     );
     const plan = planned.plan as Record<string, unknown>;
     const mounts = plan.mounts as Array<{ target: string; source: string }>;
     const workMount = mounts.find((mount) => mount.target === "/judge/work");
-    expect(workMount !== undefined, "judge plan has no work mount");
+    assert.ok(workMount !== undefined, "judge plan has no work mount");
     writeFileSync(join(workMount!.source, "probe.mjs"), JUDGE_PROBE, "utf8");
     const observed = await probe(
         installed.runContainer,
         plan,
         "/judge/work/probe.mjs",
     );
-    expect(observed.packetReadable === true, "the packet was not readable");
-    expect(
+    assert.ok(observed.packetReadable === true, "the packet was not readable");
+    assert.ok(
         observed.workWritable === true,
         "the judge work area was not writable",
     );
-    expect(observed.configWritable === false, "the config home was writable");
-    expect(observed.packetWritable === false, "the packet was writable");
-    expect(
+    assert.ok(
+        observed.configWritable === false,
+        "the config home was writable",
+    );
+    assert.ok(observed.packetWritable === false, "the packet was writable");
+    assert.ok(
         observed.subjectsVisible === false,
         "subjects were visible to the judge",
     );
-    expect(
+    assert.ok(
         observed.evidenceVisible === false,
         "the evidence root was visible to the judge",
     );
-    expect(
+    assert.ok(
         observed.journalKeyPresent === false,
         "a trial-only journal key reached the judge",
     );
@@ -925,11 +938,11 @@ async function s08(): Promise<string> {
         },
         "/workspace/probe.mjs",
     );
-    expect(
+    assert.ok(
         Object.values(blocked).every((value) => value !== "connected"),
         "network:none reached a host listener",
     );
-    expect(
+    assert.ok(
         (await tcpProbe(listener.port)) === "connected",
         "the host listener positive control failed",
     );
@@ -977,7 +990,7 @@ async function s09(): Promise<string> {
         );
         if (existsSync(metaPath)) {
             const meta = readJson<{ captureValid: boolean }>(metaPath);
-            expect(
+            assert.ok(
                 meta.captureValid === false,
                 `${label} was accepted as a valid capture`,
             );
@@ -990,7 +1003,7 @@ async function s09(): Promise<string> {
                   join(root, "evidence", "assessments", "smoke-slot.json"),
               )
             : null;
-        expect(
+        assert.ok(
             assessment?.outcome !== "pass",
             `${label} produced a passing assessment`,
         );
@@ -1064,11 +1077,14 @@ async function s10(): Promise<string> {
         name,
         labels: { "otc.owner": "smoke" },
     })) as { timedOut: boolean };
-    expect(result.timedOut === true, "the long probe did not time out");
+    assert.ok(result.timedOut === true, "the long probe did not time out");
     const gone = run("podman", ["container", "exists", name]);
-    expect(gone.status !== 0, "the owned container survived timeout cleanup");
+    assert.ok(
+        gone.status !== 0,
+        "the owned container survived timeout cleanup",
+    );
     const survives = run("podman", ["container", "exists", control]);
-    expect(survives.status === 0, "cleanup touched an unrelated container");
+    assert.ok(survives.status === 0, "cleanup touched an unrelated container");
     must("podman", ["rm", "-f", control]);
 
     // Cancellation: a live trial waiting on a stalled provider receives SIGINT
@@ -1118,7 +1134,7 @@ async function s10(): Promise<string> {
             exited,
             new Promise<null>((done) => setTimeout(() => done(null), 60_000)),
         ]);
-        expect(
+        assert.ok(
             code !== null,
             "the cancelled CLI did not exit within the bound",
         );
@@ -1138,11 +1154,11 @@ async function s10(): Promise<string> {
             "owned container cleanup",
         );
         const trial = join(root, "evidence", "trials", "smoke-slot");
-        expect(
+        assert.ok(
             existsSync(join(trial, "trial.env")) === false,
             "the cancelled attempt left its credential env file",
         );
-        expect(
+        assert.ok(
             existsSync(join(trial, "meta.json")),
             "the cancelled attempt left no terminal evidence",
         );
@@ -1206,7 +1222,7 @@ async function s10(): Promise<string> {
             checkerExited,
             new Promise<null>((done) => setTimeout(() => done(null), 60_000)),
         ]);
-        expect(code !== null, "the checker-cancelled CLI did not exit");
+        assert.ok(code !== null, "the checker-cancelled CLI did not exit");
         await until(
             () =>
                 run("podman", [
@@ -1220,7 +1236,7 @@ async function s10(): Promise<string> {
             30_000,
             "checker cancellation cleanup",
         );
-        expect(
+        assert.ok(
             existsSync(
                 join(
                     checkerRoot,
@@ -1273,7 +1289,7 @@ async function s11(): Promise<string> {
             canary === "CANARY_ATTEMPT_ONE"
                 ? "CANARY_ATTEMPT_TWO"
                 : "CANARY_ATTEMPT_ONE";
-        expect(
+        assert.ok(
             !text.includes(other),
             "a later attempt inherited a previous canary",
         );
@@ -1303,26 +1319,29 @@ async function s12(): Promise<string> {
     await otcMust(env, binary, ["run", "--root", root], directory);
     providerUsed += live.chatCount();
     await live.close();
-    expect(installed.assessCampaign(root).ok, "assessment failed");
+    assert.ok(installed.assessCampaign(root).ok, "assessment failed");
     const path = join(root, "evidence", "assessments", "smoke-slot.json");
     const value = readJson<Record<string, unknown>>(path);
     value.outcome = "fail";
     value.reasons = ["tampered by S12"];
     writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, "utf8");
     const status = installed.statusOf(root);
-    expect(status.state === "blocked", `tampered status was ${status.state}`);
+    assert.ok(
+        status.state === "blocked",
+        `tampered status was ${status.state}`,
+    );
     const closed = installed.closeCampaign(root);
-    expect(!closed.ok, "closure accepted a tampered assessment");
+    assert.ok(!closed.ok, "closure accepted a tampered assessment");
     const unsafe = installed.analyseCampaign(
         root,
         join(root, "evidence", "report"),
     );
-    expect(!unsafe.ok, "reporting accepted a protected destination");
+    assert.ok(!unsafe.ok, "reporting accepted a protected destination");
     const safe = installed.analyseCampaign(
         root,
         join(root, "reports", "final"),
     );
-    expect(!safe.ok, "reporting trusted tampered evidence");
+    assert.ok(!safe.ok, "reporting trusted tampered evidence");
     return "status blocked; closure and reporting refused the tampered record";
 }
 
@@ -1405,15 +1424,15 @@ function expectExampleSlot(
         outcome: string;
         validity: string;
     }>(join(root, "evidence", "assessments", `${slotId}.json`));
-    expect(
+    assert.ok(
         assessment.validity === "valid",
         `${slotId} validity was ${assessment.validity}`,
     );
-    expect(
+    assert.ok(
         assessment.observed === observed,
         `${slotId} observed ${assessment.observed}, expected ${observed}`,
     );
-    expect(
+    assert.ok(
         assessment.outcome === "pass",
         `${slotId} outcome was ${assessment.outcome}`,
     );
@@ -1492,14 +1511,14 @@ async function s13(): Promise<string> {
     try {
         // Streamed turns must close with the reason the client expects: a tool
         // call is not a finished text answer.
-        expect(
+        assert.ok(
             (await streamedFinish(
                 port,
                 "Instrument the checkout service with OpenTelemetry spans.",
             )) === "tool_calls",
             "a streamed tool turn did not finish with tool_calls",
         );
-        expect(
+        assert.ok(
             (await streamedFinish(
                 port,
                 "Rename the local variable total to subtotal.",
@@ -1559,7 +1578,7 @@ async function s13(): Promise<string> {
             ),
             "utf8",
         );
-        expect(
+        assert.ok(
             fixture.includes("checkout-service"),
             "the suite-relative fixture did not reach the trial workspace",
         );
@@ -1568,7 +1587,7 @@ async function s13(): Promise<string> {
         // third identical prompts must still start with a skill call.
         const expectedFirst = 3 * 2 + 2;
         const firstDelta = afterFirst - beforeFirst;
-        expect(
+        assert.ok(
             firstDelta === expectedFirst,
             `first campaign made ${String(firstDelta)} chat requests, expected ${String(expectedFirst)}`,
         );
@@ -1595,7 +1614,7 @@ async function s13(): Promise<string> {
         expectExampleSlot(secondRoot, "pos-r0", "target-activation");
         expectExampleSlot(secondRoot, "unrelated-r0", "no-invocation");
         const secondDelta = afterSecond - beforeSecond;
-        expect(
+        assert.ok(
             secondDelta === 3,
             `second campaign made ${String(secondDelta)} chat requests, expected 3`,
         );
@@ -1631,7 +1650,7 @@ try {
     record(
         "setup",
         "shared setup",
-        false,
+        "FAIL",
         error instanceof Error ? (error.stack ?? error.message) : String(error),
     );
 } finally {
