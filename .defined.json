@@ -25,7 +25,7 @@
                 "from": 80,
                 "to": 93,
                 "owner": "mark",
-                "ticket": "opencode-test-container#25",
+                "ticket": "opencode-test-container#26",
                 "due": "2026-12-31",
                 "legacy": "base tree at the migration date"
             },
@@ -34,7 +34,7 @@
                 "from": 55,
                 "to": 82,
                 "owner": "mark",
-                "ticket": "opencode-test-container#25",
+                "ticket": "opencode-test-container#26",
                 "due": "2026-12-31",
                 "legacy": "base tree at the migration date"
             },
@@ -43,7 +43,7 @@
                 "from": 80,
                 "to": 95,
                 "owner": "mark",
-                "ticket": "opencode-test-container#25",
+                "ticket": "opencode-test-container#26",
                 "due": "2026-12-31",
                 "legacy": "base tree at the migration date"
             }
