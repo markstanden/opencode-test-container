@@ -145,17 +145,9 @@ function evidenceProblems(value: unknown): string[] {
     return problems;
 }
 
-/** Schema, kind, field and evidence-binding checks. */
-/** Fields allowed for this record kind and format. */
-function allowedFields(
-    value: Record<string, unknown>,
-    legacy: boolean,
-): ReadonlySet<string> {
+/** Fields allowed for this record kind in the source-bound format. */
+function boundFields(value: Record<string, unknown>): Set<string> {
     const allowed = new Set(COMMON_FIELDS);
-    if (legacy) {
-        allowed.delete("evaluatorVersion");
-        allowed.delete("evidence");
-    }
     for (const field of value.kind === "skill-activation"
         ? SKILL_FIELDS
         : DOCS_FIELDS) {
@@ -164,10 +156,18 @@ function allowedFields(
     return allowed;
 }
 
-/** Schema, kind and field checks. */
-function schemaProblems(
+/** Fields allowed for this record kind in the legacy format. */
+function legacyFields(value: Record<string, unknown>): ReadonlySet<string> {
+    const allowed = boundFields(value);
+    allowed.delete("evaluatorVersion");
+    allowed.delete("evidence");
+    return allowed;
+}
+
+/** Schema version, kind and unknown-field checks against one field set. */
+function schemaFieldProblems(
     value: Record<string, unknown>,
-    legacy: boolean,
+    allowed: ReadonlySet<string>,
 ): string[] {
     if (value.schemaVersion !== 1) {
         return [
@@ -178,9 +178,21 @@ function schemaProblems(
     if (value.kind !== "skill-activation" && value.kind !== "docs-recording") {
         problems.push("assessment kind is not recognised");
     }
-    problems.push(...unknownFields(value, allowedFields(value, legacy)));
-    if (legacy) return problems;
-    return [...problems, ...versionAndEvidenceProblems(value)];
+    problems.push(...unknownFields(value, allowed));
+    return problems;
+}
+
+/** Shape checks for a source-bound record: fields, version and evidence. */
+function boundSchemaProblems(value: Record<string, unknown>): string[] {
+    return [
+        ...schemaFieldProblems(value, boundFields(value)),
+        ...versionAndEvidenceProblems(value),
+    ];
+}
+
+/** Shape checks for a legacy record, which carries no version or evidence. */
+function legacySchemaProblems(value: Record<string, unknown>): string[] {
+    return schemaFieldProblems(value, legacyFields(value));
 }
 
 /** Evaluator-version and evidence-binding checks for a bound record. */
@@ -300,9 +312,12 @@ export function assessmentShape(
         };
     }
     const legacy = !hasVersion && !hasEvidence;
+    const shapeProblems = legacy
+        ? legacySchemaProblems(value)
+        : boundSchemaProblems(value);
     return {
         problems: [
-            ...schemaProblems(value, legacy),
+            ...shapeProblems,
             ...payloadProblems(value),
             ...scheduledProblems(value, slot, manifest),
         ],

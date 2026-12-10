@@ -251,6 +251,22 @@ export function labelLeaks(...surfaces: string[]): string[] {
     return [...new Set([...generic, ...arm])];
 }
 
+/** Where the JSON scan stands: code, inside a string, or after an escape. */
+type JsonScanState = "code" | "string" | "escaped";
+
+/**
+ * The next scan state after one character: a backslash opens an escape inside
+ * a string, and the character after an escape is always literal.
+ * @param state The state the scan stood in before this character.
+ * @param char The character now consumed.
+ * @returns The state for the next character.
+ */
+function nextScanState(state: JsonScanState, char: string): JsonScanState {
+    if (state === "escaped") return "string";
+    if (state === "code") return char === '"' ? "string" : "code";
+    return char === '"' ? "code" : char === "\\" ? "escaped" : "string";
+}
+
 /**
  * Extract the first balanced JSON object from text, string- and
  * escape-aware, so trailing prose containing braces cannot corrupt the parse.
@@ -261,35 +277,17 @@ export function firstBalancedObject(text: string): string | undefined {
     const start = text.indexOf("{");
     if (start === -1) return undefined;
     let depth = 0;
-    let inString = false;
-    let escaped = false;
+    let state: JsonScanState = "code";
     for (let index = start; index < text.length; index += 1) {
         const char = text[index] as string;
-        if (inString) {
-            ({ inString, escaped } = stepInString(char, escaped));
-            continue;
-        }
-        if (char === '"') inString = true;
-        else if (char === "{") depth += 1;
+        const inCode = state === "code";
+        state = nextScanState(state, char);
+        if (!inCode) continue;
+        if (char === "{") depth += 1;
         else if (char === "}") {
             depth -= 1;
             if (depth === 0) return text.slice(start, index + 1);
         }
     }
     return undefined;
-}
-
-/**
- * Advance the string-literal state by one character.
- * @param char The current character.
- * @param escaped Whether the previous character was an escape.
- * @returns The next string and escape state.
- */
-function stepInString(
-    char: string,
-    escaped: boolean,
-): { inString: boolean; escaped: boolean } {
-    if (escaped) return { inString: true, escaped: false };
-    if (char === "\\") return { inString: true, escaped: true };
-    return { inString: char !== '"', escaped: false };
 }

@@ -54,6 +54,10 @@ jobs:
               if: github.repository != 'markstanden/defined'
               uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
               with:
+                  # Full history so the gate can read the base revision's
+                  # .defined.json: the ratchet compares it with the working
+                  # config and ignores a branch that weakens a floor.
+                  fetch-depth: 0
                   # zizmor (artipacked): leave no credentials in .git/config.
                   persist-credentials: false
 
@@ -87,6 +91,10 @@ jobs:
               if: github.repository != 'markstanden/defined'
               env:
                   IMAGE: ghcr.io/markstanden/defined:${{ steps.pin.outputs.pin }}
+                  # The ratchet's base revision: the PR base, or the previous
+                  # main tip on a push. Passed through env, never interpolated
+                  # into run:, so zizmor's template-injection audit stays quiet.
+                  DEFINED_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
               shell: bash
               run: |
                   set -euo pipefail
@@ -97,5 +105,6 @@ jobs:
                     --user "$(id -u):$(id -g)" \
                     -v "${REPO_ROOT}:/repo:ro" \
                     -e "NUGET_PACKAGES=/home/node/.nuget/packages" \
+                    -e "DEFINED_BASE_REF=${DEFINED_BASE_REF}" \
                     --workdir /repo \
                     "${IMAGE}" verify

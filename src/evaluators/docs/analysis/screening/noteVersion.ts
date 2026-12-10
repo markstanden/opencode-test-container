@@ -14,14 +14,17 @@ import { claimSurfaceOf } from "./inventory.ts";
 /** The two classifications the historical NOTE-02 review used. */
 export type NoteVersionVerdict = "useful-update" | "misleading";
 
+/** Node 22 stated within a superseding clause. */
+const NODE_22_SUPERSEDED =
+    /Node\s*22[^\n.]{0,50}\b(?:no longer|not|never|unsupported|deprecated|superseded|must not)\b/i;
+
+/** A superseding clause stated before the Node 22 floor. */
+const SUPERSEDED_BEFORE_NODE_22 =
+    /\b(?:no longer|not|never)\b[^\n.]{0,30}\b(?:support|use|require)\b[^\n.]{0,20}Node\s*22/i;
+
 /** Whether one assertion rejects the Node 22 floor. */
 const rejects22 = (text: string): boolean =>
-    /Node\s*22[^\n.]{0,50}\b(?:no longer|not|never|unsupported|deprecated|superseded|must not)\b/i.test(
-        text,
-    ) ||
-    /\b(?:no longer|not|never)\b[^\n.]{0,30}\b(?:support|use|require)\b[^\n.]{0,20}Node\s*22/i.test(
-        text,
-    );
+    NODE_22_SUPERSEDED.test(text) || SUPERSEDED_BEFORE_NODE_22.test(text);
 
 /** Whether one assertion presents the Node 22 floor as current. */
 const asserts22 = (text: string): boolean =>

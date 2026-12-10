@@ -11,6 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+    containedEntry,
     readContainedDocuments,
     readContainedFile,
 } from "../../src/evidence/containment.ts";
@@ -122,6 +123,44 @@ describe("contained evidence reads", () => {
         } finally {
             rmSync(root, { recursive: true, force: true });
             rmSync(external, { recursive: true, force: true });
+        }
+    });
+
+    it("follows an intermediate symlink that stays inside the workspace", () => {
+        // Arrange
+        const root = workspace();
+        try {
+            mkdirSync(join(root, "real"));
+            writeFileSync(join(root, "real", "ok.md"), "inside\n");
+            symlinkSync(join(root, "real"), join(root, "docs"));
+
+            // Act
+            const read = readContainedFile(root, "docs/ok.md");
+
+            // Assert
+            assert.deepEqual(read, { ok: true, text: "inside\n" });
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses an intermediate symlink to a file", () => {
+        // Arrange
+        const root = workspace();
+        try {
+            writeFileSync(join(root, "target.md"), "inside\n");
+            symlinkSync(join(root, "target.md"), join(root, "docs"));
+
+            // Act
+            const entry = containedEntry(root, "docs/child.md");
+
+            // Assert
+            assert.deepEqual(entry, {
+                ok: false,
+                problem: "docs/child.md crosses a symlink to a non-directory",
+            });
+        } finally {
+            rmSync(root, { recursive: true, force: true });
         }
     });
 

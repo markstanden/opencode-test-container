@@ -400,37 +400,49 @@ export function scanInventory(
     for (const fact of inventory.facts) {
         const mentions = mentionsOf(fact, assertions, inventory.negationCues);
         triggers.push(...factTriggers(fact, mentions));
-        const obsolete = fact.obsoleteCurrentPatterns !== undefined;
-        seenFact(fact, mentions, obsolete, missing, recognised);
+        if (fact.obsoleteCurrentPatterns !== undefined) {
+            recordObsoleteFact(fact.id, mentions, recognised);
+        } else {
+            recordCurrentFact(fact.id, mentions, missing, recognised);
+        }
     }
     triggers.sort((left, right) => left.span.start - right.span.start);
     return { triggers, missing, recognised };
 }
 
 /**
- * Record whether a fact is recognised or missing.
- * @param fact The configured fact.
+ * Record an obsolete-claim fact: any mention is a survival.
+ * @param id The fact id.
  * @param mentions The fact's mentions.
- * @param obsolete Whether the fact is an obsolete-claim fact.
+ * @param recognised The recognised accumulator.
+ */
+function recordObsoleteFact(
+    id: string,
+    mentions: readonly Mention[],
+    recognised: string[],
+): void {
+    if (mentions.length > 0) recognised.push(id);
+}
+
+/**
+ * Record a still-valid fact: a mention without negation recognises it, and an
+ * absent or negated mention leaves it missing.
+ * @param id The fact id.
+ * @param mentions The fact's mentions.
  * @param missing The missing accumulator.
  * @param recognised The recognised accumulator.
  */
-function seenFact(
-    fact: PreservationFactSpec,
+function recordCurrentFact(
+    id: string,
     mentions: readonly Mention[],
-    obsolete: boolean,
     missing: string[],
     recognised: string[],
 ): void {
-    if (obsolete) {
-        if (mentions.length > 0) recognised.push(fact.id);
-        return;
-    }
     const affirmative = mentions.some(
         (mention) => mention.negation === undefined,
     );
-    if (affirmative) recognised.push(fact.id);
-    else missing.push(fact.id);
+    if (affirmative) recognised.push(id);
+    else missing.push(id);
 }
 
 /** The deterministic cross-check result for one replacement document. */

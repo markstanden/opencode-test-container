@@ -118,6 +118,14 @@ the words match (`defined explain jsdoc/require-jsdoc`).
 grouped Facts / Inferred / Tested / Open questions. Convention and scrub
 checklist: `standards/documentation.md`.
 
+**Design mutation-friendly code and tests.** Design by decision, not line
+count: total results, one grammar home, exact assertions and in-process
+fakes. `defined explain mutation-friendly` serves the code and test rules.
+
+**Never weaken a ratchet.** `legacyCodebase` stages a raise to a stricter
+standard, never a lowering; new code meets the target from day one. A
+branch-local weakening is ignored, not honoured.
+
 **Looking things up.** `defined explain <step-or-rule>` serves house guidance
 from the pinned image — offline, no repo writes, matched to the revision that
 gates you; prefer it over reading the upstream repository. House standards:

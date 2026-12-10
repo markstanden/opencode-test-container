@@ -237,13 +237,11 @@ export function deriveClosure(input: ClosureInput): ClosureReport {
         ...observationProblems(observed),
     ];
     const recordedTrials = observed.filter((slot) => slot.recorded).length;
-    problems.push(
-        ...calculateClosureProblems(
-            input.closed,
-            observed.length,
-            recordedTrials,
-        ),
-    );
+    if (input.closed) {
+        problems.push(
+            ...unrecordedSlotProblems(observed.length, recordedTrials),
+        );
+    }
     return {
         state: input.closed ? "closed" : "open",
         scheduledSlots: input.scheduledSlots,
@@ -404,13 +402,9 @@ function observationProblems(observed: readonly SlotObservation[]): string[] {
     return problems;
 }
 
-/** A closed campaign with an observed but unrecorded slot. */
-function calculateClosureProblems(
-    closed: boolean,
-    observed: number,
-    recorded: number,
-): string[] {
-    return closed && recorded < observed
+/** The observed slots a closed campaign never recorded a result for. */
+function unrecordedSlotProblems(observed: number, recorded: number): string[] {
+    return recorded < observed
         ? [
               `campaign is closed with ${String(observed - recorded)} observed slot(s) lacking a recorded result`,
           ]

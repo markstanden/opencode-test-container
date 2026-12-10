@@ -503,6 +503,11 @@ export const RETRIEVAL_STATES: readonly RetrievalState[] = [
     "unknown",
 ];
 
+/** Whether a recorded quote is a present, nonblank string. */
+function isNonblankQuote(entry: Record<string, unknown>): boolean {
+    return typeof entry.quote === "string" && entry.quote.trim() !== "";
+}
+
 /** Problems with one still-valid fact's preservation finding. */
 function factProblems(label: string, entry: unknown): string[] {
     if (!isPlainObject(entry)) {
@@ -517,7 +522,7 @@ function factProblems(label: string, entry: unknown): string[] {
             `preservation.${label}.state must be one of ${PRESERVATION_STATES.join("|")}`,
         );
     }
-    if (typeof entry.quote !== "string" || entry.quote.trim() === "") {
+    if (!isNonblankQuote(entry)) {
         problems.push(`preservation.${label}.quote must be a nonblank string`);
     }
     return problems;
@@ -534,7 +539,7 @@ function obsoleteProblems(entry: unknown): string[] {
             'preservation.obsoleteTlsClaim.state must be "removed" or "retained"',
         );
     }
-    if (typeof entry.quote !== "string" || entry.quote.trim() === "") {
+    if (!isNonblankQuote(entry)) {
         problems.push(
             "preservation.obsoleteTlsClaim.quote must be a nonblank string",
         );
@@ -574,7 +579,7 @@ function genericFactProblems(
             `preservation.${fact.id}.state must be one of ${allowed.join("|")}`,
         );
     }
-    if (typeof entry.quote !== "string" || entry.quote.trim() === "") {
+    if (!isNonblankQuote(entry)) {
         problems.push(
             `preservation.${fact.id}.quote must be a nonblank string`,
         );
