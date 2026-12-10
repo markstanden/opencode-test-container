@@ -322,4 +322,12 @@ describe("firstBalancedObject", () => {
         // Assert
         assert.equal(extracted, undefined);
     });
+
+    it("returns undefined for an unterminated object", () => {
+        // Act
+        const extracted = firstBalancedObject('{"a":1');
+
+        // Assert
+        assert.equal(extracted, undefined);
+    });
 });
