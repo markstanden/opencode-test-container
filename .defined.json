@@ -1,5 +1,5 @@
 {
-    "version": "f10031a5f817",
+    "version": "a09ed65913af",
     "seed": ["editorconfig", "agentsBlock", "workflow"],
     "eslint": { "cognitiveComplexityMax": 34 },
     "coverage": {
