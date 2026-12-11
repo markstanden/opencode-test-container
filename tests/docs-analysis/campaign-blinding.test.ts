@@ -4,7 +4,7 @@ import {
     blindingFindings,
     packetFindings,
     trialEnvFindings,
-} from "../../src/evaluators/docs/analysis/blinding.ts";
+} from "../../src/evaluators/docs/blinding.ts";
 import { buildAcPrompt } from "../../src/evaluators/docs/scoring.ts";
 
 /** A realistic, arm-blind judge packet input. */

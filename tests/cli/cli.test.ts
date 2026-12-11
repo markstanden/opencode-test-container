@@ -389,33 +389,6 @@ describe("packaged consumer", () => {
             assert.equal(checkedJson.supported, "function");
             assert.equal(checkedJson.deprecated, "function");
 
-            const report = join(consumer, "installed-report");
-            const replay = spawnSync(
-                binary,
-                [
-                    "replay",
-                    "--manifest",
-                    join(
-                        REPO,
-                        "tests",
-                        "fixtures",
-                        "docs-parity",
-                        "manifest.json",
-                    ),
-                    "--evidence-root",
-                    join(REPO, "tests", "fixtures", "docs-parity", "evidence"),
-                    "--out",
-                    report,
-                ],
-                { cwd: consumer, encoding: "utf8" },
-            );
-            assert.equal(replay.status, 0, replay.stderr);
-            assert.equal(
-                existsSync(join(report, "analysis.json")),
-                true,
-                "installed CLI wrote the analysis",
-            );
-
             // The shipped rate summariser must run from the installed tarball,
             // with no repository path, against a report in the consumer cwd.
             const ratesReport = join(consumer, "rates-report.json");

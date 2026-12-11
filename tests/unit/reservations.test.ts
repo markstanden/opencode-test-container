@@ -25,7 +25,7 @@ import {
     claimBudget,
     readClaims,
     releaseClaim,
-} from "../../src/evaluators/docs/analysis/budget.ts";
+} from "../../src/campaign/budget.ts";
 import { appendLedgerEvent } from "../../src/campaign/ledger.ts";
 import { runCommand, type CommandResult } from "../../src/adapters/process.ts";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";

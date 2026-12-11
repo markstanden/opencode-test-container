@@ -40,32 +40,17 @@ Packaging tests stage a copy of the packable inputs before running `npm pack`,
 so `prepack` rebuilds a test-owned `dist/` instead of racing other tests over
 the checkout's build output.
 
-## Coverage populations
+## Coverage
 
-`npm run test:coverage` runs `scripts/check-coverage.mjs`, which enforces three
-declared populations:
+`npm run test:coverage` runs `scripts/check-coverage.mjs`. The script generates
+`coverage/lcov.info` for Sonar and fails if a TypeScript source file was never
+imported by the suite (type-only modules and re-export facades are documented
+exclusions). The floors themselves live only in `.defined.json`: the `defined`
+gate reads the same lcov and enforces the aggregate and per-file minimums.
 
-- **Migrated docs analysis** (`src/evaluators/docs/analysis/**`, excluding the
-  new `replay.ts` CLI): the docs repository's inherited **95/90/95** floors.
-- **All OTC runtime** (`src/**/*.ts`, including contracts, lifecycle, adapters,
-  evaluators and CLI): an explicit initial ratchet of **75/55/80**.
-- **New OTC lifecycle, adapters and evaluators** (everything except the
-  migrated `analysis/`, `harness/` and `legacy/` trees): an explicit
-  **82/66/84** ratchet. This is the population that actually measures the new
-  work; the all-runtime aggregate includes migrated code and is not a
-  standalone measurement of it.
-
-Measured at the reconciliation head: migrated analysis 95.6/90.2/95.9; all
-OTC runtime 91.6/80.2/93.0; new OTC lifecycle/adapters/evaluators 87.8/71.3/90.0.
-The script fails loudly if any population drops below its floor, if a source
-file was never imported by the suite (type-only modules and re-export facades
-are documented exclusions), and writes the `coverage/lcov.info` Sonar consumes.
-
-The docs-analysis tests are the established analysis suite ported into
-`tests/docs-analysis`, plus the committed mini replay parity test in
-`tests/contract/docs-parity.test.ts`. The larger recorded confirmation and
-screening corpora were replayed manually; see
-[`docs/capability-matrix.md`](docs/capability-matrix.md).
+The historical recorded-evidence analysis suite, its mini replay parity test
+and the frozen prod014 readers were retired on 2026-12-11; the campaign
+lifecycle and the live docs evaluator are the supported surface.
 
 ## Real-container smoke suite
 

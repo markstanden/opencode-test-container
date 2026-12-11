@@ -60,7 +60,7 @@ import {
     type RecoveryPolicy,
     type SelectionAttempt,
     type SelectionRecord,
-} from "../evaluators/docs/analysis/recovery.ts";
+} from "../evaluators/docs/recovery.ts";
 import {
     documentationScore,
     validateAcJudgement,

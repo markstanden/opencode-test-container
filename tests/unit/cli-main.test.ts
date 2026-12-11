@@ -19,7 +19,6 @@ import { runCommand, type CommandResult } from "../../src/adapters/process.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = join(HERE, "..", "fixtures", "docs-campaign");
-const DOCS_PARITY = join(HERE, "..", "fixtures", "docs-parity");
 const IMAGE_ID = `sha256:${"e".repeat(64)}`;
 
 /** A fake Podman that resolves the image identity and OpenCode version. */
@@ -448,33 +447,6 @@ describe("otc closure and reporting", () => {
             assert.equal(status.state, "blocked");
         } finally {
             rmSync(fixture.dir, { recursive: true, force: true });
-        }
-    });
-});
-
-describe("otc replay", () => {
-    it("renders recorded evidence through the docs evaluator", async () => {
-        // Arrange
-        const dir = mkdtempSync(join(tmpdir(), "otc-cli-replay-"));
-        const out = join(dir, "report");
-
-        try {
-            // Act
-            const result = await invoke([
-                "replay",
-                "--manifest",
-                join(DOCS_PARITY, "manifest.json"),
-                "--evidence-root",
-                join(DOCS_PARITY, "evidence"),
-                "--out",
-                out,
-            ]);
-
-            // Assert
-            assert.equal(result.code, 0, result.err);
-            assert.equal(existsSync(join(out, "analysis.json")), true);
-        } finally {
-            rmSync(dir, { recursive: true, force: true });
         }
     });
 });

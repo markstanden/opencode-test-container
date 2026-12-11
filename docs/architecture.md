@@ -44,9 +44,6 @@ live only under `src/evaluators/docs`.
   refunded.
 - **One stop policy.** `src/campaign/stop-policy.ts` owns a versioned truth
   table for run, assess and judge; legacy roots keep version-1 semantics.
-- **Historical identity.** Old stamps, scenario ids and frozen `.mjs` bytes are
-  records. `legacy/prod014.ts` translates them without renaming. Old roots are
-  not resumed by this engine.
 
 ## Source-to-destination manifest
 
@@ -55,9 +52,6 @@ live only under `src/evaluators/docs`.
 | `tests/fixtures/placement-harness/harness.mts` (case schemas, generation, run, capture)                 | `src/contracts`, `src/campaign`, `src/adapters`                               | split + rewrite                          |
 | `.../analysis/{budget,closure,freeze,ledger,recovery,selector}.ts`                                      | `src/campaign/{ledger,freeze,close,run,assess}.ts`                            | split + rewrite                          |
 | `.../analysis/journal.ts`                                                                               | `src/evaluators/docs/journal.ts`                                              | move (bytes preserved apart from header) |
-| `.../analysis/{accounting,records,guardrails,measures,render,model,decision,pairing,bounds,closure}.ts` | `src/evaluators/docs/analysis/*`                                              | move                                     |
-| `.../analysis/screening/*`                                                                              | `src/evaluators/docs/analysis/screening/*`                                    | move                                     |
-| `.../ac/*`, `prod014/campaign/active/*`, `status.mts`                                                   | `src/legacy/prod014.ts` readers; old engine stays pinned in docs              | legacy                                   |
 | `.../Containerfile`, `container-run.sh`                                                                 | `container/Containerfile`, `src/adapters/podman`                              | rewrite                                  |
 | `.../primary-checks/*`, placement corpus, truth, measurement                                            | docs `evaluations/docs-placement/`; OTC stages and executes supplied checkers | data stays; execution moves              |
 | `.../ac-scoring.mts` judge prompt, classification, recovery policy                                      | `src/evaluators/docs/scoring.ts`, `src/campaign/judge.ts`                     | move + rewrite                           |
@@ -152,9 +146,9 @@ campaign/{run,assess,judge,close,status,report}
 - `src/campaign/admission.ts` is the one admission/closure decision: dispatch,
   assessment publication and closure take the same short lock and re-read the
   ledger inside it. `src/campaign/budget.ts` owns durable claims for trial,
-  judge and recovery; the analysis path is a compatibility re-export.
-- The journal verifier has one implementation; `analysis/journal.ts` is a
-  compatibility re-export, not a second copy.
+  judge and recovery.
+- The journal verifier has one implementation at
+  `src/evaluators/docs/journal.ts`.
 - Assessment source identity binds the primary-check record, docs journal and
   key, and the evaluated workspace identity in addition to capture metadata.
   Genuine v0.1.1 records are read through an explicit historical path with
@@ -194,14 +188,11 @@ A parity test rebuilds the packet through the evaluator and compares it byte for
 byte with the registered attempt packet; the existing judge suite proves
 classification and selection behaviour is unchanged.
 
-## Removal condition for the docs bridge
+## Legacy surface retirement
 
-The old prod014 engine remains in the docs repository, pinned to its original
-runtime and code, until an OTC campaign reaches parity on the same frozen
-evidence. It is not a second active engine: new campaigns use OTC only. The
-docs `evaluations/README.md` names the owner and the removal condition.
-
-Primary-check execution now has an OTC home; the docs repository still owns
-the checker bytes and corpus. The removal condition therefore waits on the
-docs agent repinning the new OTC artifact and, if it chooses, deleting the old
-prod014 route after its own parity check. OTC does not rewrite old roots.
+The historical recorded-evidence analyser (`otc replay`), its migrated
+`analysis/` tree and the frozen prod014 readers were retired on 2026-12-11.
+There were no remaining OTC users: the campaign lifecycle and the live docs
+evaluator are the only supported surfaces. The docs repository may keep its old
+engine at its own tag for provenance; OTC no longer ships a reader for those
+roots and never rewrites them.

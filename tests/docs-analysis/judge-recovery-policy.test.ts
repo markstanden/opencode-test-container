@@ -16,7 +16,7 @@ import { describe, it } from "node:test";
 import {
     claimBudget,
     readClaims,
-} from "../../src/evaluators/docs/analysis/budget.ts";
+} from "../../src/campaign/budget.ts";
 import {
     claimRecoveryBudget,
     parseRecoveryPolicy,
@@ -28,7 +28,7 @@ import {
     type RecoveryPolicy,
     type SelectionAttempt,
     type SelectionRecord,
-} from "../../src/evaluators/docs/analysis/recovery.ts";
+} from "../../src/evaluators/docs/recovery.ts";
 
 const RECOVERY_MODULE = join(
     import.meta.dirname,
@@ -37,7 +37,6 @@ const RECOVERY_MODULE = join(
     "src",
     "evaluators",
     "docs",
-    "analysis",
     "recovery.ts",
 );
 

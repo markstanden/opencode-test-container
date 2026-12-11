@@ -306,19 +306,6 @@ or rubric data.
 - `docs-recording` verifies the plugin's HMAC-signed journal against the host
   tool trail, then checks the written bytes. A refused write retains zero
   recording credit; attempts are counted separately.
-- The full recorded-evidence analyser is also available offline:
-
-    ```sh
-    otc replay --manifest <campaign.json> \
-      --evidence-root <recorded-evidence-root> --out <fresh-report-dir>
-    ```
-
-    It validates the declared campaign, loads explicit evidence states, and
-    produces accounting, utility/opportunity counts, retrieval measures,
-    preservation, guardrails, pairing, bounds, screening, decision and stable
-    reports. It makes no model call. `--allow-legacy-unbound` is the explicit
-    legacy-answer escape; `--rerender` replaces an existing output.
-
 - An optional docs judge is arm-blind by construction: the packet contains the
   task, standing permission, authored truth, before/after lake documents,
   changed paths, primary-check output, verified docs operations and the final
@@ -368,18 +355,11 @@ subjects, no campaign manifest and no evidence root.
 
 ## Docs evaluator capability
 
-`src/evaluators/docs` carries the established docs analysis semantics, not a
-narrower recording-only criterion: recording credit, utility and opportunity
-counts, retrieval, preservation, guardrails, pairing/bounds, screening,
-decision and reporting. `docs/capability-matrix.md` maps every capability to
-its original implementation, tests, parity evidence and remaining owner.
-
-## Historical compatibility
-
-`src/legacy/prod014.ts` translates the frozen prod014 schedule and manifest
-into the new vocabulary without renaming a stamp or scenario id. The old
-campaign roots are not resumed by this engine; use a fresh root and keep the
-original for provenance.
+`src/evaluators/docs` owns the live docs evaluator: recording credit,
+journal verification, arm-blind packet construction, judgement classification
+and deterministic trial assessment. The historical recorded-evidence analyser
+and the frozen prod014 readers were retired in 2026-12; the campaign lifecycle
+is the only supported way to run and assess docs evidence.
 
 ## Stability
 
@@ -398,10 +378,6 @@ notes (`docs/release-<version>.md`) with migration steps.
   types. A deprecated export keeps working for the life of its release line and
   names its replacement in a `@deprecated` tag; `readAssessments` is deprecated
   in favour of `checkedAssessments`.
-- **Evaluator analysis.** The docs analysis modules under
-  `src/evaluators/docs/analysis` are exported so recorded evidence can be
-  replayed. Their output follows the recorded schema versions, and historical
-  replay keeps the semantics of the version that recorded it.
 - **Assets.** `examples/`, `container/` and `docs/` ship inside the tarball.
   Installed consumers should address them through the package directory
   (`"$(npm root)/@markstanden/opencode-test-container"`), never through a

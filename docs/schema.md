@@ -62,7 +62,7 @@ filename avoids the collision but is not automatically loaded by OpenCode as
 project context.
 
 A campaign `assessment` may carry `judge: { model, timeoutMs? }` and
-`recovery` (the narrow registration in `analysis/recovery.ts`). Judge and
+`recovery` (the narrow registration in `src/evaluators/docs/recovery.ts`). Judge and
 recovery budgets count dispatches, not HTTP requests; `providerRequestLimit`
 stays `null` unless an adapter exposes a real request count.
 
@@ -72,7 +72,7 @@ covers the executing runtime tree and package manifest, derived from the
 executing module's own `src`/`dist` location, so source execution beside a
 build and installed JavaScript execution each fingerprint the right tree. `run`, `judge`, `delivery-check` and
 `status` compare the executing identity with the frozen identity before
-dispatch; read-only historical replay does not require it.
+dispatch; read-only status does not require a dispatch.
 
 Trial, judge and recovery claims live only under
 `<root>/evidence/{trial,judge,recovery}`. A judge attempt's terminal
@@ -137,8 +137,8 @@ and `conflicting`.
   trusted record on the machine.
 
 Assessments carry `evaluatorVersion` (currently 2). Version 1 roots are
-read-only replay material; they are accepted only when their hashes bind and
-are never rewritten.
+read-only historical material; they are accepted only when their hashes bind
+and are never rewritten.
 
 Genuine v0.1.1 records predate both `evaluatorVersion` and `evidence`. They are
 read through an explicit legacy path: identity, payload and the old ledger hash
@@ -251,10 +251,10 @@ failure never masks an inconsistent later recovery.
 
 | Legacy                  | New                              | Handling                                        |
 | ----------------------- | -------------------------------- | ----------------------------------------------- |
-| `scenario`              | `caseId`                         | mapped by `legacy/prod014.ts`; old id unchanged |
+| `scenario`              | `caseId`                         | mapped at the lifecycle boundary; old id unchanged |
 | `stamp`                 | `slotId`                         | the frozen stamp becomes the slot id, unchanged |
 | numeric `repetition`    | `repetitionId`                   | `r<N>` at the adapter boundary                  |
-| `pairId`                | `pairId` (legacy metadata)       | retained on `LegacySlot`                        |
+| `pairId`                | `pairId` (legacy metadata)       | retained as legacy metadata                     |
 | `arm` A/B               | `armId`                          | retained, no implicit pair policy               |
 | `PLACEMENT_*`           | `OTC_*` or typed manifest fields | new code only; no silent alias                  |
 | `AC_*`                  | typed manifest fields            | new code only                                   |

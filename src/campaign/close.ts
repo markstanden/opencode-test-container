@@ -9,7 +9,7 @@ import {
     readJudgeAttempts,
 } from "./judge.ts";
 import { judgeStateOf } from "./eligibility.ts";
-import type { RecoveryPolicy } from "../evaluators/docs/analysis/recovery.ts";
+import type { RecoveryPolicy } from "../evaluators/docs/recovery.ts";
 import { readClaims } from "./budget.ts";
 import { existsSync } from "node:fs";
 import { join } from "node:path";

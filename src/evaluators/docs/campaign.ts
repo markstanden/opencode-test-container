@@ -7,7 +7,7 @@
  * They are pure so a test can pin them without spawning anything.
  */
 
-import { blindingFindings } from "./analysis/blinding.ts";
+import { blindingFindings } from "./blinding.ts";
 
 /** The frozen schedule seed for the 2026-11-10 six-arm campaign. */
 export const CAMPAIGN_SEED = 20261110;

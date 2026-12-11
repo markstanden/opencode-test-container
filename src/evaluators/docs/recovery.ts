@@ -12,8 +12,12 @@
  */
 
 import { createHash } from "node:crypto";
-import { claimBudget, releaseClaim, type BudgetClaim } from "./budget.ts";
-import { compareCodeUnits } from "../../../contracts/ordering.ts";
+import {
+    claimBudget,
+    releaseClaim,
+    type BudgetClaim,
+} from "../../campaign/budget.ts";
+import { compareCodeUnits } from "../../contracts/ordering.ts";
 
 /** The policy schema version this module understands. */
 export const RECOVERY_POLICY_VERSION = 1;
