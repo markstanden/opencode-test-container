@@ -180,95 +180,128 @@ function checkProcessAccess(
     }
 }
 
+/** One purity run's accumulating state. */
+interface PurityRun {
+    problems: string[];
+    visited: Set<string>;
+}
+
+/** Read and parse one module, or report why it cannot be read. */
+function readSource(run: PurityRun, file: string): ts.SourceFile | null {
+    let text: string;
+    try {
+        text = readFileSync(file, "utf8");
+    } catch (error) {
+        run.problems.push(
+            `${file}: cannot read module: ${error instanceof Error ? error.message : String(error)}`,
+        );
+        return null;
+    }
+    return ts.createSourceFile(
+        file,
+        text,
+        ts.ScriptTarget.Latest,
+        true,
+        ts.ScriptKind.TS,
+    );
+}
+
+/** Visit one module and every runtime import it reaches. */
+function visitModule(
+    run: PurityRun,
+    file: string,
+    chain: readonly string[],
+): void {
+    if (run.visited.has(file)) return;
+    run.visited.add(file);
+    const source = readSource(run, file);
+    if (source === null) return;
+    walkSource(run, source, file, chain);
+}
+
+/** Classify one import specifier for the purity run. */
+function classifyImport(
+    run: PurityRun,
+    from: string,
+    specifier: string,
+    chain: readonly string[],
+): void {
+    if (specifier.startsWith(".")) {
+        const resolved = resolveSource(from, specifier);
+        if (resolved === null) {
+            run.problems.push(
+                `${chain.join(" -> ")}: cannot resolve import ${specifier}`,
+            );
+            return;
+        }
+        visitModule(run, resolved, [...chain, resolved]);
+        return;
+    }
+    if (specifier.startsWith("node:")) {
+        if (ALLOWED_BUILTINS.has(specifier)) return;
+        run.problems.push(
+            `${chain.join(" -> ")}: imports effectful or ambient builtin ${specifier}`,
+        );
+        return;
+    }
+    run.problems.push(
+        `${chain.join(" -> ")}: imports external module ${specifier}; purity is not statically known`,
+    );
+}
+
+/** Walk one parsed module and report ambient access. */
+function walkSource(
+    run: PurityRun,
+    source: ts.SourceFile,
+    file: string,
+    chain: readonly string[],
+): void {
+    const report: Report = (node, message) => {
+        const line =
+            source.getLineAndCharacterOfPosition(node.getStart(source)).line +
+            1;
+        run.problems.push(`${[...chain, `${line}`].join(":")}: ${message}`);
+    };
+    const classify: Classify = (from, specifier, at) =>
+        classifyImport(run, from, specifier, at);
+    const walk = (node: ts.Node): void => {
+        if (ts.isImportDeclaration(node) && !isTypeOnlyImport(node)) {
+            classify(
+                file,
+                (node.moduleSpecifier as ts.StringLiteral).text,
+                chain,
+            );
+        } else if (
+            ts.isExportDeclaration(node) &&
+            !isTypeOnlyExport(node) &&
+            node.moduleSpecifier !== undefined
+        ) {
+            classify(
+                file,
+                (node.moduleSpecifier as ts.StringLiteral).text,
+                chain,
+            );
+        } else if (ts.isCallExpression(node)) {
+            checkCall(node, classify, file, chain, report);
+        } else if (ts.isNewExpression(node)) {
+            checkNew(node, report);
+        } else if (ts.isPropertyAccessExpression(node)) {
+            checkProcessAccess(node, report);
+        }
+        ts.forEachChild(node, walk);
+    };
+    walk(source);
+}
+
 /**
  * Check one explicit list of modules for ambient access and external effects.
  * @param targets The modules to keep pure.
  * @returns Problems, including the importing chain; empty means pure.
  */
 export function purityProblems(targets: readonly PurityTarget[]): string[] {
-    const problems: string[] = [];
-    const visited = new Set<string>();
-
-    const visit = (file: string, chain: readonly string[]): void => {
-        if (visited.has(file)) return;
-        visited.add(file);
-        let text: string;
-        try {
-            text = readFileSync(file, "utf8");
-        } catch (error) {
-            problems.push(
-                `${file}: cannot read module: ${error instanceof Error ? error.message : String(error)}`,
-            );
-            return;
-        }
-        const source = ts.createSourceFile(
-            file,
-            text,
-            ts.ScriptTarget.Latest,
-            true,
-            ts.ScriptKind.TS,
-        );
-        const report: Report = (node, message) => {
-            const line =
-                source.getLineAndCharacterOfPosition(node.getStart(source))
-                    .line + 1;
-            problems.push(`${[...chain, `${line}`].join(":")}: ${message}`);
-        };
-        const classify: Classify = (from, specifier, at) => {
-            if (specifier.startsWith(".")) {
-                const resolved = resolveSource(from, specifier);
-                if (resolved === null) {
-                    problems.push(
-                        `${at.join(" -> ")}: cannot resolve import ${specifier}`,
-                    );
-                    return;
-                }
-                visit(resolved, [...at, resolved]);
-                return;
-            }
-            if (specifier.startsWith("node:")) {
-                if (ALLOWED_BUILTINS.has(specifier)) return;
-                problems.push(
-                    `${at.join(" -> ")}: imports effectful or ambient builtin ${specifier}`,
-                );
-                return;
-            }
-            problems.push(
-                `${at.join(" -> ")}: imports external module ${specifier}; purity is not statically known`,
-            );
-        };
-
-        const walk = (node: ts.Node): void => {
-            if (ts.isImportDeclaration(node) && !isTypeOnlyImport(node)) {
-                classify(
-                    file,
-                    (node.moduleSpecifier as ts.StringLiteral).text,
-                    chain,
-                );
-            } else if (
-                ts.isExportDeclaration(node) &&
-                !isTypeOnlyExport(node) &&
-                node.moduleSpecifier !== undefined
-            ) {
-                classify(
-                    file,
-                    (node.moduleSpecifier as ts.StringLiteral).text,
-                    chain,
-                );
-            } else if (ts.isCallExpression(node)) {
-                checkCall(node, classify, file, chain, report);
-            } else if (ts.isNewExpression(node)) {
-                checkNew(node, report);
-            } else if (ts.isPropertyAccessExpression(node)) {
-                checkProcessAccess(node, report);
-            }
-            ts.forEachChild(node, walk);
-        };
-        walk(source);
-    };
-
+    const run: PurityRun = { problems: [], visited: new Set() };
     for (const target of targets) {
-        visit(target.file, [target.file]);
+        visitModule(run, target.file, [target.file]);
     }
-    return problems;
+    return run.problems;
 }

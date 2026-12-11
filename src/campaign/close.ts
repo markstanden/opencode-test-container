@@ -156,6 +156,82 @@ function closureRefusals(
         : [];
 }
 
+/** One attempt to close from inside the admission lock. */
+type AdmissionClose =
+    | { kind: "malformed"; problems: string[] }
+    | { kind: "already"; closedAt: string }
+    | { kind: "refuse"; problems: string[] }
+    | { kind: "closed"; closedAt: string };
+
+/** The slots whose trial reached a terminal record. */
+function endedSlots(
+    events: ReturnType<typeof readLedger>["events"],
+): Set<string> {
+    return new Set(
+        events
+            .filter((event) => event.event === "trial-end")
+            .flatMap((event) =>
+                typeof event.slotId === "string" ? [event.slotId] : [],
+            ),
+    );
+}
+
+/** The valid assessed-slot count for the close event. */
+function validAssessments(
+    assessments: ReturnType<typeof checkedAssessments>,
+): number {
+    return assessments.records.filter((entry) => entry.state === "valid")
+        .length;
+}
+
+/** Close from inside the admission lock. */
+function closeAdmitted(
+    root: string,
+    manifest: PreparedManifest,
+    now: () => string,
+): AdmissionClose {
+    const ledger = readLedger(root);
+    if (ledger.state === "malformed") {
+        return { kind: "malformed", problems: ledger.problems };
+    }
+    if (ledger.state === "closed") {
+        return { kind: "already", closedAt: ledger.closedAt ?? "unknown" };
+    }
+    const drift = deliveryCheck(root);
+    if (drift.length > 0) {
+        return {
+            kind: "refuse",
+            problems: ["delivery check failed", ...drift],
+        };
+    }
+    const starts = trialStarts(ledger.events);
+    const ended = endedSlots(ledger.events);
+    const assessments = checkedAssessments({ root, manifest, ledger });
+    const refusals = closureRefusals(
+        root,
+        manifest,
+        starts,
+        ended,
+        assessments,
+    );
+    if (refusals.length > 0) return { kind: "refuse", problems: refusals };
+    const closedAt = now();
+    appendLedgerEvent(
+        root,
+        {
+            event: "close",
+            campaignId: manifest.campaignId,
+            closedAt,
+            trialStarts: starts.length,
+            trialEnds: ended.size,
+            assessments: validAssessments(assessments),
+            slots: manifest.campaign.schedule.slots.length,
+        },
+        closedAt,
+    );
+    return { kind: "closed", closedAt };
+}
+
 /**
  * Close a campaign's ledger. Closure is an append-only event and is
  * idempotent; a malformed ledger or an unresolved launch refusal prevents it.
@@ -171,65 +247,9 @@ export function closeCampaign(
     if (!prepared.ok) return { ok: false, problems: [prepared.problem] };
     const frozen = loadFrozen(root);
     if (!frozen.ok) return { ok: false, problems: [frozen.problem] };
-    const admitted = withAdmission(root, () => {
-        const ledger = readLedger(root);
-        if (ledger.state === "malformed") {
-            return { kind: "malformed" as const, problems: ledger.problems };
-        }
-        if (ledger.state === "closed") {
-            return {
-                kind: "already" as const,
-                closedAt: ledger.closedAt ?? "unknown",
-            };
-        }
-        const drift = deliveryCheck(root);
-        if (drift.length > 0) {
-            return {
-                kind: "refuse" as const,
-                problems: ["delivery check failed", ...drift],
-            };
-        }
-        const starts = trialStarts(ledger.events);
-        const ended = new Set(
-            ledger.events
-                .filter((event) => event.event === "trial-end")
-                .flatMap((event) =>
-                    typeof event.slotId === "string" ? [event.slotId] : [],
-                ),
-        );
-        const assessments = checkedAssessments({
-            root,
-            manifest: prepared.manifest,
-            ledger,
-        });
-        const refusals = closureRefusals(
-            root,
-            prepared.manifest,
-            starts,
-            ended,
-            assessments,
-        );
-        if (refusals.length > 0) {
-            return { kind: "refuse" as const, problems: refusals };
-        }
-        const closedAt = now();
-        appendLedgerEvent(
-            root,
-            {
-                event: "close",
-                campaignId: prepared.manifest.campaignId,
-                closedAt,
-                trialStarts: starts.length,
-                trialEnds: ended.size,
-                assessments: assessments.records.filter(
-                    (entry) => entry.state === "valid",
-                ).length,
-                slots: prepared.manifest.campaign.schedule.slots.length,
-            },
-            closedAt,
-        );
-        return { kind: "closed" as const, closedAt };
-    });
+    const admitted = withAdmission(root, () =>
+        closeAdmitted(root, prepared.manifest, now),
+    );
     if (!admitted.ok) return { ok: false, problems: [admitted.problem] };
     if (admitted.value.kind === "malformed") {
         return { ok: false, problems: admitted.value.problems };

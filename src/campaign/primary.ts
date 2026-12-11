@@ -158,6 +158,50 @@ export function primaryCheckPlan(options: {
     };
 }
 
+/** The checker source hash, or the explicit missing marker. */
+function sourceHashOf(path: string): string {
+    return existsSync(path) ? sha256Bytes(readFileSync(path)) : "missing";
+}
+
+/** Offsets of the per-check fields `finish` records. */
+type PrimaryPatch = Pick<
+    PrimaryCheckRecord,
+    "status" | "exit" | "signal" | "reason" | "stdout" | "stderr"
+>;
+
+/** Write and return one terminal primary-check record. */
+function finishPrimary(
+    trialDir: string,
+    base: Omit<
+        PrimaryCheckRecord,
+        | "status"
+        | "exit"
+        | "signal"
+        | "reason"
+        | "stdout"
+        | "stderr"
+        | "durationMs"
+        | "completedAt"
+    >,
+    elapsedMs: number,
+    patch: PrimaryPatch,
+): { ok: boolean; record: PrimaryCheckRecord; problem: string | null } {
+    const record = primaryRecordFor(base, elapsedMs, patch);
+    writeFileSync(
+        join(trialDir, "primary-check.json"),
+        `${JSON.stringify(record, null, 2)}\n`,
+        "utf8",
+    );
+    return {
+        ok: record.status === "pass" || record.status === "fail",
+        record,
+        problem:
+            record.status === "timeout" || record.status === "error"
+                ? `primary check ${record.id} ${record.status}: ${record.reason ?? record.stderr.trim()}`
+                : null,
+    };
+}
+
 /**
  * Run one product primary check against a completed trial.
  * @param options The case, prepared identities and trial directory.
@@ -205,9 +249,7 @@ export async function executePrimaryCheck(options: {
         schemaVersion: 1 as const,
         id: prepared.id,
         script: prepared.script,
-        sourceHash: existsSync(scriptPath)
-            ? sha256Bytes(readFileSync(scriptPath))
-            : "missing",
+        sourceHash: sourceHashOf(scriptPath),
         command: "node",
         args: [
             `${CONTAINER_CHECKER}/${prepared.script}`,
@@ -217,27 +259,8 @@ export async function executePrimaryCheck(options: {
         timeoutMs: prepared.timeoutMs,
         startedAt,
     };
-    const finish = (
-        patch: Pick<
-            PrimaryCheckRecord,
-            "status" | "exit" | "signal" | "reason" | "stdout" | "stderr"
-        >,
-    ): { ok: boolean; record: PrimaryCheckRecord; problem: string | null } => {
-        const record = primaryRecordFor(base, Date.now() - started, patch);
-        writeFileSync(
-            join(options.trialDir, "primary-check.json"),
-            `${JSON.stringify(record, null, 2)}\n`,
-            "utf8",
-        );
-        return {
-            ok: record.status === "pass" || record.status === "fail",
-            record,
-            problem:
-                record.status === "timeout" || record.status === "error"
-                    ? `primary check ${record.id} ${record.status}: ${record.reason ?? record.stderr.trim()}`
-                    : null,
-        };
-    };
+    const finish = (patch: PrimaryPatch) =>
+        finishPrimary(options.trialDir, base, Date.now() - started, patch);
     if (!existsSync(scriptPath)) {
         return finish({
             status: "error",

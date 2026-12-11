@@ -654,6 +654,66 @@ function parseSkills(
     });
 }
 
+/** Validate a plugin's optional include and options fields. */
+function pluginProblems(
+    entry: Record<string, unknown>,
+    at: string,
+    problems: string[],
+): void {
+    if (
+        entry.include !== undefined &&
+        (!Array.isArray(entry.include) ||
+            !entry.include.every(isSafeRelativePath))
+    ) {
+        problems.push(`${at}.include must be safe relative paths`);
+    }
+    if (entry.options !== undefined) {
+        problems.push(...secretProblems(entry.options, `${at}.options`));
+    }
+}
+
+/** Build one validated plugin subject. */
+function pluginSubject(
+    entry: Record<string, unknown>,
+    id: string,
+    base: string,
+): PluginSubject {
+    const include = Array.isArray(entry.include)
+        ? { include: entry.include.filter(isText) }
+        : {};
+    const options =
+        entry.options === undefined ? {} : { options: entry.options };
+    return {
+        id,
+        path: resolve(base, entry.path as string),
+        ...include,
+        ...options,
+    };
+}
+
+/** Parse one plugin declaration, or report why it is unusable. */
+function parsePluginEntry(
+    value: unknown,
+    index: number,
+    where: string,
+    base: string,
+    problems: string[],
+): PluginSubject[] {
+    const at = `${where}.plugins[${index}]`;
+    if (!isRecord(value)) {
+        problems.push(`${at} must be an object`);
+        return [];
+    }
+    const id = requiredId(value, "id", at, problems);
+    if (!isSourcePath(value.path)) {
+        problems.push(`${at}.path must be a local source path`);
+        return [];
+    }
+    if (id === undefined) return [];
+    pluginProblems(value, at, problems);
+    return [pluginSubject(value, id, base)];
+}
+
 /** Parse one arm's plugin declarations. */
 function parsePlugins(
     value: unknown,
@@ -666,41 +726,9 @@ function parsePlugins(
         problems.push(`${where}.plugins must be an array`);
         return [];
     }
-    return value.flatMap((entry, index) => {
-        const at = `${where}.plugins[${index}]`;
-        if (!isRecord(entry)) {
-            problems.push(`${at} must be an object`);
-            return [];
-        }
-        const id = requiredId(entry, "id", at, problems);
-        if (!isSourcePath(entry.path)) {
-            problems.push(`${at}.path must be a local source path`);
-            return [];
-        }
-        if (id === undefined) return [];
-        if (
-            entry.include !== undefined &&
-            (!Array.isArray(entry.include) ||
-                !entry.include.every(isSafeRelativePath))
-        ) {
-            problems.push(`${at}.include must be safe relative paths`);
-        }
-        if (entry.options !== undefined) {
-            problems.push(...secretProblems(entry.options, `${at}.options`));
-        }
-        return [
-            {
-                id,
-                path: resolve(base, entry.path),
-                ...(Array.isArray(entry.include)
-                    ? { include: entry.include.filter(isText) }
-                    : {}),
-                ...(entry.options === undefined
-                    ? {}
-                    : { options: entry.options }),
-            },
-        ];
-    });
+    return value.flatMap((entry, index) =>
+        parsePluginEntry(entry, index, where, base, problems),
+    );
 }
 
 /** Parse one arm's instruction overlays. */

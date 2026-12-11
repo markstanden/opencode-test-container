@@ -15,14 +15,13 @@ import { createHash } from "node:crypto";
 import {
     closeSync,
     mkdirSync,
-    openSync,
     readFileSync,
     readdirSync,
     unlinkSync,
     writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
-import { sleepSync } from "../contracts/sleep.ts";
+import { openExclusive } from "../contracts/lock.ts";
 import { compareCodeUnits } from "../contracts/ordering.ts";
 
 /** The spend kinds with independent ceilings. */
@@ -331,25 +330,9 @@ function withClaimLock<T>(
     action: () => T,
 ): { ok: true; value: T } | { ok: false; reason: string } {
     const lock = `${path}.lock`;
-    let fd: number | null = null;
-    for (let attempt = 0; attempt < 100; attempt += 1) {
-        try {
-            fd = openSync(lock, "wx", 0o600);
-            break;
-        } catch (error) {
-            if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
-                return {
-                    ok: false,
-                    reason: `claim lock failed: ${error instanceof Error ? error.message : String(error)}`,
-                };
-            }
-            sleepSync(5);
-        }
-    }
-    if (fd === null) {
-        return { ok: false, reason: `claim lock ${lock} is held` };
-    }
-    closeSync(fd);
+    const opened = openExclusive(lock, 100, 5, "claim lock");
+    if (!opened.ok) return opened;
+    closeSync(opened.fd);
     try {
         return { ok: true, value: action() };
     } finally {

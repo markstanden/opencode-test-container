@@ -249,17 +249,17 @@ failure never masks an inconsistent later recovery.
 
 ## New/legacy names
 
-| Legacy                  | New                              | Handling                                        |
-| ----------------------- | -------------------------------- | ----------------------------------------------- |
+| Legacy                  | New                              | Handling                                           |
+| ----------------------- | -------------------------------- | -------------------------------------------------- |
 | `scenario`              | `caseId`                         | mapped at the lifecycle boundary; old id unchanged |
-| `stamp`                 | `slotId`                         | the frozen stamp becomes the slot id, unchanged |
-| numeric `repetition`    | `repetitionId`                   | `r<N>` at the adapter boundary                  |
-| `pairId`                | `pairId` (legacy metadata)       | retained as legacy metadata                     |
-| `arm` A/B               | `armId`                          | retained, no implicit pair policy               |
-| `PLACEMENT_*`           | `OTC_*` or typed manifest fields | new code only; no silent alias                  |
-| `AC_*`                  | typed manifest fields            | new code only                                   |
-| `docs-operations.jsonl` | unchanged                        | genuine plugin interface                        |
-| `OPENCODE_*`            | unchanged                        | genuine upstream interface                      |
+| `stamp`                 | `slotId`                         | the frozen stamp becomes the slot id, unchanged    |
+| numeric `repetition`    | `repetitionId`                   | `r<N>` at the adapter boundary                     |
+| `pairId`                | `pairId` (legacy metadata)       | retained as legacy metadata                        |
+| `arm` A/B               | `armId`                          | retained, no implicit pair policy                  |
+| `PLACEMENT_*`           | `OTC_*` or typed manifest fields | new code only; no silent alias                     |
+| `AC_*`                  | typed manifest fields            | new code only                                      |
+| `docs-operations.jsonl` | unchanged                        | genuine plugin interface                           |
+| `OPENCODE_*`            | unchanged                        | genuine upstream interface                         |
 
 Conflicting legacy/new environment aliases are not accepted. Frozen evidence
 and historical `.mjs` files are never rewritten by a rename.

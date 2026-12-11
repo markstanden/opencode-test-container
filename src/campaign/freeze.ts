@@ -507,22 +507,26 @@ export function deliveryCheck(
         problems.push(difference);
     }
     problems.push(...toolIdentityProblems(frozen.record.tool, current));
-    for (const arm of prepared.manifest.subjects) {
-        if (arm.plugins.length > 0) {
-            for (const plugin of arm.plugins) {
-                const packageJson = join(
-                    root,
-                    "prepare",
-                    plugin.path,
-                    "package.json",
-                );
-                if (!existsSync(packageJson)) {
-                    problems.push(
-                        `arm ${arm.armId}: plugin ${plugin.id} has no package.json`,
-                    );
-                }
-            }
-        }
-    }
+    problems.push(...pluginPackageProblems(root, prepared.manifest));
     return problems;
+}
+
+/** Every staged plugin's missing package manifest. */
+function pluginPackageProblems(
+    root: string,
+    manifest: PreparedManifest,
+): string[] {
+    return manifest.subjects.flatMap((arm) =>
+        arm.plugins.flatMap((plugin) => {
+            const packageJson = join(
+                root,
+                "prepare",
+                plugin.path,
+                "package.json",
+            );
+            return existsSync(packageJson)
+                ? []
+                : [`arm ${arm.armId}: plugin ${plugin.id} has no package.json`];
+        }),
+    );
 }

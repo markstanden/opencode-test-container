@@ -111,34 +111,59 @@ function unknownFields(
         .map((key) => `unexpected field ${key}`);
 }
 
+/** A checker for one evidence field's primitive shape. */
+type EvidenceField = {
+    field: keyof SourceIdentity;
+    problem: (entry: unknown) => string | null;
+};
+
+/** A nullable-string evidence field. */
+function stringField(field: keyof SourceIdentity): EvidenceField {
+    return {
+        field,
+        problem: (entry) =>
+            entry === null || typeof entry === "string"
+                ? null
+                : `evidence.${field} must be a string or null`,
+    };
+}
+
+/** A boolean evidence field. */
+function booleanField(field: keyof SourceIdentity): EvidenceField {
+    return {
+        field,
+        problem: (entry) =>
+            typeof entry === "boolean"
+                ? null
+                : `evidence.${field} must be a boolean`,
+    };
+}
+
+/** The evidence identity fields and their expected primitive shape. */
+const EVIDENCE_FIELDS: readonly EvidenceField[] = [
+    stringField("captureSha256"),
+    stringField("metaSha256"),
+    stringField("toolsSha256"),
+    stringField("answerSha256"),
+    stringField("primarySha256"),
+    stringField("journalSha256"),
+    stringField("journalKeySha256"),
+    stringField("workspaceSha256"),
+    booleanField("workspacePresent"),
+    booleanField("workspaceSafe"),
+];
+
 /** Check one evidence identity object. */
 function evidenceProblems(value: unknown): string[] {
     if (!isRecord(value)) return ["evidence binding is not an object"];
-    const fields: Array<keyof SourceIdentity> = [
-        "captureSha256",
-        "metaSha256",
-        "toolsSha256",
-        "answerSha256",
-        "primarySha256",
-        "journalSha256",
-        "journalKeySha256",
-        "workspaceSha256",
-        "workspacePresent",
-        "workspaceSafe",
-    ];
     const problems: string[] = [];
-    for (const field of fields) {
-        const entry = value[field];
-        if (field === "workspaceSafe" || field === "workspacePresent") {
-            if (typeof entry !== "boolean") {
-                problems.push(`evidence.${field} must be a boolean`);
-            }
-        } else if (entry !== null && typeof entry !== "string") {
-            problems.push(`evidence.${field} must be a string or null`);
-        }
+    for (const field of EVIDENCE_FIELDS) {
+        const problem = field.problem(value[field.field]);
+        if (problem !== null) problems.push(problem);
     }
+    const known = new Set(EVIDENCE_FIELDS.map((entry) => entry.field));
     for (const key of Object.keys(value)) {
-        if (!(fields as readonly string[]).includes(key)) {
+        if (!known.has(key as keyof SourceIdentity)) {
             problems.push(`unexpected evidence field ${key}`);
         }
     }

@@ -1,7 +1,6 @@
 {
     "version": "a09ed65913af",
     "seed": ["editorconfig", "agentsBlock", "workflow"],
-    "eslint": { "cognitiveComplexityMax": 34 },
     "coverage": {
         "node": {
             "command": "npm run build && node scripts/check-coverage.mjs",

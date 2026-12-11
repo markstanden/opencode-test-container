@@ -484,27 +484,30 @@ function printRunSummary(
     }
 }
 
+/** Print a judge summary for humans. */
+function printJudgeSummary(
+    summary: Awaited<ReturnType<typeof judgeCampaign>>,
+    options: CliOptions,
+): void {
+    for (const slotId of summary.judged) {
+        console.log(`${options.dryRun ? "would judge" : "judged"} ${slotId}`);
+    }
+    for (const slotId of summary.skipped) {
+        console.log(`already judged ${slotId}`);
+    }
+    for (const problem of summary.problems) {
+        console.error(`otc: ${problem}`);
+    }
+}
+
 /** Blindly judge selected docs slots from checked evidence. */
 async function judge(options: CliOptions): Promise<number> {
     const summary = await judgeCampaign(requireRoot(options), {
         ...(options.slots.length === 0 ? {} : { slotIds: options.slots }),
         dryRun: options.dryRun,
     });
-    if (options.json) {
-        console.log(JSON.stringify(summary, null, 2));
-    } else {
-        for (const slotId of summary.judged) {
-            console.log(
-                `${options.dryRun ? "would judge" : "judged"} ${slotId}`,
-            );
-        }
-        for (const slotId of summary.skipped) {
-            console.log(`already judged ${slotId}`);
-        }
-        for (const problem of summary.problems) {
-            console.error(`otc: ${problem}`);
-        }
-    }
+    if (options.json) console.log(JSON.stringify(summary, null, 2));
+    else printJudgeSummary(summary, options);
     return summary.ok ? 0 : 1;
 }
 

@@ -13,10 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import {
-    claimBudget,
-    readClaims,
-} from "../../src/campaign/budget.ts";
+import { claimBudget, readClaims } from "../../src/campaign/budget.ts";
 import {
     claimRecoveryBudget,
     parseRecoveryPolicy,

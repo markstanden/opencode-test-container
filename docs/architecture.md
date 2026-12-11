@@ -47,16 +47,16 @@ live only under `src/evaluators/docs`.
 
 ## Source-to-destination manifest
 
-| Source (`opencode-docs-plugin` @ 76ed331)                                                               | Destination                                                                   | Class                                    |
-| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------- |
-| `tests/fixtures/placement-harness/harness.mts` (case schemas, generation, run, capture)                 | `src/contracts`, `src/campaign`, `src/adapters`                               | split + rewrite                          |
-| `.../analysis/{budget,closure,freeze,ledger,recovery,selector}.ts`                                      | `src/campaign/{ledger,freeze,close,run,assess}.ts`                            | split + rewrite                          |
-| `.../analysis/journal.ts`                                                                               | `src/evaluators/docs/journal.ts`                                              | move (bytes preserved apart from header) |
-| `.../Containerfile`, `container-run.sh`                                                                 | `container/Containerfile`, `src/adapters/podman`                              | rewrite                                  |
-| `.../primary-checks/*`, placement corpus, truth, measurement                                            | docs `evaluations/docs-placement/`; OTC stages and executes supplied checkers | data stays; execution moves              |
-| `.../ac-scoring.mts` judge prompt, classification, recovery policy                                      | `src/evaluators/docs/scoring.ts`, `src/campaign/judge.ts`                     | move + rewrite                           |
-| docs `src/index.ts` (metadata, ranking, collection, convention)                                         | docs `src/{metadata,ranking,collection,convention}.ts`                        | split                                    |
-| docs `src/index.ts` (lakes, publication, tools, plugin)                                                 | docs `src/lakes.ts`, `src/publication.ts`, `src/index.ts`                     | split                                    |
+| Source (`opencode-docs-plugin` @ 76ed331)                                               | Destination                                                                   | Class                                    |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------- |
+| `tests/fixtures/placement-harness/harness.mts` (case schemas, generation, run, capture) | `src/contracts`, `src/campaign`, `src/adapters`                               | split + rewrite                          |
+| `.../analysis/{budget,closure,freeze,ledger,recovery,selector}.ts`                      | `src/campaign/{ledger,freeze,close,run,assess}.ts`                            | split + rewrite                          |
+| `.../analysis/journal.ts`                                                               | `src/evaluators/docs/journal.ts`                                              | move (bytes preserved apart from header) |
+| `.../Containerfile`, `container-run.sh`                                                 | `container/Containerfile`, `src/adapters/podman`                              | rewrite                                  |
+| `.../primary-checks/*`, placement corpus, truth, measurement                            | docs `evaluations/docs-placement/`; OTC stages and executes supplied checkers | data stays; execution moves              |
+| `.../ac-scoring.mts` judge prompt, classification, recovery policy                      | `src/evaluators/docs/scoring.ts`, `src/campaign/judge.ts`                     | move + rewrite                           |
+| docs `src/index.ts` (metadata, ranking, collection, convention)                         | docs `src/{metadata,ranking,collection,convention}.ts`                        | split                                    |
+| docs `src/index.ts` (lakes, publication, tools, plugin)                                 | docs `src/lakes.ts`, `src/publication.ts`, `src/index.ts`                     | split                                    |
 
 ## Dependency direction
 

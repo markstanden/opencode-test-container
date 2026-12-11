@@ -120,6 +120,172 @@ function decode(capture: Capture): string {
  * @param options Working directory, environment, timeout and capture caps.
  * @returns The bounded result; a spawn failure is data, not an exception.
  */
+interface CommandSession {
+    readonly resolve: (result: CommandResult) => void;
+    readonly signal: AbortSignal | undefined;
+    settled: boolean;
+    timedOut: boolean;
+    overflowed: boolean;
+    readonly out: Capture;
+    readonly err: Capture;
+    timer: NodeJS.Timeout | null;
+    killTimer: NodeJS.Timeout | null;
+    onAbort: (() => void) | null;
+}
+
+/** A fresh session for one child process. */
+function newSession(
+    signal: AbortSignal | undefined,
+    resolve: (result: CommandResult) => void,
+): CommandSession {
+    return {
+        resolve,
+        signal,
+        settled: false,
+        timedOut: false,
+        overflowed: false,
+        out: { chunks: [], bytes: 0, overflowed: false },
+        err: { chunks: [], bytes: 0, overflowed: false },
+        timer: null,
+        killTimer: null,
+        onAbort: null,
+    };
+}
+
+/** Clear both timers the session owns. */
+function clearTimers(session: CommandSession): void {
+    if (session.timer !== null) clearTimeout(session.timer);
+    if (session.killTimer !== null) clearTimeout(session.killTimer);
+}
+
+/** Detach the cancellation listener, when one was attached. */
+function detachAbort(session: CommandSession): void {
+    if (session.onAbort !== null) {
+        session.signal?.removeEventListener("abort", session.onAbort);
+    }
+}
+
+/** Settle the session once, with the accumulated capture state. */
+function finish(session: CommandSession, result: Partial<CommandResult>): void {
+    if (session.settled) return;
+    session.settled = true;
+    clearTimers(session);
+    detachAbort(session);
+    session.resolve({
+        status: result.status ?? null,
+        signal: result.signal ?? null,
+        stdout: result.stdout ?? decode(session.out),
+        stderr: result.stderr ?? decode(session.err),
+        timedOut: session.timedOut,
+        error: result.error ?? null,
+        overflowed:
+            session.overflowed ||
+            session.out.overflowed ||
+            session.err.overflowed,
+    });
+}
+
+/** Append one chunk, enforcing the per-stream byte cap. */
+function appendCapture(
+    session: CommandSession,
+    capture: Capture,
+    chunk: Buffer | string,
+    maxBuffer: number,
+    child: ReturnType<typeof spawn>,
+): void {
+    if (capture.overflowed) return;
+    const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    if (capture.bytes + bytes.byteLength > maxBuffer) {
+        capture.overflowed = true;
+        session.overflowed = true;
+        child.kill("SIGKILL");
+        return;
+    }
+    capture.chunks.push(bytes);
+    capture.bytes += bytes.byteLength;
+}
+
+/** Arm the timeout and the bounded SIGTERM-to-SIGKILL grace. */
+function armTimeout(
+    session: CommandSession,
+    child: ReturnType<typeof spawn>,
+    timeoutMs: number,
+): void {
+    session.timer = setTimeout(() => {
+        session.timedOut = true;
+        child.kill("SIGTERM");
+        session.killTimer = setTimeout(() => {
+            if (!session.settled) child.kill("SIGKILL");
+        }, 2_000);
+    }, timeoutMs);
+}
+
+/** Wire streams, cancellation, timeout and terminal events to the session. */
+function wireChild(
+    session: CommandSession,
+    child: ReturnType<typeof spawn>,
+    options: CommandOptions,
+    maxBuffer: number,
+): void {
+    feedStdin(child, options.stdinText);
+    child.stdout?.on("data", (chunk: Buffer | string) =>
+        appendCapture(session, session.out, chunk, maxBuffer, child),
+    );
+    child.stderr?.on("data", (chunk: Buffer | string) =>
+        appendCapture(session, session.err, chunk, maxBuffer, child),
+    );
+    child.on("error", (error) => finish(session, { error: error.message }));
+    const cancellation = cancellationHook(
+        child,
+        options.signal,
+        () => session.settled,
+    );
+    session.onAbort = cancellation.handler;
+    if (cancellation.killTimer !== undefined) {
+        session.killTimer = cancellation.killTimer;
+    }
+    armTimeout(session, child, options.timeoutMs ?? 120_000);
+    child.on("close", (status, signal) => finish(session, { status, signal }));
+}
+
+/** Spawn one child and hand it to the session wiring. */
+function startSession(
+    command: string,
+    args: readonly string[],
+    options: CommandOptions,
+    resolve: (result: CommandResult) => void,
+): void {
+    const session = newSession(options.signal, resolve);
+    const maxBuffer = options.maxBuffer ?? 64 * 1024 * 1024;
+    let child: ReturnType<typeof spawn>;
+    try {
+        child = spawn(command, [...args], {
+            cwd: options.cwd,
+            env: options.env,
+            stdio: stdioFor(options),
+        });
+    } catch (error) {
+        finish(session, {
+            error: error instanceof Error ? error.message : String(error),
+        });
+        return;
+    }
+    wireChild(session, child, options, maxBuffer);
+}
+
+/**
+ * Run one child process without a shell, bounded in time and bytes. This is
+ * the only place OTC spawns a process; adapters inject it so ordinary tests
+ * never need Podman or OpenCode.
+ *
+ * The byte limit is per stream. A chunk that would cross it marks the capture
+ * as overflowed and kills the child, so memory stays bounded and an
+ * over-limit stream can never be mistaken for complete output.
+ * @param command The executable.
+ * @param args Its argv, verbatim.
+ * @param options Working directory, environment, timeout and capture caps.
+ * @returns The bounded result; a spawn failure is data, not an exception.
+ */
 export function runCommand(
     command: string,
     args: readonly string[],
@@ -137,90 +303,7 @@ export function runCommand(
             error: "not started: signal already aborted",
         });
     }
-    const timeoutMs = options.timeoutMs ?? 120_000;
-    const maxBuffer = options.maxBuffer ?? 64 * 1024 * 1024;
-    return new Promise((resolvePromise) => {
-        let settled = false;
-        let timedOut = false;
-        let overflowed = false;
-        const out: Capture = { chunks: [], bytes: 0, overflowed: false };
-        const err: Capture = { chunks: [], bytes: 0, overflowed: false };
-        let timer: NodeJS.Timeout | null = null;
-        let killTimer: NodeJS.Timeout | null = null;
-        let onAbort: (() => void) | null = null;
-        const clearTimers = (): void => {
-            if (timer !== null) clearTimeout(timer);
-            if (killTimer !== null) clearTimeout(killTimer);
-        };
-        const detachAbort = (): void => {
-            if (onAbort !== null) {
-                options.signal?.removeEventListener("abort", onAbort);
-            }
-        };
-        const finish = (result: Partial<CommandResult>): void => {
-            if (settled) return;
-            settled = true;
-            clearTimers();
-            detachAbort();
-            resolvePromise({
-                status: result.status ?? null,
-                signal: result.signal ?? null,
-                stdout: result.stdout ?? decode(out),
-                stderr: result.stderr ?? decode(err),
-                timedOut,
-                error: result.error ?? null,
-                overflowed: overflowed || out.overflowed || err.overflowed,
-            });
-        };
-        let child: ReturnType<typeof spawn>;
-        try {
-            child = spawn(command, [...args], {
-                cwd: options.cwd,
-                env: options.env,
-                stdio: stdioFor(options),
-            });
-        } catch (error) {
-            finish({
-                error: error instanceof Error ? error.message : String(error),
-            });
-            return;
-        }
-        feedStdin(child, options.stdinText);
-        const append = (capture: Capture, chunk: Buffer | string): void => {
-            if (capture.overflowed) return;
-            const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-            if (capture.bytes + bytes.byteLength > maxBuffer) {
-                capture.overflowed = true;
-                overflowed = true;
-                child.kill("SIGKILL");
-                return;
-            }
-            capture.chunks.push(bytes);
-            capture.bytes += bytes.byteLength;
-        };
-        child.stdout?.on("data", (chunk: Buffer | string) =>
-            append(out, chunk),
-        );
-        child.stderr?.on("data", (chunk: Buffer | string) =>
-            append(err, chunk),
-        );
-        child.on("error", (error) => finish({ error: error.message }));
-        const cancellation = cancellationHook(
-            child,
-            options.signal,
-            () => settled,
-        );
-        onAbort = cancellation.handler;
-        if (cancellation.killTimer !== undefined) {
-            killTimer = cancellation.killTimer;
-        }
-        timer = setTimeout(() => {
-            timedOut = true;
-            child.kill("SIGTERM");
-            killTimer = setTimeout(() => {
-                if (!settled) child.kill("SIGKILL");
-            }, 2_000);
-        }, timeoutMs);
-        child.on("close", (status, signal) => finish({ status, signal }));
-    });
+    return new Promise((resolve) =>
+        startSession(command, args, options, resolve),
+    );
 }

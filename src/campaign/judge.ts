@@ -689,8 +689,8 @@ function claimInitial(
           };
 }
 
-/** Dispatch one attempt and record its evidence. */
-async function dispatchAttempt(options: {
+/** A dispatch's options. */
+interface DispatchOptions {
     root: string;
     manifest: PreparedManifest;
     frozen: FrozenRecord;
@@ -708,9 +708,15 @@ async function dispatchAttempt(options: {
     publishSelection?: (
         attempt: RecordedAttempt,
     ) => { ok: true } | { ok: false; problems: string[] };
-}): Promise<
-    { ok: true; attempt: RecordedAttempt } | { ok: false; problem: string }
-> {
+}
+
+/** The successfully planned attempt plan. */
+type PlannedAttempt = Extract<ReturnType<typeof planAttempt>, { ok: true }>;
+
+/** Create the attempt directory and plan the environment, or refuse. */
+function prepareAttempt(
+    options: DispatchOptions,
+): { ok: true; planned: PlannedAttempt } | { ok: false; problem: string } {
     const attemptDir = attemptDirectory(
         options.root,
         options.slot.slotId,
@@ -745,47 +751,23 @@ async function dispatchAttempt(options: {
         rmSync(attemptDir, { recursive: true, force: true });
         throw error;
     }
-    if (!planned.ok) {
-        releaseClaims(options.claims);
-        // Nothing was dispatched. Remove only this invocation's provisional
-        // attempt directory so a corrected retry can claim the same identity.
-        rmSync(attemptDir, { recursive: true, force: true });
-        return {
-            ok: false,
-            problem: `judge environment is not valid: ${planned.problems.join("; ")}`,
-        };
-    }
-    const startedAt = options.now();
-    const startedMeta: JudgeAttemptMeta = {
-        schemaVersion: 1,
-        campaignId: options.manifest.campaignId,
-        slotId: options.slot.slotId,
-        caseId: options.slot.caseId,
-        armId: options.slot.armId,
-        attemptId: options.attemptId,
-        judgeModel: options.judgeModel,
-        packetSha256: options.packetSha256,
-        judgementStatus: "started",
-        failureClass: null,
-        complete: false,
-        startedAt,
-        completedAt: "",
-        exit: null,
-        timedOut: false,
-        captureProblems: ["judge dispatch started but has no terminal record"],
-        judgementSha256: null,
+    if (planned.ok) return { ok: true, planned };
+    releaseClaims(options.claims);
+    // Nothing was dispatched. Remove only this invocation's provisional
+    // attempt directory so a corrected retry can claim the same identity.
+    rmSync(attemptDir, { recursive: true, force: true });
+    return {
+        ok: false,
+        problem: `judge environment is not valid: ${planned.problems.join("; ")}`,
     };
-    writeFileSync(
-        join(planned.attemptDir, "meta.json"),
-        `${JSON.stringify(startedMeta, null, 2)}\n`,
-        "utf8",
-    );
-    writeFileSync(
-        join(planned.attemptDir, "packet.md"),
-        options.packet,
-        "utf8",
-    );
-    const spawned = {
+}
+
+/** Advance the initial and recovery claims to `spawned`. */
+function spawnClaims(options: DispatchOptions): {
+    judge: BudgetClaim;
+    recovery?: BudgetClaim;
+} {
+    return {
         judge: advanceClaim(options.claims.judge, "spawned", {
             stamp: options.slot.slotId,
             attemptId: options.attemptId,
@@ -801,41 +783,25 @@ async function dispatchAttempt(options: {
                   }),
               }),
     };
-    let result: CommandResult;
-    try {
-        result = await options.execute(planned.plan);
-    } finally {
-        if (planned.plan.envFile !== null) {
-            rmSync(planned.plan.envFile, { force: true });
-        }
-    }
-    const outcome = classifyAttempt(result, options.state);
-    const completedAt = options.now();
-    const meta: JudgeAttemptMeta = {
-        ...startedMeta,
-        judgementStatus: outcome.status,
-        failureClass: outcome.failureClass,
-        complete: outcome.complete,
-        completedAt,
-        exit: result.status,
-        timedOut: result.timedOut,
-        captureProblems: outcome.captureProblems,
-    };
-    const attempt: RecordedAttempt = {
-        attemptId: options.attemptId,
-        meta,
-        facts: {
-            attemptId: options.attemptId,
-            judgementStatus: outcome.status,
-            packetSha256: options.packetSha256,
-            failureClass: outcome.failureClass,
-            complete: outcome.complete,
-        },
-    };
-    // Terminal publication is one critical section: attempt evidence, claim
-    // closure, the ledger event and (for a usable verdict) the selection land
-    // together, so a concurrent close sees either the open claim or the whole
-    // terminal state, never a judged verdict with no selection.
+}
+
+/**
+ * Publish one terminal attempt inside the admission lock.
+ *
+ * Attempt evidence, claim closure, the ledger event and (for a usable verdict)
+ * the selection land together, so a concurrent close sees either the open
+ * claim or the whole terminal state, never a judged verdict with no selection.
+ */
+function publishTerminal(
+    options: DispatchOptions,
+    planned: PlannedAttempt,
+    meta: JudgeAttemptMeta,
+    result: CommandResult,
+    outcome: ReturnType<typeof classifyAttempt>,
+    spawned: ReturnType<typeof spawnClaims>,
+    completedAt: string,
+    attempt: RecordedAttempt,
+): { ok: true } | { ok: false; problem: string } {
     const published = withAdmission(options.root, () => {
         storeAttempt({
             attemptDir: planned.attemptDir,
@@ -882,12 +848,96 @@ async function dispatchAttempt(options: {
             problem: `terminal judge publication was refused: ${published.problem}`,
         };
     }
-    if (!published.value.ok) {
-        return {
-            ok: false,
-            problem: `the judgement could not be selected: ${published.value.problems.join("; ")}`,
-        };
+    return published.value.ok
+        ? { ok: true }
+        : {
+              ok: false,
+              problem: `the judgement could not be selected: ${published.value.problems.join("; ")}`,
+          };
+}
+
+/** Dispatch one attempt and record its evidence. */
+async function dispatchAttempt(
+    options: DispatchOptions,
+): Promise<
+    { ok: true; attempt: RecordedAttempt } | { ok: false; problem: string }
+> {
+    const prepared = prepareAttempt(options);
+    if (!prepared.ok) return prepared;
+    const planned = prepared.planned;
+    const startedAt = options.now();
+    const startedMeta: JudgeAttemptMeta = {
+        schemaVersion: 1,
+        campaignId: options.manifest.campaignId,
+        slotId: options.slot.slotId,
+        caseId: options.slot.caseId,
+        armId: options.slot.armId,
+        attemptId: options.attemptId,
+        judgeModel: options.judgeModel,
+        packetSha256: options.packetSha256,
+        judgementStatus: "started",
+        failureClass: null,
+        complete: false,
+        startedAt,
+        completedAt: "",
+        exit: null,
+        timedOut: false,
+        captureProblems: ["judge dispatch started but has no terminal record"],
+        judgementSha256: null,
+    };
+    writeFileSync(
+        join(planned.attemptDir, "meta.json"),
+        `${JSON.stringify(startedMeta, null, 2)}\n`,
+        "utf8",
+    );
+    writeFileSync(
+        join(planned.attemptDir, "packet.md"),
+        options.packet,
+        "utf8",
+    );
+    const spawned = spawnClaims(options);
+    let result: CommandResult;
+    try {
+        result = await options.execute(planned.plan);
+    } finally {
+        if (planned.plan.envFile !== null) {
+            rmSync(planned.plan.envFile, { force: true });
+        }
     }
+    const outcome = classifyAttempt(result, options.state);
+    const completedAt = options.now();
+    const meta: JudgeAttemptMeta = {
+        ...startedMeta,
+        judgementStatus: outcome.status,
+        failureClass: outcome.failureClass,
+        complete: outcome.complete,
+        completedAt,
+        exit: result.status,
+        timedOut: result.timedOut,
+        captureProblems: outcome.captureProblems,
+    };
+    const attempt: RecordedAttempt = {
+        attemptId: options.attemptId,
+        meta,
+        facts: {
+            attemptId: options.attemptId,
+            judgementStatus: outcome.status,
+            packetSha256: options.packetSha256,
+            failureClass: outcome.failureClass,
+            complete: outcome.complete,
+        },
+    };
+    const published = publishTerminal(
+        options,
+        planned,
+        meta,
+        result,
+        outcome,
+        spawned,
+        completedAt,
+        attempt,
+    );
+    if (!published.ok) return published;
     return { ok: true, attempt };
 }
 
@@ -1504,35 +1554,35 @@ function recoveryFacts(
     };
 }
 
-/** Claim the next initial or recovery dispatch for one slot. */
-function claimAttempt(options: {
+/** Claim the first judge attempt for a slot. */
+function claimInitialAttempt(options: {
+    root: string;
+    manifest: PreparedManifest;
+    slot: Slot;
+    policy: RecoveryPolicy | null;
+    now: () => string;
+}): { attemptId: string; claims: DispatchClaims } | { problem: string } {
+    const claimed = claimInitial(
+        options.root,
+        judgeCeiling(options.manifest, options.policy),
+        options.slot,
+        "attempt-001",
+        options.now,
+    );
+    return claimed.ok
+        ? { attemptId: "attempt-001", claims: { judge: claimed.claim } }
+        : { problem: claimed.problem };
+}
+
+/** Claim one recovery attempt after the registered policy admits it. */
+function claimRecoveryAttempt(options: {
     root: string;
     manifest: PreparedManifest;
     slot: Slot;
     attempts: RecordedAttempt[];
-    policy: RecoveryPolicy | null;
+    policy: RecoveryPolicy;
     now: () => string;
 }): { attemptId: string; claims: DispatchClaims } | { problem: string } {
-    if (options.attempts.length === 0) {
-        const claimed = claimInitial(
-            options.root,
-            judgeCeiling(options.manifest, options.policy),
-            options.slot,
-            "attempt-001",
-            options.now,
-        );
-        return claimed.ok
-            ? {
-                  attemptId: "attempt-001",
-                  claims: { judge: claimed.claim },
-              }
-            : { problem: claimed.problem };
-    }
-    if (options.policy === null) {
-        return {
-            problem: `slot ${options.slot.slotId} has an unusable judge attempt; no recovery policy is registered`,
-        };
-    }
     const decision = recoveryDecision(
         options.policy,
         recoveryFacts(options.root, options.slot, options.attempts),
@@ -1543,9 +1593,7 @@ function claimAttempt(options: {
     const policy = options.policy;
     const admitted = withAdmission(options.root, () => {
         const ledger = readLedger(options.root);
-        if (ledger.state === "closed") {
-            return { kind: "closed" as const };
-        }
+        if (ledger.state === "closed") return { kind: "closed" as const };
         if (ledger.state === "malformed") {
             return { kind: "malformed" as const, problems: ledger.problems };
         }
@@ -1592,6 +1640,24 @@ function claimAttempt(options: {
         : { problem: `slot ${options.slot.slotId}: ${claimed.reason}` };
 }
 
+/** Claim the next initial or recovery dispatch for one slot. */
+function claimAttempt(options: {
+    root: string;
+    manifest: PreparedManifest;
+    slot: Slot;
+    attempts: RecordedAttempt[];
+    policy: RecoveryPolicy | null;
+    now: () => string;
+}): { attemptId: string; claims: DispatchClaims } | { problem: string } {
+    if (options.attempts.length === 0) return claimInitialAttempt(options);
+    if (options.policy === null) {
+        return {
+            problem: `slot ${options.slot.slotId} has an unusable judge attempt; no recovery policy is registered`,
+        };
+    }
+    return claimRecoveryAttempt({ ...options, policy: options.policy });
+}
+
 /** The terminal refusal for a slot whose attempts are all unusable. */
 function lastFailure(
     slot: Slot,
@@ -1626,6 +1692,100 @@ function ensurePacket(
         : { problem: frozen.problem };
 }
 
+/** Publish the selection for one newly dispatched attempt. */
+function publishFor(
+    options: {
+        root: string;
+        manifest: PreparedManifest;
+        slot: Slot;
+        policy: RecoveryPolicy | null;
+        now: () => string;
+    },
+    attempts: RecordedAttempt[],
+    attempt: RecordedAttempt,
+): { ok: true } | { ok: false; problems: string[] } {
+    return publishSelection({
+        root: options.root,
+        manifest: options.manifest,
+        slot: options.slot,
+        attempts: [...attempts, attempt],
+        selectedAttemptId: attempt.attemptId,
+        policy: options.policy,
+        now: options.now,
+    });
+}
+
+/** The packet identity a dispatched attempt uses. */
+type EnsuredPacket = { packet: string; sha256: string };
+
+/** One executeAttempts round: a terminal outcome or the next state. */
+type AttemptRound =
+    | { terminal: { status: "judged" | "refused"; problems: string[] } }
+    | { next: { attempts: RecordedAttempt[]; packet: EnsuredPacket } };
+
+/** One claim, packet and dispatch round for a slot. */
+async function attemptRound(
+    options: {
+        root: string;
+        manifest: PreparedManifest;
+        frozen: FrozenRecord;
+        slot: Slot;
+        policy: RecoveryPolicy | null;
+        built: { packet: string; state: DocState };
+        judgeModel: string;
+        execute: (plan: ContainerPlan) => Promise<CommandResult>;
+        now: () => string;
+    },
+    attempts: RecordedAttempt[],
+    packet: EnsuredPacket | null,
+): Promise<AttemptRound> {
+    const claimed = claimAttempt({ ...options, attempts });
+    if ("problem" in claimed) {
+        return { terminal: { status: "refused", problems: [claimed.problem] } };
+    }
+    const ensured = ensurePacket(
+        packet,
+        options.root,
+        options.slot.slotId,
+        options.built.packet,
+    );
+    if ("problem" in ensured) {
+        releaseClaims(claimed.claims);
+        return { terminal: { status: "refused", problems: [ensured.problem] } };
+    }
+    const dispatched = await dispatchAttempt({
+        root: options.root,
+        manifest: options.manifest,
+        frozen: options.frozen,
+        slot: options.slot,
+        caseId: options.slot.caseId,
+        attemptId: claimed.attemptId,
+        packet: ensured.packet,
+        packetSha256: ensured.sha256,
+        judgeModel: options.judgeModel,
+        state: options.built.state,
+        claims: claimed.claims,
+        execute: options.execute,
+        now: options.now,
+        publishSelection: (attempt) => publishFor(options, attempts, attempt),
+    });
+    if (!dispatched.ok) {
+        return {
+            terminal: { status: "refused", problems: [dispatched.problem] },
+        };
+    }
+    const nextAttempts = [...attempts, dispatched.attempt];
+    if (dispatched.attempt.meta.judgementStatus === "judged") {
+        // The selection was published with the attempt, under the same
+        // admission lock, so the slot is already terminal.
+        return { terminal: { status: "judged", problems: [] } };
+    }
+    if (options.policy === null) {
+        return { terminal: lastFailure(options.slot, nextAttempts) };
+    }
+    return { next: { attempts: nextAttempts, packet: ensured } };
+}
+
 /** Dispatch and recover for one ready slot. */
 async function executeAttempts(options: {
     root: string;
@@ -1640,59 +1800,13 @@ async function executeAttempts(options: {
     now: () => string;
 }): Promise<{ status: "judged" | "refused"; problems: string[] }> {
     let attempts = options.attempts;
-    let packet: { packet: string; sha256: string } | null = null;
+    let packet: EnsuredPacket | null = null;
     const maximumAttempts = 1 + (options.policy?.maxRecoveriesPerSlot ?? 0);
     for (let iteration = 0; iteration < maximumAttempts; iteration += 1) {
-        const claimed = claimAttempt({ ...options, attempts });
-        if ("problem" in claimed) {
-            return { status: "refused", problems: [claimed.problem] };
-        }
-        const ensured = ensurePacket(
-            packet,
-            options.root,
-            options.slot.slotId,
-            options.built.packet,
-        );
-        if ("problem" in ensured) {
-            releaseClaims(claimed.claims);
-            return { status: "refused", problems: [ensured.problem] };
-        }
-        packet = ensured;
-        const dispatched = await dispatchAttempt({
-            root: options.root,
-            manifest: options.manifest,
-            frozen: options.frozen,
-            slot: options.slot,
-            caseId: options.slot.caseId,
-            attemptId: claimed.attemptId,
-            packet: packet.packet,
-            packetSha256: packet.sha256,
-            judgeModel: options.judgeModel,
-            state: options.built.state,
-            claims: claimed.claims,
-            execute: options.execute,
-            now: options.now,
-            publishSelection: (attempt) =>
-                publishSelection({
-                    root: options.root,
-                    manifest: options.manifest,
-                    slot: options.slot,
-                    attempts: [...attempts, attempt],
-                    selectedAttemptId: attempt.attemptId,
-                    policy: options.policy,
-                    now: options.now,
-                }),
-        });
-        if (!dispatched.ok) {
-            return { status: "refused", problems: [dispatched.problem] };
-        }
-        attempts = [...attempts, dispatched.attempt];
-        if (dispatched.attempt.meta.judgementStatus === "judged") {
-            // The selection was published with the attempt, under the same
-            // admission lock, so the slot is already terminal.
-            return { status: "judged", problems: [] };
-        }
-        if (options.policy === null) return lastFailure(options.slot, attempts);
+        const round = await attemptRound(options, attempts, packet);
+        if ("terminal" in round) return round.terminal;
+        attempts = round.next.attempts;
+        packet = round.next.packet;
     }
     return lastFailure(options.slot, attempts);
 }
