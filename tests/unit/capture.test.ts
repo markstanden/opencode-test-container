@@ -274,13 +274,15 @@ describe("checked capture", () => {
     it("reports a missing trial as unrun, not invalid", () => {
         // Arrange
         const dir = mkdtempSync(join(tmpdir(), "otc-capture-empty-"));
-        dirs.push(dir);
+        try {
+            // Act
+            const capture = checkCapture(dir);
 
-        // Act
-        const capture = checkCapture(dir);
-
-        // Assert
-        assert.equal(capture.state, "unrun");
+            // Assert
+            assert.equal(capture.state, "unrun");
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
     });
 
     after(() => {

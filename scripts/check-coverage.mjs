@@ -41,7 +41,7 @@ const POPULATIONS = [
     {
         name: "all OTC runtime",
         include: (_file) => true,
-        floors: { line: 80, branch: 55, function: 80 },
+        floors: { line: 94, branch: 83, function: 96 },
     },
     {
         name: "new OTC lifecycle, adapters and evaluators",
@@ -49,7 +49,7 @@ const POPULATIONS = [
             !file.includes("/analysis/") &&
             !file.includes("/harness/") &&
             !file.includes("/legacy/"),
-        floors: { line: 82, branch: 66, function: 84 },
+        floors: { line: 93, branch: 81, function: 97 },
     },
     {
         name: "migrated docs analysis (previously gated)",

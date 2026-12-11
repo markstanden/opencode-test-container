@@ -108,6 +108,13 @@ drift. Everything else in the repo is yours. Keep project tightening in a
 layer you own (for .NET, `Directory.Build.targets`) and raise changes to
 gate-owned files upstream — never fork them locally.
 
+**A gate-owned file has no consumer tests.** Exclude the seeded ESLint config
+and its rule modules from Sonar **coverage** (`sonar.coverage.exclusions`), not
+from analysis: a Sonar issue in a gate-owned file is a gate defect, and its
+appearance across the estate is the signal that fixes it at the source. Report
+it upstream; full `sonar.exclusions` is a temporary, ticket-referenced
+exception, removed when the fix ships.
+
 **Public APIs are documented.** Doc comments carry purpose, parameters,
 returns, constraints — never name-restating filler; small, well-named private
 helpers need no block. The gate proves the sections exist; reviewers prove
