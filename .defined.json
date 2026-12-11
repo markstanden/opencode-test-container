@@ -5,24 +5,24 @@
         "node": {
             "command": "npm run build && node scripts/check-coverage.mjs",
             "minimums": {
-                "line": 94,
-                "branch": 83,
-                "function": 96
+                "line": 97,
+                "branch": 91,
+                "function": 98
             },
             "fileMinimums": {
-                "line": 80,
-                "branch": 55,
-                "function": 80
+                "line": 97,
+                "branch": 91,
+                "function": 98
             }
         }
     },
     "legacyCodebase": {
-        "purpose": "Per-file coverage floors rise toward the repo aggregate; the base tree keeps its current floor until the due date and new files meet the target immediately.",
+        "purpose": "Per-file floors rise toward the repo aggregate after the declared floor is met.",
         "migrations": [
             {
                 "rule": "coverage.fileMinimums.line",
-                "from": 80,
-                "to": 93,
+                "from": 97,
+                "to": 99,
                 "owner": "mark",
                 "ticket": "opencode-test-container#26",
                 "due": "2026-12-31",
@@ -30,8 +30,8 @@
             },
             {
                 "rule": "coverage.fileMinimums.branch",
-                "from": 55,
-                "to": 82,
+                "from": 91,
+                "to": 96,
                 "owner": "mark",
                 "ticket": "opencode-test-container#26",
                 "due": "2026-12-31",
@@ -39,8 +39,8 @@
             },
             {
                 "rule": "coverage.fileMinimums.function",
-                "from": 80,
-                "to": 95,
+                "from": 98,
+                "to": 99,
                 "owner": "mark",
                 "ticket": "opencode-test-container#26",
                 "due": "2026-12-31",

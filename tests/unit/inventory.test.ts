@@ -366,9 +366,7 @@ describe("versioned inventory identity", () => {
 
             // Assert
             assert.equal(staged.ok, false);
-            if (!staged.ok) {
-                assert.match(staged.problem, /duplicate include a\.txt/);
-            }
+            assert.match(JSON.stringify(staged), /duplicate include a\.txt/);
         } finally {
             rmSync(source, { recursive: true, force: true });
             rmSync(dirname(destination), { recursive: true, force: true });

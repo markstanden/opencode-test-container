@@ -96,4 +96,14 @@ describe("judge-packet blinding", () => {
         assert.equal(findings.length, 1);
         assert.match(findings[0]?.field ?? "", /evidence\[0\]\.reference/);
     });
+
+    it("treats a null packet as having no findings", () => {
+        // Act & Assert
+        assert.deepEqual(packetFindings(null), []);
+    });
+
+    it("treats a primitive packet as having no findings", () => {
+        // Act & Assert
+        assert.deepEqual(packetFindings(42), []);
+    });
 });

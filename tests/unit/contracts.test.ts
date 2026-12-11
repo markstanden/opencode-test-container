@@ -368,13 +368,10 @@ describe("campaign validation", () => {
 
         // Assert
         assert.equal(parsed.ok, false);
-        if (!parsed.ok) {
-            assert.ok(
-                parsed.problems.includes(
-                    "campaign.stopPolicy.version must be 2",
-                ),
-            );
-        }
+        assert.match(
+            JSON.stringify(parsed),
+            /campaign\.stopPolicy\.version must be 2/,
+        );
     });
 });
 
