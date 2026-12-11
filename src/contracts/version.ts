@@ -143,7 +143,7 @@ export function toolIdentity(root?: string): ToolIdentity {
     if (root === undefined && cachedIdentity !== null) return cachedIdentity;
     const identity: ToolIdentity = {
         name: PACKAGE_NAME,
-        version: packageVersion(),
+        version: packageVersion(root),
         evaluatorVersion: EVALUATOR_VERSION,
         artifactSha256: artifactSha256(root),
     };

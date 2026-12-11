@@ -44,6 +44,34 @@ describe("package version", () => {
 });
 
 describe("executing tool identity", () => {
+    it("reads the version from an explicit root", () => {
+        // Arrange
+        const copy = mkdtempSync(join(tmpdir(), "otc-tool-identity-"));
+        try {
+            cpSync(join(REPO, "package.json"), join(copy, "package.json"));
+            cpSync(join(REPO, "src"), join(copy, "src"), {
+                recursive: true,
+            });
+            const manifest = JSON.parse(
+                readFileSync(join(copy, "package.json"), "utf8"),
+            ) as Record<string, unknown>;
+            manifest.version = "9.9.9";
+            writeFileSync(
+                join(copy, "package.json"),
+                `${JSON.stringify(manifest, null, 2)}\n`,
+                "utf8",
+            );
+
+            // Act
+            const identity = toolIdentity(copy);
+
+            // Assert
+            assert.equal(identity.version, "9.9.9");
+        } finally {
+            rmSync(copy, { recursive: true, force: true });
+        }
+    });
+
     it("changes when executable content changes under the same version", () => {
         // Arrange
         const copy = mkdtempSync(join(tmpdir(), "otc-tool-identity-"));
