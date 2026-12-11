@@ -5,14 +5,14 @@
         "node": {
             "command": "npm run build && node scripts/check-coverage.mjs",
             "minimums": {
-                "line": 97,
-                "branch": 91,
-                "function": 98
+                "line": 99,
+                "branch": 96,
+                "function": 99
             },
             "fileMinimums": {
-                "line": 97,
-                "branch": 91,
-                "function": 98
+                "line": 99,
+                "branch": 96,
+                "function": 99
             }
         }
     },
