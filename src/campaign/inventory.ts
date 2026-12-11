@@ -475,7 +475,9 @@ function stageMember(
     member: string,
     copied: Set<string>,
 ): string | null {
-    if (!copied.add(member)) return `duplicate include ${member}`;
+    const before = copied.size;
+    copied.add(member);
+    if (copied.size === before) return `duplicate include ${member}`;
     const from = join(realSource, member);
     if (!existsSync(from)) return `${from} does not exist`;
     return copyEntry(realSource, from, join(destination, member));

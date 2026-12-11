@@ -353,6 +353,27 @@ describe("versioned inventory identity", () => {
             rmSync(dirname(destination), { recursive: true, force: true });
         }
     });
+
+    it("refuses a duplicate include instead of copying it twice", () => {
+        // Arrange
+        const source = tree();
+        const destination = join(tree(), "staged");
+        writeFileSync(join(source, "a.txt"), "a", "utf8");
+
+        try {
+            // Act
+            const staged = stageTree(source, destination, ["a.txt", "a.txt"]);
+
+            // Assert
+            assert.equal(staged.ok, false);
+            if (!staged.ok) {
+                assert.match(staged.problem, /duplicate include a\.txt/);
+            }
+        } finally {
+            rmSync(source, { recursive: true, force: true });
+            rmSync(dirname(destination), { recursive: true, force: true });
+        }
+    });
 });
 
 /** Inventory a tree as version 2, asserting success. */
