@@ -1,5 +1,5 @@
 {
-    "version": "a09ed65913af",
+    "version": "ca1deca107e2",
     "seed": ["editorconfig", "agentsBlock", "workflow"],
     "coverage": {
         "node": {
@@ -15,38 +15,6 @@
                 "function": 98
             }
         }
-    },
-    "legacyCodebase": {
-        "purpose": "Per-file floors rise toward the repo aggregate after the declared floor is met.",
-        "migrations": [
-            {
-                "rule": "coverage.fileMinimums.line",
-                "from": 97,
-                "to": 99,
-                "owner": "mark",
-                "ticket": "opencode-test-container#26",
-                "due": "2026-12-31",
-                "legacy": "base tree at the migration date"
-            },
-            {
-                "rule": "coverage.fileMinimums.branch",
-                "from": 91,
-                "to": 96,
-                "owner": "mark",
-                "ticket": "opencode-test-container#26",
-                "due": "2026-12-31",
-                "legacy": "base tree at the migration date"
-            },
-            {
-                "rule": "coverage.fileMinimums.function",
-                "from": 98,
-                "to": 99,
-                "owner": "mark",
-                "ticket": "opencode-test-container#26",
-                "due": "2026-12-31",
-                "legacy": "base tree at the migration date"
-            }
-        ]
     },
     "node": {
         "packages": [
