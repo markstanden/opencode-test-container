@@ -19,16 +19,26 @@ import {
 } from "node:path";
 
 /**
+ * Whether a relative path stays at or below the directory it was resolved
+ * against. An absolute result means the two paths share no root (Windows
+ * cross-drive), and a `..` component escapes.
+ * @param rel The relative path, as returned by `path.relative`.
+ * @returns True when the path names the container or a descendant.
+ */
+export function relativeWithin(rel: string): boolean {
+    if (rel === "") return true;
+    if (isAbsolute(rel)) return false;
+    return !rel.split(sep).includes("..");
+}
+
+/**
  * Whether `child` is `parent` itself or sits beneath it.
  * @param parent The container path.
  * @param child The candidate path.
  * @returns True when every relative component stays below `parent`.
  */
 export function pathWithin(parent: string, child: string): boolean {
-    const rel = relative(parent, child);
-    if (rel === "") return true;
-    if (isAbsolute(rel)) return false;
-    return !rel.split(sep).includes("..");
+    return relativeWithin(relative(parent, child));
 }
 
 /**

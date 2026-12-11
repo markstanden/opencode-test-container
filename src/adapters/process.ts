@@ -71,20 +71,17 @@ function feedStdin(
  * Wire one cancellation signal to bounded SIGTERM-then-SIGKILL.
  * @param child The running child.
  * @param signal The caller's cancellation signal.
- * @param settled Whether the call has already settled.
- * @returns The handler to detach, and any kill timer it set synchronously.
+ * @returns The handler to detach.
  */
 function cancellationHook(
     child: ReturnType<typeof spawn>,
     signal: AbortSignal | undefined,
-    settled: () => boolean,
-): { handler: (() => void) | null; killTimer?: NodeJS.Timeout } {
+): { handler: (() => void) | null } {
     if (signal === undefined) return { handler: null };
     const handler = (): void => {
-        if (settled()) return;
         child.kill("SIGTERM");
         setTimeout(() => {
-            if (!settled()) child.kill("SIGKILL");
+            child.kill("SIGKILL");
         }, 2_000);
     };
     if (signal.aborted) handler();
@@ -189,20 +186,19 @@ function finish(session: CommandSession, result: Partial<CommandResult>): void {
 function appendCapture(
     session: CommandSession,
     capture: Capture,
-    chunk: Buffer | string,
+    chunk: Buffer,
     maxBuffer: number,
     child: ReturnType<typeof spawn>,
 ): void {
     if (capture.overflowed) return;
-    const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-    if (capture.bytes + bytes.byteLength > maxBuffer) {
+    if (capture.bytes + chunk.byteLength > maxBuffer) {
         capture.overflowed = true;
         session.overflowed = true;
         child.kill("SIGKILL");
         return;
     }
-    capture.chunks.push(bytes);
-    capture.bytes += bytes.byteLength;
+    capture.chunks.push(chunk);
+    capture.bytes += chunk.byteLength;
 }
 
 /** Arm the timeout and the bounded SIGTERM-to-SIGKILL grace. */
@@ -228,22 +224,15 @@ function wireChild(
     maxBuffer: number,
 ): void {
     feedStdin(child, options.stdinText);
-    child.stdout?.on("data", (chunk: Buffer | string) =>
+    child.stdout?.on("data", (chunk: Buffer) =>
         appendCapture(session, session.out, chunk, maxBuffer, child),
     );
-    child.stderr?.on("data", (chunk: Buffer | string) =>
+    child.stderr?.on("data", (chunk: Buffer) =>
         appendCapture(session, session.err, chunk, maxBuffer, child),
     );
     child.on("error", (error) => finish(session, { error: error.message }));
-    const cancellation = cancellationHook(
-        child,
-        options.signal,
-        () => session.settled,
-    );
+    const cancellation = cancellationHook(child, options.signal);
     session.onAbort = cancellation.handler;
-    if (cancellation.killTimer !== undefined) {
-        session.killTimer = cancellation.killTimer;
-    }
     armTimeout(session, child, options.timeoutMs ?? 120_000);
     child.on("close", (status, signal) => finish(session, { status, signal }));
 }

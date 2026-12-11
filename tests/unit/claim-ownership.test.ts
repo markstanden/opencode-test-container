@@ -1,6 +1,13 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import {
+    existsSync,
+    mkdirSync,
+    mkdtempSync,
+    readFileSync,
+    rmSync,
+    writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -8,6 +15,7 @@ import {
     claimBudget,
     readClaims,
     releaseClaim,
+    type BudgetClaim,
 } from "../../src/campaign/budget.ts";
 
 /** Run a body with a clock that advances on every sample. */
@@ -237,6 +245,81 @@ describe("claim receipt ownership", () => {
             assert.equal(released, true);
             assert.equal(retried.ok, true);
             assert.deepEqual(readClaims(root, "judge").length, 1);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("stamps a claim whose stored creation time is missing", () => {
+        // Arrange
+        const { dir, root } = workspace();
+        try {
+            const kindDir = join(root, "trial");
+            mkdirSync(kindDir, { recursive: true });
+            writeFileSync(
+                join(kindDir, "trial-0001.claim"),
+                `${JSON.stringify({ state: "reserved" })}\n`,
+                "utf8",
+            );
+            const claim = readClaims(root, "trial")[0];
+            assert.ok(claim !== undefined);
+            assert.equal(claim.at, null);
+
+            // Act
+            const advanced = advanceClaim(claim, "spawned");
+
+            // Assert
+            assert.match(persisted(advanced.path).at, /^\d{4}-\d{2}-\d{2}T/);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses to release a claim whose directory has gone", () => {
+        // Arrange
+        const { dir, root } = workspace();
+        const ghost: BudgetClaim = {
+            kind: "trial",
+            index: 1,
+            path: join(root, "absent", "trial-0001.claim"),
+            state: "reserved",
+            at: null,
+            stamp: "s1",
+            attemptId: null,
+            note: null,
+            key: null,
+        };
+        try {
+            // Act
+            const released = releaseClaim(ghost);
+
+            // Assert
+            assert.equal(released, false);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses to advance a claim whose directory has gone", () => {
+        // Arrange
+        const { dir, root } = workspace();
+        const ghost: BudgetClaim = {
+            kind: "trial",
+            index: 1,
+            path: join(root, "absent", "trial-0001.claim"),
+            state: "reserved",
+            at: null,
+            stamp: "s1",
+            attemptId: null,
+            note: null,
+            key: null,
+        };
+        try {
+            // Act & Assert
+            assert.throws(
+                () => advanceClaim(ghost, "spawned"),
+                /claim lock failed/,
+            );
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }

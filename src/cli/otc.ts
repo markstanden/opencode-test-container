@@ -61,7 +61,7 @@ export interface CliOptions {
 }
 
 /** The flags each command accepts. `--help` is accepted everywhere. */
-const COMMAND_FLAGS: Partial<Record<Command, readonly string[]>> = {
+const COMMAND_FLAGS: Record<Command, readonly string[]> = {
     validate: ["--campaign", "--json"],
     prepare: ["--campaign", "--root"],
     "delivery-check": ["--root"],
@@ -84,7 +84,7 @@ const COMMAND_FLAGS: Partial<Record<Command, readonly string[]>> = {
  * @returns Nothing; an unsupported flag or selector throws a usage error.
  */
 export function assertCommandIntent(options: CliOptions): void {
-    const allowed = COMMAND_FLAGS[options.command] ?? [];
+    const allowed = COMMAND_FLAGS[options.command];
     for (const flag of options.provided) {
         if (flag === "--help") continue;
         if (!allowed.includes(flag)) {
@@ -336,7 +336,7 @@ function usageFailure(error: unknown): number | null {
 }
 
 /** Map a handler exception to a documented exit code and concise message. */
-function handlerFailure(error: unknown): number {
+export function handlerFailure(error: unknown): number {
     const message = error instanceof Error ? error.message : String(error);
     // UsageError and an unknown slot selector are invalid input, not an
     // operational failure; both are rejected before any dispatch, so no
@@ -468,7 +468,7 @@ async function run(options: CliOptions): Promise<number> {
 }
 
 /** Print one run summary in the human-readable form. */
-function printRunSummary(
+export function printRunSummary(
     summary: Awaited<ReturnType<typeof runCampaign>>,
     options: CliOptions,
 ): void {

@@ -39,6 +39,23 @@ describe("contained evidence reads", () => {
         }
     });
 
+    it("refuses an absolute path before resolving it", () => {
+        // Arrange
+        const root = workspace();
+        try {
+            // Act
+            const read = readContainedFile(root, "/etc/passwd");
+
+            // Assert
+            assert.deepEqual(read, {
+                ok: false,
+                problem: "/etc/passwd is not a safe relative path",
+            });
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+
     it("refuses a file symlink that leaves the workspace", () => {
         // Arrange
         const root = workspace();
@@ -220,6 +237,30 @@ describe("contained evidence reads", () => {
         }
     });
 
+    it("ignores a symlink whose name is not accepted during a walk", () => {
+        // Arrange
+        const root = workspace();
+        try {
+            mkdirSync(join(root, "docs"));
+            writeFileSync(join(root, "docs", "real.md"), "contained\n");
+            symlinkSync("real.md", join(root, "docs", "alias.txt"));
+
+            // Act
+            const read = readContainedDocuments(root, "docs", (name) =>
+                name.endsWith(".md"),
+            );
+
+            // Assert
+            assert.equal(read.ok, true);
+            assert.deepEqual(
+                read.ok ? read.documents.map((entry) => entry.path) : [],
+                ["docs/real.md"],
+            );
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+
     // Why use process-spawn here: spawnSync only creates the FIFO fixture with
     // the host mkfifo; the subject is the contained read refusing it.
     it("refuses a direct FIFO read without blocking", () => {
@@ -236,6 +277,26 @@ describe("contained evidence reads", () => {
             // Assert
             assert.equal(read.ok, false);
             assert.match(read.ok ? "" : read.problem, /not a regular file/);
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+
+    // Why use process-spawn here: spawnSync only creates the FIFO fixture with
+    // the host mkfifo; the subject is the entry classification reporting it.
+    it("classifies a FIFO as a special file", () => {
+        // Arrange
+        const root = workspace();
+        try {
+            mkdirSync(join(root, "docs"));
+            const fifo = join(root, "docs", "pipe.md");
+            assert.equal(spawnSync("mkfifo", [fifo]).status, 0);
+
+            // Act
+            const entry = containedEntry(root, "docs/pipe.md");
+
+            // Assert
+            assert.deepEqual(entry, { ok: true, kind: "special" });
         } finally {
             rmSync(root, { recursive: true, force: true });
         }

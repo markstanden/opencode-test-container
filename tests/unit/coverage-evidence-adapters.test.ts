@@ -1039,6 +1039,16 @@ describe("opencode runtime builders", () => {
         assert.deepEqual(problems, []);
     });
 
+    it("reports an invalid passthrough name", () => {
+        // Act
+        const problems = environmentFileProblems({}, [], ["not a name"]);
+
+        // Assert
+        assert.deepEqual(problems, [
+            "not a name is not a valid environment name",
+        ]);
+    });
+
     it("skips names absent from the environment", () => {
         // Act
         const text = environmentFileText({ A: "1" }, ["A", "B"]);

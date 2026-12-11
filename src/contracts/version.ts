@@ -31,12 +31,12 @@ export function packageRoot(): string {
 }
 
 /**
- * Read the installed package version, or `unknown` when the metadata is
- * unavailable. This never reads the caller's working directory.
+ * Read a package version, or `unknown` when the metadata is unavailable. This
+ * never reads the caller's working directory.
+ * @param root The package root; defaults to the running installation.
  * @returns The version string.
  */
-export function packageVersion(): string {
-    const root = packageRoot();
+export function packageVersion(root: string = packageRoot()): string {
     for (const candidate of [
         join(root, "package.json"),
         join(root, "..", "package.json"),
@@ -143,7 +143,7 @@ export function toolIdentity(root?: string): ToolIdentity {
     if (root === undefined && cachedIdentity !== null) return cachedIdentity;
     const identity: ToolIdentity = {
         name: PACKAGE_NAME,
-        version: packageVersion(),
+        version: packageVersion(root),
         evaluatorVersion: EVALUATOR_VERSION,
         artifactSha256: artifactSha256(root),
     };

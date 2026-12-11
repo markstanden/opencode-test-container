@@ -386,9 +386,9 @@ export type ContainedEntry =
     | { ok: false; problem: string };
 
 /** Classify one existing object for the final path component. */
-function kindOf(stat: Stats): "file" | "directory" | "symlink" {
+function kindOf(stat: Stats): "file" | "directory" | "special" {
     if (stat.isDirectory()) return "directory";
-    return stat.isFile() ? "file" : "symlink";
+    return stat.isFile() ? "file" : "special";
 }
 
 /**

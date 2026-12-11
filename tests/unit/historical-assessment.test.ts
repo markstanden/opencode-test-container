@@ -10,8 +10,9 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { assessCampaign } from "../../src/campaign/assess.ts";
 import { loadPreparedManifest } from "../../src/campaign/prepare.ts";
-import { readLedger } from "../../src/campaign/ledger.ts";
+import { appendLedgerEvent, readLedger } from "../../src/campaign/ledger.ts";
 import { sha256Of } from "../../src/contracts/canonical.ts";
 import { checkedAssessments } from "../../src/evidence/assessments.ts";
 
@@ -106,6 +107,52 @@ describe("genuine v0.1.1 assessment reader", () => {
             // Assert
             assert.equal(checkedSet.records[0]?.state, "valid");
             assert.equal(checkedSet.records[0]?.historical, true);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("counts a historical unrun record after closure", () => {
+        // Arrange
+        const dir = root();
+        try {
+            const path = join(dir, "evidence", "assessments", "s1.json");
+            const record = JSON.parse(readFileSync(path, "utf8")) as Record<
+                string,
+                unknown
+            >;
+            record.validity = "unrun";
+            writeFileSync(path, `${JSON.stringify(record, null, 2)}\n`, "utf8");
+
+            const ledgerPath = join(dir, "evidence", "ATTEMPTS.jsonl");
+            const lines = readFileSync(ledgerPath, "utf8")
+                .trim()
+                .split("\n")
+                .map((line) => JSON.parse(line) as Record<string, unknown>);
+            const assessment = lines.find(
+                (event) => event.event === "assessment",
+            );
+            assert.ok(assessment !== undefined);
+            assessment.validity = "unrun";
+            assessment.assessmentSha256 = sha256Of(record);
+            writeFileSync(
+                ledgerPath,
+                `${lines.map((event) => JSON.stringify(event)).join("\n")}\n`,
+                "utf8",
+            );
+            appendLedgerEvent(
+                dir,
+                { event: "close", campaignId: "skill-basic-local" },
+                "2026-11-15T00:10:00.000Z",
+            );
+
+            // Act
+            const assessed = assessCampaign(dir);
+
+            // Assert
+            assert.equal(assessed.ok, true, assessed.problems.join("; "));
+            assert.equal(assessed.summary.unrun, 1);
+            assert.equal(assessed.summary.assessed, 1);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }

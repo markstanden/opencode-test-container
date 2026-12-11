@@ -14,7 +14,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { prepareCampaign } from "../../src/campaign/prepare.ts";
 import { freezeCampaign } from "../../src/campaign/freeze.ts";
-import { runCampaign, withOwnedTempDirectory } from "../../src/campaign/run.ts";
+import {
+    runCampaign,
+    trialDirectory,
+    withOwnedTempDirectory,
+} from "../../src/campaign/run.ts";
 import { readClaims } from "../../src/campaign/budget.ts";
 import { readLedger } from "../../src/campaign/ledger.ts";
 import type { CommandResult } from "../../src/adapters/process.ts";
@@ -207,11 +211,16 @@ describe("budget preview", () => {
         assert.deepEqual(owned(), before);
     });
 
+    // Why use ambient-environment here: the test owns TMPDIR so it observes
+    // only the plan directories from its own run, and restores it in finally.
     it("reports one admissible slot and the remaining refusals without claiming", async () => {
         // Arrange
         const { dir, root } = await campaignRoot({ trials: 1 });
+        const planRoot = mkdtempSync(join(tmpdir(), "otc-plan-root-"));
+        const originalTmpdir = process.env.TMPDIR;
+        process.env.TMPDIR = planRoot;
         const owned = (): string[] =>
-            readdirSync(tmpdir()).filter((name) =>
+            readdirSync(planRoot).filter((name) =>
                 name.startsWith("otc-plan-"),
             );
         const before = owned();
@@ -240,6 +249,9 @@ describe("budget preview", () => {
             assert.deepEqual(readLedger(root).events, []);
             assert.deepEqual(owned(), before);
         } finally {
+            if (originalTmpdir === undefined) delete process.env.TMPDIR;
+            else process.env.TMPDIR = originalTmpdir;
+            rmSync(planRoot, { recursive: true, force: true });
             rmSync(dir, { recursive: true, force: true });
         }
     });
@@ -309,6 +321,52 @@ describe("budget preview", () => {
             const claims = readClaims(join(root, "evidence"), "trial");
             assert.equal(claims.length, 1);
             assert.equal(claims[0]?.state, "closed");
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("releases the reservation when cancellation arrives during planning", async () => {
+        // Arrange
+        const { dir, root } = await campaignRoot();
+        let reads = 0;
+        const signal = {
+            get aborted(): boolean {
+                reads += 1;
+                return reads === 4;
+            },
+        } as unknown as AbortSignal;
+        let calls = 0;
+        try {
+            // Act
+            const summary = await runCampaign(
+                root,
+                { signal },
+                {
+                    runContainer: async () => {
+                        calls += 1;
+                        return result();
+                    },
+                },
+            );
+
+            // Assert
+            assert.equal(calls, 0);
+            assert.equal(summary.ok, false);
+            assert.match(
+                summary.problems.join("; "),
+                /cancelled before dispatch; nothing was dispatched/,
+            );
+            assert.deepEqual(summary.ran, []);
+            assert.deepEqual(summary.refused, ["s1"]);
+            assert.equal(readClaims(join(root, "evidence"), "trial").length, 0);
+            assert.equal(existsSync(trialDirectory(root, "s1")), false);
+            assert.equal(
+                readLedger(root).events.filter(
+                    (event) => event.event === "trial-start",
+                ).length,
+                0,
+            );
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }

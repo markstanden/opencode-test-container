@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
     cpSync,
+    mkdirSync,
     mkdtempSync,
     readFileSync,
     rmSync,
@@ -12,6 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
     artifactSha256,
+    packageVersion,
     toolIdentity,
     toolIdentityProblems,
 } from "../../src/contracts/version.ts";
@@ -19,7 +21,57 @@ import {
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..", "..");
 
+describe("package version", () => {
+    it("reports unknown when no candidate manifest names a version", () => {
+        // Arrange
+        const outer = mkdtempSync(join(tmpdir(), "otc-version-"));
+        const root = join(outer, "pkg");
+        mkdirSync(root);
+        writeFileSync(
+            join(root, "package.json"),
+            JSON.stringify({ name: "no-version" }),
+        );
+        try {
+            // Act
+            const version = packageVersion(root);
+
+            // Assert
+            assert.equal(version, "unknown");
+        } finally {
+            rmSync(outer, { recursive: true, force: true });
+        }
+    });
+});
+
 describe("executing tool identity", () => {
+    it("reads the version from an explicit root", () => {
+        // Arrange
+        const copy = mkdtempSync(join(tmpdir(), "otc-tool-identity-"));
+        try {
+            cpSync(join(REPO, "package.json"), join(copy, "package.json"));
+            cpSync(join(REPO, "src"), join(copy, "src"), {
+                recursive: true,
+            });
+            const manifest = JSON.parse(
+                readFileSync(join(copy, "package.json"), "utf8"),
+            ) as Record<string, unknown>;
+            manifest.version = "9.9.9";
+            writeFileSync(
+                join(copy, "package.json"),
+                `${JSON.stringify(manifest, null, 2)}\n`,
+                "utf8",
+            );
+
+            // Act
+            const identity = toolIdentity(copy);
+
+            // Assert
+            assert.equal(identity.version, "9.9.9");
+        } finally {
+            rmSync(copy, { recursive: true, force: true });
+        }
+    });
+
     it("changes when executable content changes under the same version", () => {
         // Arrange
         const copy = mkdtempSync(join(tmpdir(), "otc-tool-identity-"));
