@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
     cpSync,
+    existsSync,
     mkdirSync,
     mkdtempSync,
     readFileSync,
@@ -12,7 +13,10 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { prepareCampaign } from "../../src/campaign/prepare.ts";
+import {
+    loadPreparedManifest,
+    prepareCampaign,
+} from "../../src/campaign/prepare.ts";
 import { deliveryCheck, freezeCampaign } from "../../src/campaign/freeze.ts";
 import { runCommand, type CommandResult } from "../../src/adapters/process.ts";
 import { loadCampaignBundle } from "../../src/contracts/validate.ts";
@@ -189,6 +193,136 @@ describe("freeze and isolation", () => {
         const problems = deliveryCheck(root);
         // Assert
         assert.ok(problems.some((problem) => problem.includes("added")));
+        rmSync(dir, { recursive: true, force: true });
+    });
+
+    it("refuses freeze when the image cannot be inspected, publishing nothing", async () => {
+        // Arrange
+        const { dir, campaignPath } = fixture();
+        const root = join(dir, "root");
+        assert.equal(prepareCampaign(campaignPath, root).ok, true);
+        const failing = async (): Promise<CommandResult> => ({
+            status: 1,
+            signal: null,
+            stdout: "",
+            stderr: "no such image\n",
+            timedOut: false,
+            error: null,
+        });
+
+        // Act
+        const frozen = await freezeCampaign(
+            root,
+            failing as typeof runCommand,
+            () => "2026-11-20T00:00:00.000Z",
+        );
+
+        // Assert
+        assert.equal(frozen.ok, false);
+        assert.match(
+            frozen.ok ? "" : frozen.problems.join("; "),
+            /cannot inspect image/,
+        );
+        assert.equal(existsSync(join(root, "prepare", "frozen.json")), false);
+        rmSync(dir, { recursive: true, force: true });
+    });
+
+    it("reports a missing freeze receipt at delivery check", () => {
+        // Arrange
+        const { dir, campaignPath } = fixture();
+        const root = join(dir, "root");
+        assert.equal(prepareCampaign(campaignPath, root).ok, true);
+
+        // Act
+        const problems = deliveryCheck(root);
+
+        // Assert
+        assert.ok(
+            problems.some((problem) =>
+                /frozen\.json is missing; run otc freeze/.test(problem),
+            ),
+            problems.join("; "),
+        );
+        rmSync(dir, { recursive: true, force: true });
+    });
+
+    it("reports a missing prepared manifest at delivery check", async () => {
+        // Arrange
+        const { dir, root } = await frozenFixture();
+        rmSync(join(root, "prepare", "manifest.json"));
+
+        // Act
+        const problems = deliveryCheck(root);
+
+        // Assert
+        assert.ok(
+            problems.some((problem) =>
+                /manifest\.json is missing; run otc prepare/.test(problem),
+            ),
+            problems.join("; "),
+        );
+        rmSync(dir, { recursive: true, force: true });
+    });
+
+    it("reports a plugin's package manifest only when it is missing", async () => {
+        // Arrange
+        const { dir, campaignPath } = fixture();
+        mkdirSync(join(dir, "plugins", "otel-plugin"), { recursive: true });
+        writeFileSync(
+            join(dir, "plugins", "otel-plugin", "package.json"),
+            "{}\n",
+            "utf8",
+        );
+        writeFileSync(
+            join(dir, "plugins", "otel-plugin", "index.js"),
+            "export {};\n",
+            "utf8",
+        );
+        const campaign = JSON.parse(
+            readFileSync(campaignPath, "utf8"),
+        ) as Record<string, unknown>;
+        const subjects = campaign.subjects as Array<Record<string, unknown>>;
+        subjects[0]!.plugins = [
+            { id: "otel-plugin", path: "plugins/otel-plugin" },
+        ];
+        writeFileSync(
+            campaignPath,
+            `${JSON.stringify(campaign, null, 2)}\n`,
+            "utf8",
+        );
+        const root = join(dir, "root");
+        assert.equal(prepareCampaign(campaignPath, root).ok, true);
+        const frozen = await freezeCampaign(root, fakeRun as typeof runCommand);
+        assert.equal(
+            frozen.ok,
+            true,
+            frozen.ok ? "" : frozen.problems.join("; "),
+        );
+        const loaded = loadPreparedManifest(root);
+        assert.equal(loaded.ok, true);
+        if (!loaded.ok) return;
+        const plugin = loaded.manifest.subjects[0]?.plugins[0];
+        assert.ok(plugin !== undefined);
+
+        // Act & Assert — present
+        assert.equal(
+            deliveryCheck(root).some((problem) =>
+                problem.includes("has no package.json"),
+            ),
+            false,
+        );
+
+        // Arrange — remove the plugin manifest
+        rmSync(join(root, "prepare", plugin.path, "package.json"));
+
+        // Act
+        const problems = deliveryCheck(root);
+
+        // Assert
+        assert.ok(
+            problems.some((problem) => problem.includes("has no package.json")),
+            problems.join("; "),
+        );
         rmSync(dir, { recursive: true, force: true });
     });
 

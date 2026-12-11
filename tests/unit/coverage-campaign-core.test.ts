@@ -1,9 +1,11 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+    appendFileSync,
     chmodSync,
     cpSync,
     existsSync,
+    lstatSync,
     mkdirSync,
     mkdtempSync,
     readFileSync,
@@ -14,7 +16,7 @@ import {
 } from "node:fs";
 import { createHmac } from "node:crypto";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
     deliveryCheck,
@@ -30,6 +32,7 @@ import {
     loadPreparedManifest,
     manifestSha256,
     manifestText,
+    normaliseCampaign,
     prepareCampaign,
     type PreparedManifest,
 } from "../../src/campaign/prepare.ts";
@@ -43,14 +46,17 @@ import {
 import {
     assessCampaign,
     assessmentPath,
+    publicationRefusal,
     readAssessments,
 } from "../../src/campaign/assess.ts";
 import {
     buildJudgePacketForSlot,
     checkedSelectionForSlot,
+    claimsRoot,
     judgeCampaign,
     judgeSandboxPlanForSlot,
     packetPath,
+    readJudgeAttempts,
     selectionPath,
 } from "../../src/campaign/judge.ts";
 import {
@@ -62,9 +68,10 @@ import {
     restartDisposition,
     type BudgetClaim,
 } from "../../src/campaign/budget.ts";
-import { appendLedgerEvent } from "../../src/campaign/ledger.ts";
+import { appendLedgerEvent, readLedger } from "../../src/campaign/ledger.ts";
 import { closeCampaign } from "../../src/campaign/close.ts";
-import { sha256Of } from "../../src/contracts/canonical.ts";
+import { sha256Bytes, sha256Of } from "../../src/contracts/canonical.ts";
+import { loadCampaignBundle } from "../../src/contracts/validate.ts";
 import { toolIdentity } from "../../src/contracts/version.ts";
 import { runCommand, type CommandResult } from "../../src/adapters/process.ts";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";
@@ -384,6 +391,51 @@ async function assessedDocs(): Promise<{ dir: string; root: string }> {
     return { dir, root };
 }
 
+describe("assessment publication refusal", () => {
+    const ledger = (
+        state: "open" | "closed" | "malformed",
+        problems: string[] = [],
+    ) => ({
+        state,
+        events: [],
+        problems,
+        closedAt: state === "closed" ? NOW : null,
+    });
+
+    it("refuses a closed ledger for the named slot", () => {
+        // Act
+        const refusal = publicationRefusal(ledger("closed"), "s1");
+
+        // Assert
+        assert.deepEqual(refusal, {
+            kind: "closed",
+            problems: ["campaign is closed; slot s1 was not assessed"],
+        });
+    });
+
+    it("refuses a malformed ledger", () => {
+        // Act
+        const refusal = publicationRefusal(
+            ledger("malformed", ["line 1 is not JSON"]),
+            "s1",
+        );
+
+        // Assert
+        assert.deepEqual(refusal, {
+            kind: "malformed",
+            problems: ["attempt ledger is malformed: line 1 is not JSON"],
+        });
+    });
+
+    it("admits a readable ledger", () => {
+        // Act
+        const refusal = publicationRefusal(ledger("open"), "s1");
+
+        // Assert
+        assert.equal(refusal, null);
+    });
+});
+
 describe("durable claims", () => {
     it("treats an unreadable claim file as reserved spend", () => {
         // Arrange
@@ -394,6 +446,33 @@ describe("durable claims", () => {
             writeFileSync(
                 join(evidence, "trial", "trial-0001.claim"),
                 "{ not json",
+                "utf8",
+            );
+
+            // Act
+            const claims = readClaims(evidence, "trial");
+
+            // Assert
+            assert.equal(claims.length, 1);
+            assert.equal(claims[0]?.state, "reserved");
+            assert.equal(
+                claims[0]?.note,
+                "unreadable claim treated as reserved",
+            );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("treats a JSON claim that is not an object as reserved spend", () => {
+        // Arrange
+        const dir = mkdtempSync(join(tmpdir(), "otc-claim-"));
+        try {
+            const evidence = join(dir, "evidence");
+            mkdirSync(join(evidence, "trial"), { recursive: true });
+            writeFileSync(
+                join(evidence, "trial", "trial-0001.claim"),
+                "[]\n",
                 "utf8",
             );
 
@@ -1169,6 +1248,244 @@ describe("preparation refusals", () => {
         // Assert
         assert.equal(name, "c.txt");
     });
+
+    it("refuses a skill whose symlink resolves to a directory inside the staged tree", () => {
+        // Arrange
+        const { dir, campaignPath } = fixtureCopy(SKILLS);
+        try {
+            symlinkSync(".", join(dir, "skills", "otel-helper", "self"));
+
+            // Act
+            const prepared = prepareCampaign(campaignPath, join(dir, "root"));
+
+            // Assert
+            assert.equal(prepared.ok, false);
+            if (prepared.ok) return;
+            assert.match(
+                prepared.problems.join("; "),
+                /arm skill-only: .*resolves to a non-regular file/,
+            );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses a workspace whose symlink resolves to a directory at inventory", () => {
+        // Arrange
+        const { dir, campaignPath } = fixtureCopy(DOCS);
+        try {
+            symlinkSync(".", join(dir, "workspace", "self"));
+
+            // Act
+            const prepared = prepareCampaign(campaignPath, join(dir, "root"));
+
+            // Assert
+            assert.equal(prepared.ok, false);
+            if (prepared.ok) return;
+            assert.match(
+                prepared.problems.join("; "),
+                /case (useful-write|restraint|primary-failure): .*resolves to a non-regular file/,
+            );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses a primary check whose symlink resolves to a directory at checker inventory", () => {
+        // Arrange
+        const { dir, campaignPath } = fixtureCopy(DOCS);
+        try {
+            symlinkSync(".", join(dir, "checkers", "self"));
+
+            // Act
+            const prepared = prepareCampaign(campaignPath, join(dir, "root"));
+
+            // Assert
+            assert.equal(prepared.ok, false);
+            if (prepared.ok) return;
+            assert.match(
+                prepared.problems.join("; "),
+                /case .* primary check: .*resolves to a non-regular file/,
+            );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses a root that already exists as a dangling symlink without removing it", () => {
+        // Arrange
+        const { dir, campaignPath } = fixtureCopy(SKILLS);
+        try {
+            const root = join(dir, "root");
+            symlinkSync(join(dir, "nowhere"), root);
+
+            // Act
+            const prepared = prepareCampaign(campaignPath, root);
+
+            // Assert
+            assert.equal(prepared.ok, false);
+            if (prepared.ok) return;
+            assert.match(
+                prepared.problems.join("; "),
+                /already exists; prepare needs a fresh root/,
+            );
+            assert.equal(lstatSync(root).isSymbolicLink(), true);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("reports a root whose final component cannot be created", () => {
+        // Arrange
+        const { dir, campaignPath } = fixtureCopy(SKILLS);
+        try {
+            const root = join(dir, "r".repeat(300));
+
+            // Act
+            const prepared = prepareCampaign(campaignPath, root);
+
+            // Assert
+            assert.equal(prepared.ok, false);
+            if (prepared.ok) return;
+            assert.match(
+                prepared.problems.join("; "),
+                /could not be created: ENAMETOOLONG/,
+            );
+            assert.equal(existsSync(root), false);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    // Why use multi-statement-act here: the throwing invocation is both the act
+    // and its assertion; the second statement reads the cleanup of that same
+    // invocation.
+    it("removes only its own provisional root when staging throws", () => {
+        // Arrange
+        const { dir, campaignPath } = fixtureCopy(SKILLS);
+        const skill = join(dir, "skills", "otel-helper", "SKILL.md");
+        const root = join(dir, "root");
+        chmodSync(skill, 0o000);
+        try {
+            // Act & Assert
+            assert.throws(() => prepareCampaign(campaignPath, root), /EACCES/);
+            assert.equal(existsSync(root), false);
+        } finally {
+            chmodSync(skill, 0o644);
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses two plugins that stage to the same destination", () => {
+        // Arrange
+        const { dir, campaignPath } = fixtureCopy(SKILLS);
+        try {
+            mkdirSync(join(dir, "plugins", "p"), { recursive: true });
+            writeFileSync(join(dir, "plugins", "p", "package.json"), "{}\n");
+            patchCampaign(campaignPath, (campaign) => {
+                const subjects = campaign.subjects as Array<
+                    Record<string, unknown>
+                >;
+                subjects[0]!.plugins = [
+                    { id: "p", path: "plugins/p" },
+                    { id: "p", path: "plugins/p" },
+                ];
+            });
+
+            // Act
+            const prepared = prepareCampaign(campaignPath, join(dir, "root"));
+
+            // Assert
+            assert.equal(prepared.ok, false);
+            if (prepared.ok) return;
+            assert.match(
+                prepared.problems.join("; "),
+                /arm skill-only has colliding subject p/,
+            );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("normalises an instruction that omits its destination to AGENTS.md", () => {
+        // Arrange
+        const { dir, campaignPath } = fixtureCopy(SKILLS);
+        try {
+            patchCampaign(campaignPath, (campaign) => {
+                const subjects = campaign.subjects as Array<
+                    Record<string, unknown>
+                >;
+                subjects[0]!.instructions = [
+                    { id: "house", path: "suite.json", as: "AGENTS.md" },
+                ];
+            });
+            const loaded = loadCampaignBundle(campaignPath);
+            assert.equal(loaded.ok, true);
+            if (!loaded.ok) return;
+            const declared =
+                loaded.value.campaign.subjects[0]?.instructions?.[0];
+            assert.notEqual(declared, undefined);
+            if (declared === undefined) return;
+            delete declared.as;
+
+            // Act
+            const campaign = normaliseCampaign(loaded.value);
+
+            // Assert
+            const instruction = campaign.subjects[0]?.instructions?.[0];
+            assert.notEqual(instruction, undefined);
+            if (instruction === undefined) return;
+            assert.equal(instruction.as, "AGENTS.md");
+            assert.match(instruction.path, /\/AGENTS\.md$/);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("writes a prompt that already ends with a newline without doubling it", () => {
+        // Arrange
+        const { dir, campaignPath } = fixtureCopy(SKILLS);
+        try {
+            patchSuite(join(dir, "suite.json"), (suite) => {
+                const cases = suite.cases as Array<Record<string, unknown>>;
+                cases[0]!.prompt = "Instrument it.\n";
+            });
+
+            // Act
+            const prepared = prepareCampaign(campaignPath, join(dir, "root"));
+
+            // Assert
+            assert.equal(
+                prepared.ok,
+                true,
+                prepared.ok ? "" : prepared.problems.join("; "),
+            );
+            if (!prepared.ok) return;
+            assert.equal(
+                readFileSync(
+                    join(
+                        dir,
+                        "root",
+                        "prepare",
+                        "prompts",
+                        "positive-instrument.txt",
+                    ),
+                    "utf8",
+                ),
+                "Instrument it.\n",
+            );
+            const testCase = prepared.manifest.cases.find(
+                (entry) => entry.caseId === "positive-instrument",
+            );
+            assert.notEqual(testCase, undefined);
+            assert.equal(
+                testCase?.promptSha256,
+                sha256Bytes(Buffer.from("Instrument it.\n")),
+            );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
 });
 
 describe("freeze refusals", () => {
@@ -1603,6 +1920,116 @@ function firstTrialInputs(root: string) {
 }
 
 describe("run refusals and cancellation", () => {
+    it("refuses a ledger corrupted after the run-level read, before the slot claim", async () => {
+        // Arrange
+        const made = await frozenSkill();
+        try {
+            mkdirSync(join(made.root, "evidence"), { recursive: true });
+            const ledger = join(made.root, "evidence", "ATTEMPTS.jsonl");
+            let reads = 0;
+            const options = {
+                slotIds: ["s1"],
+                // The runtime contract accepts an absent signal; the cast keeps
+                // the exactOptionalPropertyTypes call shape while the getter
+                // still counts the reads that drive the corruption.
+                get signal(): AbortSignal {
+                    reads += 1;
+                    if (reads === 2) {
+                        writeFileSync(ledger, "{ not json\n", "utf8");
+                    }
+                    return undefined as unknown as AbortSignal;
+                },
+            };
+
+            // Act
+            const ran = await runCampaign(made.root, options);
+
+            // Assert
+            assert.equal(ran.ok, false);
+            assert.deepEqual(ran.refused, ["s1"]);
+            assert.match(
+                ran.problems.join("; "),
+                /attempt ledger is malformed: line 1 is not JSON/,
+            );
+            assert.equal(
+                readClaims(join(made.root, "evidence"), "trial").length,
+                0,
+            );
+            assert.equal(existsSync(trialDirectory(made.root, "s1")), false);
+        } finally {
+            rmSync(made.dir, { recursive: true, force: true });
+        }
+    });
+
+    it("reports a corrupt prepared manifest before judging the slot selector", async () => {
+        // Arrange
+        const made = await frozenSkill();
+        try {
+            writeFileSync(
+                join(made.root, "prepare", "manifest.json"),
+                "{ not json\n",
+                "utf8",
+            );
+
+            // Act
+            const ran = await runCampaign(made.root, { slotIds: ["s1"] });
+
+            // Assert
+            assert.equal(ran.ok, false);
+            assert.match(
+                ran.problems.join("; "),
+                /manifest\.json is not a readable manifest/,
+            );
+            assert.doesNotMatch(ran.problems.join("; "), /unknown slotId/);
+        } finally {
+            rmSync(made.dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses to run a prepared campaign with no freeze receipt", async () => {
+        // Arrange
+        const made = preparedSkill();
+        try {
+            // Act
+            const ran = await runCampaign(made.root, { slotIds: ["s1"] });
+
+            // Assert
+            assert.equal(ran.ok, false);
+            assert.match(
+                ran.problems.join("; "),
+                /frozen\.json is missing; run otc freeze/,
+            );
+        } finally {
+            rmSync(made.dir, { recursive: true, force: true });
+        }
+    });
+
+    it("records a timed-out container as a capture problem", async () => {
+        // Arrange
+        const made = await frozenSkill();
+        try {
+            // Act
+            const ran = await runCampaign(
+                made.root,
+                { slotIds: ["s1"] },
+                {
+                    runContainer: skillContainer({
+                        status: null,
+                        signal: "SIGTERM",
+                        timedOut: true,
+                    }),
+                    now: () => NOW,
+                },
+            );
+
+            // Assert
+            assert.equal(ran.ok, false);
+            assert.match(ran.problems.join("; "), /container timed out/);
+        } finally {
+            rmSync(made.dir, { recursive: true, force: true });
+        }
+    });
+
     it("previews a slot selected more than once as inadmissible", async () => {
         // Arrange
         const made = await frozenSkill();
@@ -2202,6 +2629,34 @@ describe("assessment refusals", () => {
         }
     });
 
+    it("settles an already-bound slot while a stale binding lock exists", async () => {
+        // Arrange
+        const made = await frozenSkill();
+        try {
+            const ran = await runCampaign(
+                made.root,
+                { slotIds: ["s1"] },
+                { runContainer: skillContainer(), now: () => NOW },
+            );
+            assert.equal(ran.ok, true);
+            assert.equal(
+                assessCampaign(made.root, { now: () => NOW }).ok,
+                true,
+            );
+            const directory = join(made.root, "evidence", "assessments");
+            writeFileSync(join(directory, "s1.binding"), "stale\n", "utf8");
+
+            // Act
+            const assessed = assessCampaign(made.root, { now: () => NOW });
+
+            // Assert
+            assert.equal(assessed.ok, true);
+            assert.equal(assessed.summary.assessed, 1);
+        } finally {
+            rmSync(made.dir, { recursive: true, force: true });
+        }
+    });
+
     it("reports a binding lock that cannot be created", async () => {
         // Arrange
         const made = await frozenSkill();
@@ -2324,6 +2779,48 @@ describe("assessment refusals", () => {
         }
     });
 
+    it("reads no assessments when the directory is absent", () => {
+        // Arrange
+        const dir = mkdtempSync(join(tmpdir(), "otc-assess-"));
+
+        try {
+            // Act
+            const records = readAssessments(dir);
+
+            // Assert
+            assert.deepEqual(records, []);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("never invents prepared workspace identities for a scheduled case the manifest did not stage", async () => {
+        // Arrange
+        const made = await frozenDocs();
+        try {
+            editManifest(made.root, (manifest) => {
+                manifest.cases = manifest.cases.filter(
+                    (entry) => entry.caseId !== "restraint",
+                );
+            });
+
+            // Act
+            const assessed = assessCampaign(made.root, {
+                slotIds: ["restraint"],
+                now: () => NOW,
+            });
+
+            // Assert
+            assert.equal(assessed.ok, true, assessed.problems.join("; "));
+            assert.equal(assessed.summary.assessed, 0);
+            assert.deepEqual(assessed.skipped, [
+                "slot restraint has not run; no assessment written",
+            ]);
+        } finally {
+            rmSync(made.dir, { recursive: true, force: true });
+        }
+    });
+
     it("reports a scheduled slot whose case no longer exists", async () => {
         // Arrange
         const made = await frozenSkill();
@@ -2422,6 +2919,109 @@ describe("judge refusals and corrupted selections", () => {
         const root = join(dir, "root");
         cpSync(base, root, { recursive: true });
         return { dir, root };
+    }
+
+    /**
+     * A scripted container that counts dispatches and runs one effect on the
+     * first judge dispatch, before delegating.
+     */
+    function observingContainer(
+        effect?: () => void,
+        options: Parameters<typeof docsContainer>[0] = {},
+    ) {
+        const inner = docsContainer(options);
+        let dispatches = 0;
+        let armed = effect !== undefined;
+        return {
+            dispatches: () => dispatches,
+            runContainer: async (
+                plan: ContainerPlan,
+            ): Promise<CommandResult> => {
+                dispatches += 1;
+                if (armed) {
+                    armed = false;
+                    effect?.();
+                }
+                return inner(plan);
+            },
+        };
+    }
+
+    /** Create the admission lock an external holder would own. */
+    function holdAdmissionLock(root: string): void {
+        mkdirSync(join(root, "evidence"), { recursive: true });
+        writeFileSync(
+            join(root, "evidence", "ADMISSION.lock"),
+            "held\n",
+            "utf8",
+        );
+    }
+
+    type DeclaredRecovery = NonNullable<
+        PreparedManifest["campaign"]["assessment"]["recovery"]
+    >;
+
+    /** Remove the recovery policy, returning the declaration to restore later. */
+    function dropRecoveryPolicy(root: string): DeclaredRecovery | undefined {
+        const prepared = loadPreparedManifest(root);
+        assert.equal(prepared.ok, true);
+        if (!prepared.ok) return undefined;
+        const recovery = prepared.manifest.campaign.assessment.recovery;
+        editManifest(root, (manifest) => {
+            delete manifest.campaign.assessment.recovery;
+        });
+        return recovery;
+    }
+
+    /** Restore the recovery policy a first, unrecoverable run removed. */
+    function restoreRecoveryPolicy(
+        root: string,
+        recovery: DeclaredRecovery | undefined,
+    ): void {
+        if (recovery === undefined) return;
+        editManifest(root, (manifest) => {
+            manifest.campaign.assessment.recovery = recovery;
+        });
+    }
+
+    /**
+     * Remove one assessed trial artifact and rebind its assessment and ledger
+     * binding, so the loss is the only fault the judge can observe.
+     */
+    function removeBoundEvidence(
+        root: string,
+        slotId: string,
+        fileName: "answer.md" | "primary-check.json",
+        field: "answerSha256" | "primarySha256",
+    ): void {
+        rmSync(join(root, "evidence", "trials", slotId, fileName));
+        const recordPath = join(
+            root,
+            "evidence",
+            "assessments",
+            `${slotId}.json`,
+        );
+        const record = JSON.parse(readFileSync(recordPath, "utf8")) as {
+            evidence: Record<string, unknown>;
+        };
+        record.evidence[field] = null;
+        writeFileSync(
+            recordPath,
+            `${JSON.stringify(record, null, 2)}\n`,
+            "utf8",
+        );
+        const assessmentSha256 = sha256Of(record);
+        const ledger = join(root, "evidence", "ATTEMPTS.jsonl");
+        const lines = readFileSync(ledger, "utf8").split("\n");
+        const rewritten = lines.map((line) => {
+            if (line.trim() === "") return line;
+            const event = JSON.parse(line) as Record<string, unknown>;
+            if (event.event === "assessment" && event.slotId === slotId) {
+                event.assessmentSha256 = assessmentSha256;
+            }
+            return JSON.stringify(event);
+        });
+        writeFileSync(ledger, rewritten.join("\n"), "utf8");
     }
 
     it("refuses to judge without a prepared manifest", async () => {
@@ -3349,6 +3949,489 @@ describe("judge refusals and corrupted selections", () => {
             assert.equal(checked.ok, false);
             if (checked.ok) return;
             assert.match(checked.problems.join("; "), /selection/);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses a dispatch when the ledger is poisoned mid-run", async () => {
+        // Arrange
+        const { dir, root } = copyRoot(assessed);
+        try {
+            const ledger = join(root, "evidence", "ATTEMPTS.jsonl");
+            const poisoned = observingContainer(
+                () => appendFileSync(ledger, "{ not json\n", "utf8"),
+                { judgeResponses: () => "this is not json" },
+            );
+
+            // Act
+            const summary = await judgeCampaign(
+                root,
+                {},
+                { runContainer: poisoned.runContainer, now: () => NOW },
+            );
+
+            // Assert
+            assert.equal(summary.ok, false);
+            const malformed = summary.problems.filter((problem) =>
+                /attempt ledger is malformed/.test(problem),
+            );
+            assert.ok(malformed.length >= 2, summary.problems.join("; "));
+            assert.ok(
+                malformed.some((problem) =>
+                    problem.startsWith("slot useful-write:"),
+                ),
+                summary.problems.join("; "),
+            );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses a dispatch when the campaign closes mid-run", async () => {
+        // Arrange
+        const { dir, root } = copyRoot(assessed);
+        try {
+            const prepared = loadPreparedManifest(root);
+            assert.equal(prepared.ok, true);
+            if (!prepared.ok) return;
+            const closing = observingContainer(
+                () => {
+                    appendLedgerEvent(
+                        root,
+                        {
+                            event: "close",
+                            campaignId: prepared.manifest.campaignId,
+                        },
+                        NOW,
+                    );
+                },
+                { judgeResponses: () => "this is not json" },
+            );
+
+            // Act
+            const summary = await judgeCampaign(
+                root,
+                {},
+                { runContainer: closing.runContainer, now: () => NOW },
+            );
+
+            // Assert
+            assert.equal(summary.ok, false);
+            const problems = summary.problems.join("; ");
+            assert.match(problems, /campaign is closed/);
+            assert.match(problems, /no further judge dispatch/);
+            assert.match(problems, /no further recovery dispatch/);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses to replace a selection recorded while the dispatch was in flight", async () => {
+        // Arrange
+        const { dir, root } = copyRoot(assessed);
+        try {
+            const inFlight = JSON.stringify({
+                selectedAttemptId: "attempt-001",
+            });
+            const writing = observingContainer(() => {
+                writeFileSync(
+                    selectionPath(root, "useful-write"),
+                    inFlight,
+                    "utf8",
+                );
+            });
+
+            // Act
+            const summary = await judgeCampaign(
+                root,
+                { slotIds: ["useful-write"] },
+                { runContainer: writing.runContainer, now: () => NOW },
+            );
+
+            // Assert
+            assert.equal(summary.ok, false);
+            assert.match(
+                summary.problems.join("; "),
+                /historical selections are immutable/,
+            );
+            assert.equal(
+                readFileSync(selectionPath(root, "useful-write"), "utf8"),
+                inFlight,
+            );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses terminal publication while the admission lock is held", async () => {
+        // Arrange
+        const { dir, root } = copyRoot(assessed);
+        try {
+            const locking = observingContainer(() => holdAdmissionLock(root));
+
+            // Act
+            const summary = await judgeCampaign(
+                root,
+                { slotIds: ["useful-write"] },
+                { runContainer: locking.runContainer, now: () => NOW },
+            );
+
+            // Assert
+            assert.equal(summary.ok, false);
+            const problems = summary.problems.join("; ");
+            assert.match(problems, /terminal judge publication was refused/);
+            assert.match(problems, /admission lock/);
+            assert.equal(
+                existsSync(selectionPath(root, "useful-write")),
+                false,
+            );
+            assert.equal(
+                readLedger(root).events.filter(
+                    (event) => event.event === "judge-attempt",
+                ).length,
+                0,
+            );
+            assert.equal(
+                readJudgeAttempts(root, "useful-write").filter(
+                    (attempt) => attempt.judgementStatus !== "started",
+                ).length,
+                0,
+            );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses a recovery claim while the admission lock is held", async () => {
+        // Arrange
+        const { dir, root } = copyRoot(assessed);
+        try {
+            const observed = observingContainer(undefined, {
+                judgeResponses: () => "this is not json",
+            });
+            const recovery = dropRecoveryPolicy(root);
+            const first = await judgeCampaign(
+                root,
+                { slotIds: ["useful-write"] },
+                { runContainer: observed.runContainer, now: () => NOW },
+            );
+            assert.equal(first.ok, false);
+            restoreRecoveryPolicy(root, recovery);
+            holdAdmissionLock(root);
+
+            // Act
+            const second = await judgeCampaign(
+                root,
+                { slotIds: ["useful-write"] },
+                { runContainer: observed.runContainer, now: () => NOW },
+            );
+
+            // Assert
+            assert.equal(second.ok, false);
+            assert.match(second.problems.join("; "), /admission lock/);
+            assert.equal(observed.dispatches(), 1);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses a recovery budget claim that is already locked", async () => {
+        // Arrange
+        const { dir, root } = copyRoot(assessed);
+        try {
+            const recoveryDir = join(root, "evidence", "recovery");
+            mkdirSync(recoveryDir, { recursive: true });
+            writeFileSync(
+                join(
+                    recoveryDir,
+                    keyLockName("recovery", "useful-write/attempt-002"),
+                ),
+                "held\n",
+                "utf8",
+            );
+            const observed = observingContainer(undefined, {
+                judgeResponses: () => "this is not json",
+            });
+
+            // Act
+            const summary = await judgeCampaign(
+                root,
+                { slotIds: ["useful-write"] },
+                { runContainer: observed.runContainer, now: () => NOW },
+            );
+
+            // Assert
+            assert.equal(summary.ok, false);
+            assert.match(
+                summary.problems.join("; "),
+                /recovery budget refused/,
+            );
+            assert.equal(observed.dispatches(), 1);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("releases both claims when the recovery attempt directory exists", async () => {
+        // Arrange
+        const { dir, root } = copyRoot(assessed);
+        try {
+            const held = join(dir, "held-attempt");
+            mkdirSync(held, { recursive: true });
+            const attempt = join(
+                root,
+                "evidence",
+                "judgements",
+                "useful-write",
+                "attempt-002",
+            );
+            mkdirSync(dirname(attempt), { recursive: true });
+            symlinkSync(held, attempt);
+            const invalid = docsContainer({
+                judgeResponses: () => "this is not json",
+            });
+
+            // Act
+            const summary = await judgeCampaign(
+                root,
+                { slotIds: ["useful-write"] },
+                { runContainer: invalid, now: () => NOW },
+            );
+
+            // Assert
+            assert.equal(summary.ok, false);
+            assert.match(
+                summary.problems.join("; "),
+                /refusing to overwrite judge attempt attempt-002/,
+            );
+            assert.equal(readClaims(claimsRoot(root), "recovery").length, 0);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses a repair while the admission lock is held", async () => {
+        // Arrange
+        const { dir, root } = copyRoot(judged);
+        try {
+            rmSync(selectionPath(root, "useful-write"));
+            holdAdmissionLock(root);
+
+            // Act
+            const summary = await judgeCampaign(
+                root,
+                { slotIds: ["useful-write"] },
+                { runContainer: docsContainer(), now: () => NOW },
+            );
+
+            // Assert
+            assert.equal(summary.ok, false);
+            assert.match(summary.problems.join("; "), /admission lock/);
+            assert.equal(
+                existsSync(selectionPath(root, "useful-write")),
+                false,
+            );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses a judge packet when the primary check result is missing", async () => {
+        // Arrange
+        const { dir, root } = copyRoot(assessed);
+        try {
+            removeBoundEvidence(
+                root,
+                "useful-write",
+                "primary-check.json",
+                "primarySha256",
+            );
+
+            // Act
+            const summary = await judgeCampaign(
+                root,
+                { slotIds: ["useful-write"], dryRun: true },
+                { runContainer: docsContainer(), now: () => NOW },
+            );
+
+            // Assert
+            assert.equal(summary.ok, false);
+            assert.match(
+                summary.problems.join("; "),
+                /has no primary-check result to judge/,
+            );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses a judge packet that cannot be rebuilt", async () => {
+        // Arrange
+        const { dir, root } = copyRoot(assessed);
+        try {
+            removeBoundEvidence(root, "restraint", "answer.md", "answerSha256");
+
+            // Act
+            const summary = await judgeCampaign(
+                root,
+                { slotIds: ["restraint"], dryRun: true },
+                { runContainer: docsContainer(), now: () => NOW },
+            );
+
+            // Assert
+            assert.equal(summary.ok, false);
+            assert.match(
+                summary.problems.join("; "),
+                /judge packet for restraint is unavailable/,
+            );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses a judge sandbox plan with an invalid environment name", () => {
+        // Arrange
+        const { dir, root } = copyRoot(assessed);
+        try {
+            editManifest(root, (manifest) => {
+                manifest.campaign.runtime.passthroughEnv = ["BAD NAME"];
+            });
+
+            // Act
+            const planned = judgeSandboxPlanForSlot(
+                root,
+                "useful-write",
+                "attempt-001",
+                { workDirectory: dir },
+            );
+
+            // Assert
+            assert.equal(planned.ok, false);
+            if (planned.ok) return;
+            assert.match(
+                planned.problems.join("; "),
+                /not a valid environment name/,
+            );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("builds a judge sandbox plan in a disposable directory", () => {
+        // Arrange
+        const { dir, root } = copyRoot(assessed);
+        let disposable = "";
+        try {
+            // Act
+            const planned = judgeSandboxPlanForSlot(
+                root,
+                "useful-write",
+                "attempt-001",
+            );
+
+            // Assert
+            assert.equal(planned.ok, true);
+            if (!planned.ok) return;
+            assert.equal(planned.plan.argv[0], "opencode");
+            assert.notEqual(planned.plan.envFile, null);
+            if (planned.plan.envFile === null) return;
+            disposable = dirname(planned.plan.envFile);
+            assert.match(basename(disposable), /^otc-judge-plan-/);
+        } finally {
+            if (disposable !== "") {
+                rmSync(disposable, { recursive: true, force: true });
+            }
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("reports an unreadable manifest instead of an unknown selector", async () => {
+        // Arrange
+        const dir = mkdtempSync(join(tmpdir(), "otc-judge-cov-"));
+        try {
+            mkdirSync(join(dir, "prepare"), { recursive: true });
+            writeFileSync(
+                join(dir, "prepare", "manifest.json"),
+                "{ not json",
+                "utf8",
+            );
+
+            // Act
+            const summary = await judgeCampaign(dir, {
+                slotIds: ["useful-write"],
+            });
+
+            // Assert
+            assert.equal(summary.ok, false);
+            assert.match(
+                summary.problems.join("; "),
+                /is not a readable manifest/,
+            );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("writes a selection with a null policy hash when no recovery policy is declared", async () => {
+        // Arrange
+        const { dir, root } = copyRoot(assessed);
+        try {
+            editManifest(root, (manifest) => {
+                delete manifest.campaign.assessment.recovery;
+            });
+
+            // Act
+            const summary = await judgeCampaign(
+                root,
+                { slotIds: ["useful-write"] },
+                { runContainer: docsContainer(), now: () => NOW },
+            );
+
+            // Assert
+            assert.equal(summary.ok, true, summary.problems.join("; "));
+            const selection = JSON.parse(
+                readFileSync(selectionPath(root, "useful-write"), "utf8"),
+            ) as { policySha256: unknown };
+            assert.equal(selection.policySha256, null);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("reports an unresolved reservation for a recovery candidate", async () => {
+        // Arrange
+        const { dir, root } = copyRoot(assessed);
+        try {
+            const observed = observingContainer(undefined, {
+                judgeResponses: () => "this is not json",
+            });
+            const recovery = dropRecoveryPolicy(root);
+            const first = await judgeCampaign(
+                root,
+                { slotIds: ["useful-write"] },
+                { runContainer: observed.runContainer, now: () => NOW },
+            );
+            assert.equal(first.ok, false);
+            restoreRecoveryPolicy(root, recovery);
+            const claimed = claimBudget(claimsRoot(root), "judge", 4, {
+                stamp: "useful-write",
+                attemptId: "probe",
+                key: "probe",
+                at: NOW,
+            });
+            assert.equal(claimed.ok, true);
+
+            // Act
+            const second = await judgeCampaign(
+                root,
+                { slotIds: ["useful-write"] },
+                { runContainer: observed.runContainer, now: () => NOW },
+            );
+
+            // Assert
+            assert.equal(second.ok, false);
+            assert.match(second.problems.join("; "), /unresolved reservation/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }

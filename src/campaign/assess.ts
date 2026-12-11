@@ -83,14 +83,39 @@ export function assessmentIdentity(assessment: StoredAssessment): string {
     return canonicalJson(semantic);
 }
 
+/**
+ * Why one terminal assessment may not be published, or null when it may.
+ * @param ledger The readable ledger.
+ * @param slotId The slot the publication names.
+ * @returns The refusal kind and problems, or null.
+ */
+export function publicationRefusal(
+    ledger: LedgerRead,
+    slotId: string,
+): { kind: "closed" | "malformed"; problems: string[] } | null {
+    if (ledger.state === "closed") {
+        return {
+            kind: "closed",
+            problems: [`campaign is closed; slot ${slotId} was not assessed`],
+        };
+    }
+    if (ledger.state === "malformed") {
+        return {
+            kind: "malformed",
+            problems: [
+                `attempt ledger is malformed: ${ledger.problems.join("; ")}`,
+            ],
+        };
+    }
+    return null;
+}
+
 /** Why assessment is refused now, or null when it may proceed. */
 function assessmentRefusal(root: string, ledger: LedgerRead): string | null {
     const frozen = loadFrozen(root);
     if (!frozen.ok) return frozen.problem;
-    if (ledger.state === "malformed") {
-        return `attempt ledger is malformed: ${ledger.problems.join("; ")}`;
-    }
-    return null;
+    const refusal = publicationRefusal(ledger, "");
+    return refusal?.kind === "malformed" ? (refusal.problems[0] ?? null) : null;
 }
 
 /** Build the deterministic assessment for one slot. */
@@ -346,11 +371,6 @@ function bindAssessment(options: {
     assessment: StoredAssessment;
 }): string[] {
     const { root, manifest, slot, assessment } = options;
-    const ledger = readLedger(root);
-    if (bindingsFor(ledger, slot.slotId) > 1) {
-        return duplicateBinding(slot.slotId);
-    }
-    if (boundEvent(ledger, slot.slotId, assessment) !== null) return [];
     const lock = join(
         root,
         "evidence",
@@ -475,22 +495,8 @@ function publishAssessment(options: {
     const { root, manifest, slot, assessment } = options;
     const admitted = withAdmission(root, () => {
         const ledger = readLedger(root);
-        if (ledger.state === "closed") {
-            return {
-                kind: "closed" as const,
-                problems: [
-                    `campaign is closed; slot ${slot.slotId} was not assessed`,
-                ],
-            };
-        }
-        if (ledger.state === "malformed") {
-            return {
-                kind: "malformed" as const,
-                problems: [
-                    `attempt ledger is malformed: ${ledger.problems.join("; ")}`,
-                ],
-            };
-        }
+        const refusal = publicationRefusal(ledger, slot.slotId);
+        if (refusal !== null) return refusal;
         const stored = storeAssessment(
             assessmentPath(root, slot.slotId),
             assessment,

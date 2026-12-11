@@ -5,6 +5,7 @@ import {
     cpSync,
     mkdirSync,
     mkdtempSync,
+    readFileSync,
     rmSync,
     rmdirSync,
     statSync,
@@ -151,6 +152,74 @@ describe("frozen inventory execution identity", () => {
 
             // Assert
             assert.deepEqual(differences, []);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("reports a missing staged suite document", () => {
+        // Arrange
+        const { dir, root } = prepared();
+        try {
+            const manifest = manifestOf(root);
+            rmSync(join(root, "prepare", "suite.json"));
+
+            // Act
+            const differences = preparedDifferences(root, manifest);
+
+            // Assert
+            assert.deepEqual(differences, ["missing prepare/suite.json"]);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("reports a changed staged suite document", () => {
+        // Arrange
+        const { dir, root } = prepared();
+        try {
+            const manifest = manifestOf(root);
+            const suitePath = join(root, "prepare", "suite.json");
+            writeFileSync(
+                suitePath,
+                `${readFileSync(suitePath, "utf8")} `,
+                "utf8",
+            );
+
+            // Act
+            const differences = preparedDifferences(root, manifest);
+
+            // Assert
+            assert.deepEqual(differences, ["changed prepare/suite.json"]);
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("reports an added file in a staged workspace", () => {
+        // Arrange
+        const { dir, root } = prepared();
+        try {
+            const manifest = manifestOf(root);
+            writeFileSync(
+                join(
+                    root,
+                    "prepare",
+                    "workspaces",
+                    "positive-instrument",
+                    "extra.txt",
+                ),
+                "extra\n",
+                "utf8",
+            );
+
+            // Act
+            const differences = preparedDifferences(root, manifest);
+
+            // Assert
+            assert.deepEqual(differences, [
+                "workspaces/positive-instrument: added extra.txt",
+            ]);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }

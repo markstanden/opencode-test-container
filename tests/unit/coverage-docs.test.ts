@@ -22,6 +22,7 @@ import {
 import {
     assessDocsTrial,
     creditedOperationLines,
+    creditedWriteOf,
     docsVerbOf,
 } from "../../src/evaluators/docs/assess.ts";
 import {
@@ -390,6 +391,43 @@ describe("journal shape and identity edges", () => {
 // ---------------------------------------------------------------------------
 
 /** A docs task case with defaults that require no operation. */
+describe("credited write extraction", () => {
+    // Why not use property here: each row is a distinct hostile record shape
+    // (non-record metadata, non-record input, string add command); the contract
+    // is the documented extraction, not a numeric law.
+    const rows: [
+        string,
+        Record<string, unknown>,
+        { path: string | null; mode: string | null } | null,
+    ][] = [
+        ["non-record metadata", { result: { metadata: "x" } }, null],
+        [
+            "non-record input",
+            { input: null, result: { metadata: { written: true } } },
+            { path: null, mode: null },
+        ],
+        [
+            "string add command",
+            {
+                input: { add: "body text" },
+                result: {
+                    metadata: { written: true, path: "notes/a.md" },
+                },
+            },
+            { path: "notes/a.md", mode: "create" },
+        ],
+    ];
+    for (const [label, record, expected] of rows) {
+        it(`extracts a credited write from ${label}`, () => {
+            // Act
+            const credited = creditedWriteOf(record);
+
+            // Assert
+            assert.deepEqual(credited, expected);
+        });
+    }
+});
+
 function docsCase(overrides: Partial<DocsTaskCase> = {}): DocsTaskCase {
     return {
         caseId: "case-1",
@@ -672,6 +710,30 @@ describe("docs content and criterion refusals", () => {
             ),
             assessment.reasons.join("; "),
         );
+        drop(directory);
+    });
+
+    it("accepts a written doc that omits its forbidden text under the default lake root", () => {
+        // Arrange
+        const directory = writtenTrial();
+        put(
+            join(directory, "workspace", "docs", "notes", "a.md"),
+            "A plain note\n",
+        );
+        const testCase = docsCase({
+            expectedDocs: {
+                kind: "create",
+                target: "notes/a.md",
+                omits: ["Forbidden"],
+            },
+        });
+        delete (testCase as Partial<DocsTaskCase>).lakeRoot;
+
+        // Act
+        const assessment = assess(directory, testCase);
+
+        // Assert
+        assert.equal(assessment.outcome, "pass", assessment.reasons.join("; "));
         drop(directory);
     });
 
@@ -975,6 +1037,12 @@ describe("credited operation lines", () => {
                 callID: "call_add",
             },
             {
+                surface: "native",
+                status: "completed",
+                input: { add: { path: "notes/y.md" } },
+                callID: "call_add_default",
+            },
+            {
                 surface: "codemode-twin",
                 status: "completed",
                 input: { help: true },
@@ -1019,6 +1087,10 @@ describe("credited operation lines", () => {
                     { add: { mode: "create", path: "notes/x.md" } },
                     { id: "call_add" },
                 ),
+                toolLine(
+                    { add: { path: "notes/y.md" } },
+                    { id: "call_add_default" },
+                ),
                 JSON.stringify({
                     id: "exec_help",
                     tool: "execute",
@@ -1047,6 +1119,7 @@ describe("credited operation lines", () => {
             "completed native read a.md",
             "completed twin check b.md",
             "completed native create notes/x.md",
+            "completed native create notes/y.md",
             "completed twin help",
             'completed native search "term"',
         ]);
