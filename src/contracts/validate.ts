@@ -1328,6 +1328,7 @@ export function validateCampaign(
     const runtime = parseRuntime(value.runtime, problems);
     const budgets = budgetsOf(value.budgets, slots.length, problems);
     const assessment = assessmentOf(value.assessment, problems);
+    const stopPolicy = stopPolicyOf(value.stopPolicy, problems);
     if (value.permissions !== undefined && !isRecord(value.permissions)) {
         problems.push("campaign.permissions must be an object");
     }
@@ -1360,9 +1361,7 @@ export function validateCampaign(
             ...(value.stopOnFirstFailure === true
                 ? { stopOnFirstFailure: true }
                 : {}),
-            ...(stopPolicyOf(value.stopPolicy, problems) === undefined
-                ? {}
-                : { stopPolicy: { version: 2 as const } }),
+            ...(stopPolicy === undefined ? {} : { stopPolicy }),
         },
     };
 }
