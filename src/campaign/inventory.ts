@@ -403,6 +403,86 @@ export function changedInventoryPaths(
     return [...changed].sort(compareCodeUnits);
 }
 
+/** Copy one symlink after checking that its target stays inside the source. */
+function copySymlink(
+    realSource: string,
+    from: string,
+    to: string,
+): string | null {
+    const target = readlinkSync(from);
+    const resolved = resolve(dirname(from), target);
+    if (!isContained(realSource, resolved)) {
+        return `${from} symlink escapes ${realSource}`;
+    }
+    mkdirSync(dirname(to), { recursive: true });
+    symlinkSync(target, to);
+    return null;
+}
+
+/** Copy one directory recursively, preserving sorted order. */
+function copyDirectory(
+    realSource: string,
+    from: string,
+    to: string,
+): string | null {
+    mkdirSync(to, { recursive: true });
+    for (const entry of readdirSync(from, { withFileTypes: true }).sort(
+        (left, right) => left.name.localeCompare(right.name),
+    )) {
+        const problem = copyEntry(
+            realSource,
+            join(from, entry.name),
+            join(to, entry.name),
+        );
+        if (problem !== null) return problem;
+    }
+    return null;
+}
+
+/** Copy one filesystem entry, dispatching on its kind. */
+function copyEntry(
+    realSource: string,
+    from: string,
+    to: string,
+): string | null {
+    const stat = lstatSync(from);
+    if (stat.isSymbolicLink()) return copySymlink(realSource, from, to);
+    if (stat.isDirectory()) return copyDirectory(realSource, from, to);
+    if (!stat.isFile()) return `${from} is not a regular file`;
+    mkdirSync(dirname(to), { recursive: true });
+    copyFileSync(from, to);
+    // Child processes execute staged scripts and plugins; the copy must keep
+    // the executable bits that made the source runnable.
+    chmodSync(to, stat.mode & 0o777);
+    return null;
+}
+
+/** The sorted top-level members to stage. */
+function includedMembers(
+    realSource: string,
+    include: readonly string[] | undefined,
+): string[] {
+    if (include !== undefined) return [...include].sort(compareCodeUnits);
+    return readdirSync(realSource, { withFileTypes: true })
+        .map((entry) => entry.name)
+        .sort(compareCodeUnits);
+}
+
+/** Stage one top-level member, refusing duplicates and missing sources. */
+function stageMember(
+    realSource: string,
+    destination: string,
+    member: string,
+    copied: Set<string>,
+): string | null {
+    const before = copied.size;
+    copied.add(member);
+    if (copied.size === before) return `duplicate include ${member}`;
+    const from = join(realSource, member);
+    if (!existsSync(from)) return `${from} does not exist`;
+    return copyEntry(realSource, from, join(destination, member));
+}
+
 /**
  * Copy a source tree into a destination that must not already exist.
  * Symlinks are checked for containment and preserved as relative links.
@@ -424,54 +504,8 @@ export function stageTree(
     }
     mkdirSync(destination, { recursive: true });
     const copied = new Set<string>();
-    const copy = (from: string, to: string): string | null => {
-        const stat = lstatSync(from);
-        if (stat.isSymbolicLink()) {
-            const target = readlinkSync(from);
-            const resolved = resolve(dirname(from), target);
-            if (!isContained(realSource, resolved)) {
-                return `${from} symlink escapes ${realSource}`;
-            }
-            mkdirSync(dirname(to), { recursive: true });
-            symlinkSync(target, to);
-            return null;
-        }
-        if (stat.isDirectory()) {
-            mkdirSync(to, { recursive: true });
-            for (const entry of readdirSync(from, { withFileTypes: true }).sort(
-                (left, right) => left.name.localeCompare(right.name),
-            )) {
-                const problem = copy(
-                    join(from, entry.name),
-                    join(to, entry.name),
-                );
-                if (problem !== null) return problem;
-            }
-            return null;
-        }
-        if (!stat.isFile()) return `${from} is not a regular file`;
-        mkdirSync(dirname(to), { recursive: true });
-        copyFileSync(from, to);
-        // Child processes execute staged scripts and plugins; the copy must
-        // keep the executable bits that made the source runnable.
-        chmodSync(to, stat.mode & 0o777);
-        return null;
-    };
-    const members =
-        include === undefined
-            ? readdirSync(realSource, { withFileTypes: true })
-                  .map((entry) => entry.name)
-                  .sort(compareCodeUnits)
-            : [...include].sort(compareCodeUnits);
-    for (const member of members) {
-        if (!copied.add(member)) {
-            return { ok: false, problem: `duplicate include ${member}` };
-        }
-        const from = join(realSource, member);
-        if (!existsSync(from)) {
-            return { ok: false, problem: `${from} does not exist` };
-        }
-        const problem = copy(from, join(destination, member));
+    for (const member of includedMembers(realSource, include)) {
+        const problem = stageMember(realSource, destination, member, copied);
         if (problem !== null) return { ok: false, problem };
     }
     return { ok: true };

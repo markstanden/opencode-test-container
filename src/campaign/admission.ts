@@ -18,14 +18,13 @@ import {
     closeSync,
     existsSync,
     mkdirSync,
-    openSync,
     readFileSync,
     unlinkSync,
     writeFileSync,
 } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
-import { sleepSync } from "../contracts/sleep.ts";
+import { openExclusive } from "../contracts/lock.ts";
 
 /** A completed critical section, or the refusal. */
 export type AdmissionResult<T> =
@@ -98,28 +97,21 @@ export function withAdmission<T>(
  * @returns The refusal, or null when this invocation owns the lock.
  */
 function acquireLock(path: string, token: string): string | null {
-    for (let attempt = 0; attempt < 200; attempt += 1) {
-        try {
-            const fd = openSync(path, "wx", 0o600);
-            try {
-                writeFileSync(
-                    fd,
-                    `${JSON.stringify({ pid: process.pid, token })}\n`,
-                );
-            } finally {
-                closeSync(fd);
-            }
-            return null;
-        } catch (error) {
-            if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
-                return `admission lock failed: ${error instanceof Error ? error.message : String(error)}`;
-            }
-            sleepSync(10);
-        }
+    const opened = openExclusive(path, 200, 10, "admission lock");
+    if (!opened.ok) {
+        const pid = lockPid(path);
+        const pidNote = pid === null ? "" : ` by pid ${pid}`;
+        return `${opened.reason}${pidNote}; verify that process is gone and remove the lock deliberately`;
     }
-    const pid = lockPid(path);
-    const pidNote = pid === null ? "" : ` by pid ${pid}`;
-    return `admission lock ${path} is held${pidNote}; verify that process is gone and remove the lock deliberately`;
+    try {
+        writeFileSync(
+            opened.fd,
+            `${JSON.stringify({ pid: process.pid, token })}\n`,
+        );
+    } finally {
+        closeSync(opened.fd);
+    }
+    return null;
 }
 
 /**

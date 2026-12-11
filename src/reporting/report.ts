@@ -98,26 +98,29 @@ export type ReportResult =
  * with no bound identity keeps its unknown/partial usage but is labelled
  * unverified.
  */
-function readUsage(
-    root: string,
-    slotId: string,
-): { usage: Record<string, unknown> | null; problems: string[] } {
-    const trialDir = trialDirectory(root, slotId);
-    const path = join(trialDir, "usage.json");
-    const metaPath = join(trialDir, "meta.json");
-    let meta: Record<string, unknown> | null = null;
-    if (existsSync(metaPath)) {
-        try {
-            const value: unknown = JSON.parse(readFileSync(metaPath, "utf8"));
-            meta = isRecord(value) ? value : null;
-        } catch {
-            meta = null;
-        }
+/** Read a trial's metadata object, or null when unusable. */
+function readMeta(metaPath: string): Record<string, unknown> | null {
+    if (!existsSync(metaPath)) return null;
+    try {
+        const value: unknown = JSON.parse(readFileSync(metaPath, "utf8"));
+        return isRecord(value) ? value : null;
+    } catch {
+        return null;
     }
-    const bound =
-        meta !== null && typeof meta.usageSha256 === "string"
-            ? meta.usageSha256
-            : null;
+}
+
+/** The usage hash bound into metadata, or null. */
+function boundUsageHash(meta: Record<string, unknown> | null): string | null {
+    return meta !== null && typeof meta.usageSha256 === "string"
+        ? meta.usageSha256
+        : null;
+}
+
+/** Judge one usage sidecar against its bound identity. */
+function usageResult(
+    path: string,
+    bound: string | null,
+): { usage: Record<string, unknown> | null; problems: string[] } {
     if (!existsSync(path)) {
         return {
             usage: null,
@@ -141,6 +144,15 @@ function readUsage(
         };
     }
     return { usage: parseUsage(bytes), problems: [] };
+}
+
+function readUsage(
+    root: string,
+    slotId: string,
+): { usage: Record<string, unknown> | null; problems: string[] } {
+    const trialDir = trialDirectory(root, slotId);
+    const meta = readMeta(join(trialDir, "meta.json"));
+    return usageResult(join(trialDir, "usage.json"), boundUsageHash(meta));
 }
 
 /** Parse one usage sidecar without trusting its shape. */

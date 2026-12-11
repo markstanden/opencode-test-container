@@ -474,6 +474,25 @@ function captureIntegrity(
  * @param text The captured answer.
  * @returns Whether a copy was written, or the refusal.
  */
+/** Classify an already-occupied `answer.md` without following it. */
+function occupiedAnswer(
+    workspace: string,
+): { ok: true; written: false } | { ok: false; problem: string } {
+    const entry = containedEntry(workspace, "answer.md");
+    if (!entry.ok) {
+        return {
+            ok: false,
+            problem: `workspace answer.md is unsafe: ${entry.problem}`,
+        };
+    }
+    return entry.kind === "file"
+        ? { ok: true, written: false }
+        : {
+              ok: false,
+              problem: `workspace answer.md is a ${entry.kind}; refusing to replace it`,
+          };
+}
+
 function placeWorkspaceAnswer(
     workspace: string,
     text: string,
@@ -495,18 +514,7 @@ function placeWorkspaceAnswer(
             // Occupied: keep what the subject wrote, but only when it is a
             // regular file. Classifying without following refuses a symlink,
             // FIFO, directory or escaping object explicitly.
-            const entry = containedEntry(workspace, "answer.md");
-            if (!entry.ok) {
-                return {
-                    ok: false,
-                    problem: `workspace answer.md is unsafe: ${entry.problem}`,
-                };
-            }
-            if (entry.kind === "file") return { ok: true, written: false };
-            return {
-                ok: false,
-                problem: `workspace answer.md is a ${entry.kind}; refusing to replace it`,
-            };
+            return occupiedAnswer(workspace);
         }
         return {
             ok: false,

@@ -156,6 +156,36 @@ type StoreResult =
     | { ok: true; kind: "created" | "existing"; assessment: StoredAssessment }
     | { ok: false; problem: string };
 
+/** Write and link one new assessment record. */
+function createAssessment(
+    path: string,
+    text: string,
+    assessment: StoredAssessment,
+): StoreResult {
+    mkdirSync(dirname(path), { recursive: true });
+    const temporary = `${path}.${randomBytes(6).toString("hex")}.tmp`;
+    try {
+        writeFileSync(temporary, text, { encoding: "utf8", flag: "wx" });
+    } catch (error) {
+        return {
+            ok: false,
+            problem: `${path} could not be staged: ${error instanceof Error ? error.message : String(error)}`,
+        };
+    }
+    try {
+        linkSync(temporary, path);
+        return { ok: true, kind: "created", assessment };
+    } catch (error) {
+        if (existsSync(path)) return compareWithExisting(path, assessment);
+        return {
+            ok: false,
+            problem: `${path} could not be published: ${error instanceof Error ? error.message : String(error)}`,
+        };
+    } finally {
+        rmSync(temporary, { force: true });
+    }
+}
+
 /**
  * Publish an assessment immutably. Identical semantic content reuses the first
  * record (and its timestamp); different content is refused. The file is
@@ -169,32 +199,12 @@ function storeAssessment(
     path: string,
     assessment: StoredAssessment,
 ): StoreResult {
-    const text = `${JSON.stringify(assessment, null, 2)}\n`;
-    if (!existsSync(path)) {
-        mkdirSync(dirname(path), { recursive: true });
-        const temporary = `${path}.${randomBytes(6).toString("hex")}.tmp`;
-        try {
-            writeFileSync(temporary, text, { encoding: "utf8", flag: "wx" });
-        } catch (error) {
-            return {
-                ok: false,
-                problem: `${path} could not be staged: ${error instanceof Error ? error.message : String(error)}`,
-            };
-        }
-        try {
-            linkSync(temporary, path);
-            return { ok: true, kind: "created", assessment };
-        } catch (error) {
-            if (existsSync(path)) return compareWithExisting(path, assessment);
-            return {
-                ok: false,
-                problem: `${path} could not be published: ${error instanceof Error ? error.message : String(error)}`,
-            };
-        } finally {
-            rmSync(temporary, { force: true });
-        }
-    }
-    return compareWithExisting(path, assessment);
+    if (existsSync(path)) return compareWithExisting(path, assessment);
+    return createAssessment(
+        path,
+        `${JSON.stringify(assessment, null, 2)}\n`,
+        assessment,
+    );
 }
 
 /** Compare a new assessment with the record already at a path. */
@@ -271,6 +281,63 @@ function awaitBinding(
     return null;
 }
 
+/** Acquire the per-slot binding lock. */
+function acquireBindingLock(
+    lock: string,
+    slotId: string,
+): { ok: true } | { ok: false; busy: true } | { ok: false; problem: string } {
+    try {
+        writeFileSync(lock, `${process.pid}\n`, {
+            encoding: "utf8",
+            flag: "wx",
+        });
+        return { ok: true };
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+            return { ok: false, busy: true };
+        }
+        return {
+            ok: false,
+            problem: `slot ${slotId} binding lock failed: ${error instanceof Error ? error.message : String(error)}`,
+        };
+    }
+}
+
+/** The duplicate-binding refusal for one slot. */
+function duplicateBinding(slotId: string): string[] {
+    return [
+        `slot ${slotId} has more than one assessment ledger binding; refusing to add another`,
+    ];
+}
+
+/** Bind one assessment under the held lock. */
+function bindHeld(
+    root: string,
+    manifest: PreparedManifest,
+    slot: Slot,
+    assessment: StoredAssessment,
+): string[] {
+    const fresh = readLedger(root);
+    if (boundEvent(fresh, slot.slotId, assessment) !== null) return [];
+    if (bindingsFor(fresh, slot.slotId) > 1) {
+        return duplicateBinding(slot.slotId);
+    }
+    appendLedgerEvent(
+        root,
+        {
+            event: "assessment",
+            campaignId: manifest.campaignId,
+            slotId: slot.slotId,
+            attemptId: assessment.attemptId,
+            outcome: assessment.outcome,
+            validity: assessment.validity,
+            assessmentSha256: sha256Of(assessment),
+        },
+        assessment.assessedAt,
+    );
+    return [];
+}
+
 /** Record one created assessment in the ledger, exactly once. */
 function bindAssessment(options: {
     root: string;
@@ -281,65 +348,54 @@ function bindAssessment(options: {
     const { root, manifest, slot, assessment } = options;
     const ledger = readLedger(root);
     if (bindingsFor(ledger, slot.slotId) > 1) {
-        return [
-            `slot ${slot.slotId} has more than one assessment ledger binding; refusing to add another`,
-        ];
+        return duplicateBinding(slot.slotId);
     }
-    const bound = boundEvent(ledger, slot.slotId, assessment);
-    if (bound !== null) return [];
+    if (boundEvent(ledger, slot.slotId, assessment) !== null) return [];
     const lock = join(
         root,
         "evidence",
         "assessments",
         `${slot.slotId}.binding`,
     );
-    let owned = false;
-    try {
-        writeFileSync(lock, `${process.pid}\n`, {
-            encoding: "utf8",
-            flag: "wx",
-        });
-        owned = true;
-    } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== "EEXIST") {
-            return [
-                `slot ${slot.slotId} binding lock failed: ${error instanceof Error ? error.message : String(error)}`,
-            ];
-        }
-    }
-    if (!owned) {
+    const acquired = acquireBindingLock(lock, slot.slotId);
+    if (!acquired.ok && "problem" in acquired) return [acquired.problem];
+    if (!acquired.ok) {
         return awaitBinding(root, slot.slotId, assessment) === null
             ? [`slot ${slot.slotId} assessment binding did not settle`]
             : [];
     }
     try {
-        const fresh = readLedger(root);
-        if (boundEvent(fresh, slot.slotId, assessment) !== null) return [];
-        if (bindingsFor(fresh, slot.slotId) > 1) {
-            return [
-                `slot ${slot.slotId} has more than one assessment ledger binding; refusing to add another`,
-            ];
-        }
-        appendLedgerEvent(
-            root,
-            {
-                event: "assessment",
-                campaignId: manifest.campaignId,
-                slotId: slot.slotId,
-                attemptId: assessment.attemptId,
-                outcome: assessment.outcome,
-                validity: assessment.validity,
-                assessmentSha256: sha256Of(assessment),
-            },
-            assessment.assessedAt,
-        );
-        return [];
+        return bindHeld(root, manifest, slot, assessment);
     } finally {
         rmSync(lock, { force: true });
     }
 }
 
-/** Post-close assessment is read-only: existing checked records only. */ /** Post-close assessment is read-only: existing checked records only. */
+/** Apply one checked record to a read-only assessment aggregate. */
+function applyReadOnlyEntry(
+    entry: ReturnType<typeof checkedAssessments>["records"][number],
+    slotIds: readonly string[] | undefined,
+    summary: AssessmentSummary,
+    problems: string[],
+    skipped: string[],
+): void {
+    if (slotIds !== undefined && !slotIds.includes(entry.slotId)) return;
+    if (entry.state === "missing") {
+        problems.push(
+            `campaign is closed and slot ${entry.slotId} has no assessment`,
+        );
+        return;
+    }
+    if (entry.state !== "valid" || entry.record === null) return;
+    if (entry.historical) {
+        skipped.push(
+            `slot ${entry.slotId} is a historical assessment; read only`,
+        );
+    }
+    tally(summary, entry.record);
+}
+
+/** Post-close assessment is read-only: existing checked records only. */
 function readOnlyAssessment(
     root: string,
     manifest: PreparedManifest,
@@ -351,20 +407,7 @@ function readOnlyAssessment(
     const problems: string[] = [...checked.problems];
     const skipped: string[] = [];
     for (const entry of checked.records) {
-        if (slotIds !== undefined && !slotIds.includes(entry.slotId)) continue;
-        if (entry.state === "missing") {
-            problems.push(
-                `campaign is closed and slot ${entry.slotId} has no assessment`,
-            );
-            continue;
-        }
-        if (entry.state !== "valid" || entry.record === null) continue;
-        if (entry.historical) {
-            skipped.push(
-                `slot ${entry.slotId} is a historical assessment; read only`,
-            );
-        }
-        tally(summary, entry.record);
+        applyReadOnlyEntry(entry, slotIds, summary, problems, skipped);
     }
     return {
         ok: problems.length === 0,

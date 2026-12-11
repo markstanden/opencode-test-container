@@ -161,10 +161,4 @@ export type {
 } from "./evaluators/docs/journal.ts";
 export { assessSkillTrial } from "./evaluators/skills/assess.ts";
 export type { SkillAssessment } from "./evaluators/skills/assess.ts";
-export { readLegacyManifest, readLegacySchedule } from "./legacy/prod014.ts";
-export type {
-    LegacyManifest,
-    LegacySchedule,
-    LegacySlot,
-} from "./legacy/prod014.ts";
 export { main, parseArgs, USAGE } from "./cli/otc.ts";

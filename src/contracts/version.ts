@@ -18,7 +18,7 @@ import { compareCodeUnits } from "./ordering.ts";
  *
  * Bumped to 2 when capture validity became raw-stream-derived and assessments
  * began binding the exact source-evidence bytes. Historical version-1 roots are
- * read-only replay material and are never rewritten.
+ * read-only historical material and are never rewritten.
  */
 export const EVALUATOR_VERSION = 2;
 

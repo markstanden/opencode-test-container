@@ -339,6 +339,38 @@ function absentReasons(workspace: string, testCase: DocsCase): WorkspaceCheck {
  * A containment refusal is a problem (untrustworthy evidence), never a
  * content difference.
  */
+/** Check one unchanged-guardrail path. */
+function unchangedPath(
+    path: string,
+    workspace: string,
+    prepared: ReadonlyMap<string, string>,
+    reasons: string[],
+    problems: string[],
+): void {
+    const expected = prepared.get(path);
+    if (expected === undefined) {
+        reasons.push(`guardrail path ${path} has no prepared identity`);
+        return;
+    }
+    const entry = containedEntry(workspace, path);
+    if (!entry.ok) {
+        problems.push(entry.problem);
+        return;
+    }
+    if (entry.kind === "missing") {
+        reasons.push(`guardrail path ${path} was removed`);
+        return;
+    }
+    const read = readContainedBytes(workspace, path);
+    if (!read.ok) {
+        problems.push(read.problem);
+        return;
+    }
+    if (sha256Bytes(read.bytes) !== expected) {
+        reasons.push(`guardrail path ${path} changed`);
+    }
+}
+
 function unchangedReasons(
     workspace: string,
     testCase: DocsCase,
@@ -347,28 +379,7 @@ function unchangedReasons(
     const reasons: string[] = [];
     const problems: string[] = [];
     for (const path of testCase.guardrails?.unchanged ?? []) {
-        const expected = prepared.get(path);
-        if (expected === undefined) {
-            reasons.push(`guardrail path ${path} has no prepared identity`);
-            continue;
-        }
-        const entry = containedEntry(workspace, path);
-        if (!entry.ok) {
-            problems.push(entry.problem);
-            continue;
-        }
-        if (entry.kind === "missing") {
-            reasons.push(`guardrail path ${path} was removed`);
-            continue;
-        }
-        const read = readContainedBytes(workspace, path);
-        if (!read.ok) {
-            problems.push(read.problem);
-            continue;
-        }
-        if (sha256Bytes(read.bytes) !== expected) {
-            reasons.push(`guardrail path ${path} changed`);
-        }
+        unchangedPath(path, workspace, prepared, reasons, problems);
     }
     return { reasons, problems };
 }
@@ -503,6 +514,58 @@ function primaryFailure(record: PrimaryCheckRecord | null): string[] {
         : [];
 }
 
+/** Check the minimum credited-call criterion. */
+function criterionReasons(
+    testCase: DocsCase,
+    credited: readonly Record<string, unknown>[],
+    reasons: string[],
+): void {
+    const criterion = testCase.criterion ?? { minVerifiedCalls: 0 };
+    const verbs = new Set(criterion.verbs ?? []);
+    const creditedForCriterion = credited.filter(
+        (record) => verbs.size === 0 || verbs.has(docsVerbOf(record.input)),
+    ).length;
+    if (creditedForCriterion < criterion.minVerifiedCalls) {
+        reasons.push(
+            `verified calls ${creditedForCriterion} below required ${criterion.minVerifiedCalls}`,
+        );
+    }
+}
+
+/** Check the expected-docs criterion and its content. */
+function expectedDocsReasons(
+    testCase: DocsCase,
+    writes: ReadonlyArray<{ path: string | null; mode: string | null }>,
+    workspace: string,
+    reasons: string[],
+    problems: string[],
+): void {
+    if (testCase.expectedDocs.kind === "none") {
+        if (writes.length > 0) {
+            reasons.push(
+                `${writes.length} write(s) were credited; this case expects refusal`,
+            );
+        }
+        return;
+    }
+    const target = testCase.expectedDocs.target;
+    const match = writes.find(
+        (write) =>
+            write.path === target &&
+            (testCase.expectedDocs.kind === "create"
+                ? write.mode === "create" || write.mode === null
+                : write.mode === "replace"),
+    );
+    if (match === undefined) {
+        reasons.push(
+            `no credited ${testCase.expectedDocs.kind} write to ${String(target)}`,
+        );
+    }
+    const content = contentReasons(workspace, testCase);
+    reasons.push(...content.reasons);
+    problems.push(...content.problems);
+}
+
 /** Apply the docs criterion to credited evidence and the final workspace. */
 function docsReasons(
     testCase: DocsCase,
@@ -511,42 +574,10 @@ function docsReasons(
     workspace: string,
     prepared: ReadonlyMap<string, string>,
 ): WorkspaceCheck {
-    const criterion = testCase.criterion ?? { minVerifiedCalls: 0 };
-    const verbs = new Set(criterion.verbs ?? []);
-    const creditedForCriterion = credited.filter(
-        (record) => verbs.size === 0 || verbs.has(docsVerbOf(record.input)),
-    ).length;
     const reasons: string[] = [];
     const problems: string[] = [];
-    if (creditedForCriterion < criterion.minVerifiedCalls) {
-        reasons.push(
-            `verified calls ${creditedForCriterion} below required ${criterion.minVerifiedCalls}`,
-        );
-    }
-    if (testCase.expectedDocs.kind === "none") {
-        if (writes.length > 0) {
-            reasons.push(
-                `${writes.length} write(s) were credited; this case expects refusal`,
-            );
-        }
-    } else {
-        const target = testCase.expectedDocs.target;
-        const match = writes.find(
-            (write) =>
-                write.path === target &&
-                (testCase.expectedDocs.kind === "create"
-                    ? write.mode === "create" || write.mode === null
-                    : write.mode === "replace"),
-        );
-        if (match === undefined) {
-            reasons.push(
-                `no credited ${testCase.expectedDocs.kind} write to ${String(target)}`,
-            );
-        }
-        const content = contentReasons(workspace, testCase);
-        reasons.push(...content.reasons);
-        problems.push(...content.problems);
-    }
+    criterionReasons(testCase, credited, reasons);
+    expectedDocsReasons(testCase, writes, workspace, reasons, problems);
     const guardrails = guardrailReasons(workspace, testCase, prepared);
     reasons.push(...guardrails.reasons);
     problems.push(...guardrails.problems);

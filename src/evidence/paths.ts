@@ -8,7 +8,15 @@
  * matches `evidence-archive`.
  */
 import { existsSync, realpathSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import {
+    basename,
+    dirname,
+    isAbsolute,
+    join,
+    relative,
+    resolve,
+    sep,
+} from "node:path";
 
 /**
  * Whether `child` is `parent` itself or sits beneath it.
@@ -33,10 +41,8 @@ export function canonicalPath(path: string): string {
     let ancestor = resolve(path);
     const tail: string[] = [];
     while (!existsSync(ancestor)) {
-        tail.unshift(ancestor.split(sep).at(-1) ?? "");
-        const parent = dirname(ancestor);
-        if (parent === ancestor) break;
-        ancestor = parent;
+        tail.unshift(basename(ancestor));
+        ancestor = dirname(ancestor);
     }
     let resolved: string;
     try {

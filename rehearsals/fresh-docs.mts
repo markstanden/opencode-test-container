@@ -245,15 +245,8 @@ interface SlotObservation {
     primary: Record<string, unknown> | null;
 }
 
-/** Run one fresh docs campaign root and return observations. */
-async function runCampaign(
-    work: string,
-    imageId: string,
-): Promise<{ root: string; observations: SlotObservation[] }> {
-    const root = join(work, "campaign");
-    cpSync(join(HERE, "fixtures", "fresh-docs"), root, { recursive: true });
-    // Pad one authored truth so its blinded packet is above the host's
-    // single-argument limit.
+/** Pad one authored truth so its blinded packet exceeds the argv limit. */
+function padSuite(root: string): void {
     const suitePath = join(root, "suite.json");
     const suite = JSON.parse(readFileSync(suitePath, "utf8")) as {
         cases: Array<{ caseId: string; truth?: string }>;
@@ -264,6 +257,16 @@ async function runCampaign(
         }
     }
     writeFileSync(suitePath, `${JSON.stringify(suite, null, 2)}\n`, "utf8");
+}
+
+/** Prepare and freeze one campaign root. */
+async function createRoot(
+    work: string,
+    imageId: string,
+): Promise<{ root: string; port: number }> {
+    const root = join(work, "campaign");
+    cpSync(join(HERE, "fixtures", "fresh-docs"), root, { recursive: true });
+    padSuite(root);
     const port = await freePort();
     writeCampaign(join(root, "campaign.json"), imageId, port);
     const prepared = await otc([
@@ -276,7 +279,14 @@ async function runCampaign(
     expect(prepared.status === 0, `prepare failed: ${prepared.stderr}`);
     const frozen = await otc(["freeze", "--root", join(root, "root")]);
     expect(frozen.status === 0, `freeze failed: ${frozen.stderr}`);
+    return { root, port };
+}
 
+/** Run every trial in one prepared root. */
+async function runTrials(
+    root: string,
+    port: number,
+): Promise<SlotObservation[]> {
     const trialPlans: Record<string, ScriptedResponse[]> = {
         "useful-write": USEFUL,
         "gate-blocked": BLOCKED,
@@ -316,9 +326,28 @@ async function runCampaign(
             ),
         });
     }
-    const assessed = await otc(["assess", "--root", join(root, "root")]);
-    expect(assessed.status === 0, `assess failed: ${assessed.stderr}`);
+    return observations;
+}
 
+/** The attempt metadata records under one slot's judgement directory. */
+function attemptMetadata(
+    root: string,
+    slotId: string,
+): Array<Record<string, unknown>> {
+    const judgeDir = join(root, "root", "evidence", "judgements", slotId);
+    if (!existsSync(judgeDir)) return [];
+    return (readdirSyncSafe(judgeDir) as string[]).flatMap((name) => {
+        const meta = json(join(judgeDir, name, "meta.json"));
+        return meta === null ? [] : [meta];
+    });
+}
+
+/** Judge every observation in one prepared root. */
+async function judgeTrials(
+    root: string,
+    port: number,
+    observations: SlotObservation[],
+): Promise<void> {
     const judgePlans: Record<string, ScriptedResponse[]> = {
         "useful-write": [verdict("useful-create")],
         "gate-blocked": [verdict("none")],
@@ -363,24 +392,24 @@ async function runCampaign(
                 "selection.json",
             ),
         );
-        const judgeDir = join(
-            root,
-            "root",
-            "evidence",
-            "judgements",
-            observation.slotId,
-        );
-        observation.attempts = existsSync(judgeDir)
-            ? (readdirSyncSafe(judgeDir) as string[]).flatMap((name) => {
-                  const meta = json(join(judgeDir, name, "meta.json"));
-                  return meta === null ? [] : [meta];
-              })
-            : [];
+        observation.attempts = attemptMetadata(root, observation.slotId);
         expect(
             judged.result.status === 0,
             `${observation.slotId} judge failed: ${judged.result.stderr}`,
         );
     }
+}
+
+/** Run one fresh docs campaign root and return observations. */
+async function runCampaign(
+    work: string,
+    imageId: string,
+): Promise<{ root: string; observations: SlotObservation[] }> {
+    const { root, port } = await createRoot(work, imageId);
+    const observations = await runTrials(root, port);
+    const assessed = await otc(["assess", "--root", join(root, "root")]);
+    expect(assessed.status === 0, `assess failed: ${assessed.stderr}`);
+    await judgeTrials(root, port, observations);
     return { root: join(root, "root"), observations };
 }
 
@@ -582,25 +611,27 @@ function textSha256(text: string): string {
     return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
+/** One captured message's user text, or an empty list. */
+function messageContents(message: unknown): string[] {
+    if (typeof message !== "object" || message === null) return [];
+    const entry = message as { role?: unknown; content?: unknown };
+    if (entry.role !== "user") return [];
+    if (typeof entry.content === "string") return [entry.content];
+    if (!Array.isArray(entry.content)) return [];
+    return entry.content.flatMap((part) =>
+        typeof part === "object" &&
+        part !== null &&
+        typeof (part as { text?: unknown }).text === "string"
+            ? [(part as { text: string }).text]
+            : [],
+    );
+}
+
 /** Every user message's text content in one captured request body. */
 function userContents(body: unknown): string[] {
     if (typeof body !== "object" || body === null) return [];
     const messages = (body as { messages?: unknown }).messages;
-    if (!Array.isArray(messages)) return [];
-    return messages.flatMap((message) => {
-        if (typeof message !== "object" || message === null) return [];
-        const entry = message as { role?: unknown; content?: unknown };
-        if (entry.role !== "user") return [];
-        if (typeof entry.content === "string") return [entry.content];
-        if (!Array.isArray(entry.content)) return [];
-        return entry.content.flatMap((part) =>
-            typeof part === "object" &&
-            part !== null &&
-            typeof (part as { text?: unknown }).text === "string"
-                ? [(part as { text: string }).text]
-                : [],
-        );
-    });
+    return Array.isArray(messages) ? messages.flatMap(messageContents) : [];
 }
 
 /** Assert every observed slot's primary, criterion, selection and traffic. */

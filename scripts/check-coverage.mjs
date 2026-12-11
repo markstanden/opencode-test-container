@@ -1,15 +1,12 @@
 /**
- * Coverage ownership check.
+ * Coverage report generation.
  *
- * Two populations have different histories:
- * - the migrated docs analysis modules were previously gated at 95/90/95 in
- *   the docs repository, so their OTC equivalents must keep those floors
- *   (the non-measured legacy CLI entry `replay.ts` is reported separately);
- * - the new OTC runtime (contracts, campaign lifecycle, adapters, evaluators,
- *   CLI) is a new population with an explicit initial ratchet.
- *
- * The command writes the overall lcov Sonar consumes and fails loudly if
- * either population drops below its declared floor.
+ * The gate owns the coverage floors: `.defined.json` declares the aggregate and
+ * per-file minimums, and `defined comply` reads the lcov this command writes.
+ * This script therefore generates the report and checks the one thing the gate
+ * cannot see from lcov alone: every TypeScript source file was imported by the
+ * suite. A file that no test imports has no lcov record and would otherwise be
+ * silently absent from the measurement.
  */
 import { spawnSync } from "node:child_process";
 import {
@@ -35,31 +32,6 @@ function compareCodeUnits(left, right) {
     if (left > right) return 1;
     return 0;
 }
-
-/** The two declared populations and their floors. */
-const POPULATIONS = [
-    {
-        name: "all OTC runtime",
-        include: (_file) => true,
-        floors: { line: 94, branch: 83, function: 96 },
-    },
-    {
-        name: "new OTC lifecycle, adapters and evaluators",
-        include: (file) =>
-            !file.includes("/analysis/") &&
-            !file.includes("/harness/") &&
-            !file.includes("/legacy/"),
-        floors: { line: 93, branch: 81, function: 97 },
-    },
-    {
-        name: "migrated docs analysis (previously gated)",
-        include: (file) =>
-            (file.includes("src/evaluators/docs/analysis/") ||
-                file.endsWith("src/evaluators/docs/journal.ts")) &&
-            !file.endsWith("replay.ts"),
-        floors: { line: 95, branch: 90, function: 95 },
-    },
-];
 
 /** Run the suite with coverage over the whole source tree. */
 function runCoverage() {
@@ -95,47 +67,6 @@ function runCoverage() {
     }
 }
 
-/** Counters from one lcov block. */
-function countsOf(block) {
-    const counts = { line: [0, 0], branch: [0, 0], function: [0, 0] };
-    for (const line of block.split("\n")) {
-        const [key, value] = line.split(":");
-        if (value === undefined) continue;
-        if (key === "LF") counts.line[1] = Number(value);
-        if (key === "LH") counts.line[0] = Number(value);
-        if (key === "BRF") counts.branch[1] = Number(value);
-        if (key === "BRH") counts.branch[0] = Number(value);
-        if (key === "FNF") counts.function[1] = Number(value);
-        if (key === "FNH") counts.function[0] = Number(value);
-    }
-    return counts;
-}
-
-/** Parse lcov into per-file counters. */
-function parseLcov(text) {
-    return text.split("end_of_record").flatMap((block) => {
-        const file = /^SF:(.+)$/m.exec(block)?.[1];
-        return file === undefined ? [] : [{ file, counts: countsOf(block) }];
-    });
-}
-
-/** Sum counters for one population. */
-function totals(files, include) {
-    const total = { line: [0, 0], branch: [0, 0], function: [0, 0] };
-    for (const entry of files.filter((one) => include(one.file))) {
-        for (const key of ["line", "branch", "function"]) {
-            total[key][0] += entry.counts[key][0];
-            total[key][1] += entry.counts[key][1];
-        }
-    }
-    return total;
-}
-
-/** Percentage, or 100 for a population with no measured items. */
-function percent([hit, found]) {
-    return found === 0 ? 100 : (hit / found) * 100;
-}
-
 /** Every TypeScript source file, including files no test ever imports. */
 function sourceFiles() {
     const root = join(ROOT, "src");
@@ -168,38 +99,20 @@ const SOURCE_EXCLUSIONS = new Map([
 ]);
 
 runCoverage();
-const files = parseLcov(readFileSync(LCOV, "utf8"));
 const measuredFiles = new Set(
-    files.map((entry) =>
-        relative(join(ROOT, "src"), entry.file).split(sep).join("/"),
+    [...readFileSync(LCOV, "utf8").matchAll(/^SF:(.+)$/gm)].map((match) =>
+        relative(join(ROOT, "src"), match[1]).split(sep).join("/"),
     ),
 );
 const unmeasured = sourceFiles()
     .filter((file) => !SOURCE_EXCLUSIONS.has(file))
     .filter((file) => !measuredFiles.has(file));
-let failed = unmeasured.length > 0;
-if (failed) {
+if (unmeasured.length > 0) {
     console.error(
         `coverage: source files were never imported by the suite: ${unmeasured.join(", ")}`,
     );
     console.error(
         "coverage: add a test that imports them, or document a legitimate exclusion",
     );
+    process.exit(1);
 }
-for (const population of POPULATIONS) {
-    const sum = totals(files, population.include);
-    const measured = {
-        line: percent(sum.line),
-        branch: percent(sum.branch),
-        function: percent(sum.function),
-    };
-    const line = `${population.name}: line ${measured.line.toFixed(1)}, branch ${measured.branch.toFixed(1)}, function ${measured.function.toFixed(1)} (floors ${population.floors.line}/${population.floors.branch}/${population.floors.function})`;
-    console.log(line);
-    for (const key of ["line", "branch", "function"]) {
-        if (measured[key] + 1e-9 < population.floors[key]) {
-            console.error(`coverage: ${population.name} ${key} below floor`);
-            failed = true;
-        }
-    }
-}
-if (failed) process.exit(1);

@@ -255,34 +255,44 @@ function walk(
     return { ok: true, problem: null, files };
 }
 
-/** One directory entry's contribution to the walk. */
-function walkEntry(
+/** A walk entry result. */
+type WalkEntryResult =
+    | { ok: true; files: Array<{ path: string; contents: string }> }
+    | { ok: false; problem: string };
+
+/** One symlink's contribution to the walk. */
+function symlinkEntry(
     root: string,
     realBase: string,
-    directory: string,
+    path: string,
     name: string,
     accept: (name: string) => boolean,
-):
-    | { ok: true; files: Array<{ path: string; contents: string }> }
-    | { ok: false; problem: string } {
-    const path = join(directory, name);
-    const stat = lstatSync(path);
-    if (stat.isSymbolicLink()) {
-        const linked = symlinkFile(root, realBase, path, name, accept);
-        if (!linked.ok) return { ok: false, problem: linked.problem };
-        return { ok: true, files: linked.file === null ? [] : [linked.file] };
-    }
-    if (stat.isDirectory()) {
-        const nested = walk(root, realBase, path, accept);
-        if (!nested.ok) return { ok: false, problem: nested.problem };
-        return { ok: true, files: nested.files };
-    }
-    if (!stat.isFile()) {
-        return {
-            ok: false,
-            problem: `${relative(realBase, path)} is not a regular file`,
-        };
-    }
+): WalkEntryResult {
+    const linked = symlinkFile(root, realBase, path, name, accept);
+    if (!linked.ok) return { ok: false, problem: linked.problem };
+    return { ok: true, files: linked.file === null ? [] : [linked.file] };
+}
+
+/** One directory's contribution to the walk. */
+function directoryEntry(
+    root: string,
+    realBase: string,
+    path: string,
+    accept: (name: string) => boolean,
+): WalkEntryResult {
+    const nested = walk(root, realBase, path, accept);
+    if (!nested.ok) return { ok: false, problem: nested.problem };
+    return { ok: true, files: nested.files };
+}
+
+/** One regular file's contribution to the walk. */
+function fileEntry(
+    root: string,
+    realBase: string,
+    path: string,
+    name: string,
+    accept: (name: string) => boolean,
+): WalkEntryResult {
     const plain = fileAt(
         root,
         relative(realBase, path).split(sep).join("/"),
@@ -291,6 +301,31 @@ function walkEntry(
     );
     if (!plain.ok) return { ok: false, problem: plain.problem };
     return { ok: true, files: plain.file === null ? [] : [plain.file] };
+}
+
+/** One directory entry's contribution to the walk. */
+function walkEntry(
+    root: string,
+    realBase: string,
+    directory: string,
+    name: string,
+    accept: (name: string) => boolean,
+): WalkEntryResult {
+    const path = join(directory, name);
+    const stat = lstatSync(path);
+    if (stat.isSymbolicLink()) {
+        return symlinkEntry(root, realBase, path, name, accept);
+    }
+    if (stat.isDirectory()) {
+        return directoryEntry(root, realBase, path, accept);
+    }
+    if (!stat.isFile()) {
+        return {
+            ok: false,
+            problem: `${relative(realBase, path)} is not a regular file`,
+        };
+    }
+    return fileEntry(root, realBase, path, name, accept);
 }
 
 /**

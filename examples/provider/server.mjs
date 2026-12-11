@@ -139,36 +139,54 @@ function truncate(response, body, content) {
     response.destroy();
 }
 
+/** Serve a non-chat route, or return false when this is a completion. */
+function nonChat(path, response) {
+    if (path === "/health") {
+        sendJson(response, 200, { ok: true, chatRequests });
+        return true;
+    }
+    if (!path.includes("chat/completions")) {
+        sendJson(response, 200, { object: "list", data: [] });
+        return true;
+    }
+    return false;
+}
+
+/** Serve one planned completion. */
+function serveReply(response, body) {
+    chatRequests += 1;
+    const reply = selectResponse(plan, body.messages);
+    if (reply.error !== undefined) {
+        const status = Number(reply.error) || 500;
+        sendJson(response, status, {
+            error: {
+                message: "scripted provider error",
+                type: "server_error",
+            },
+        });
+        return;
+    }
+    if (reply.truncate !== undefined) {
+        truncate(response, body, reply.truncate);
+        return;
+    }
+    const streaming = body.stream === true || body.stream_options !== undefined;
+    if (reply.tool !== undefined) {
+        toolCall(response, body, reply, streaming);
+        return;
+    }
+    textTurn(response, body, reply, streaming);
+}
+
+/** Route one request to the health, list or completion handler. */
+function handleRequest(request, response, body) {
+    const path = request.url ?? "";
+    if (nonChat(path, response)) return;
+    serveReply(response, body);
+}
+
 const server = createServer((request, response) => {
-    void bodyOf(request).then((body) => {
-        const path = request.url ?? "";
-        if (path === "/health") {
-            return sendJson(response, 200, { ok: true, chatRequests });
-        }
-        if (!path.includes("chat/completions")) {
-            return sendJson(response, 200, { object: "list", data: [] });
-        }
-        chatRequests += 1;
-        const reply = selectResponse(plan, body.messages);
-        if (reply.error !== undefined) {
-            const status = Number(reply.error) || 500;
-            return sendJson(response, status, {
-                error: {
-                    message: "scripted provider error",
-                    type: "server_error",
-                },
-            });
-        }
-        if (reply.truncate !== undefined) {
-            return truncate(response, body, reply.truncate);
-        }
-        const streaming =
-            body.stream === true || body.stream_options !== undefined;
-        if (reply.tool !== undefined) {
-            return toolCall(response, body, reply, streaming);
-        }
-        return textTurn(response, body, reply, streaming);
-    });
+    void bodyOf(request).then((body) => handleRequest(request, response, body));
 });
 
 server.listen(port, "127.0.0.1", () => {

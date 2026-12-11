@@ -335,6 +335,31 @@ function consumeDispatch(
     return true;
 }
 
+/** The usable signing key, or null. */
+function usableKey(key: string | null | undefined): string | null {
+    return typeof key === "string" && key.trim() !== "" ? key.trim() : null;
+}
+
+/** The host half of attribution for one verification. */
+function hostFor(input: {
+    callIds: ReadonlySet<string>;
+    nativeCalls?: readonly JournalDispatch[];
+    dispatches: readonly JournalDispatch[];
+}): HostDispatches {
+    return {
+        callIds: new Set(input.callIds),
+        nativeCalls: input.nativeCalls ? [...input.nativeCalls] : [],
+        dispatches: [...input.dispatches],
+    };
+}
+
+/** Every non-empty line rejected because no usable key exists. */
+function keylessRejections(lines: readonly string[]): RejectedJournalRecord[] {
+    return lines.flatMap((line, index) =>
+        line.trim() === "" ? [] : [{ index, reason: "not-json" as const }],
+    );
+}
+
 /**
  * Verify one captured journal against this run's identity and host dispatches.
  *
@@ -360,36 +385,20 @@ export function verifyOperationsJournal(input: {
     dispatches: readonly JournalDispatch[];
 }): JournalVerification {
     if (input.lines === undefined) {
-        return {
-            state: "absent",
-            credited: [],
-            rejected: [],
-            problems: [],
-        };
+        return { state: "absent", credited: [], rejected: [], problems: [] };
     }
-    const key =
-        typeof input.key === "string" && input.key.trim() !== ""
-            ? input.key.trim()
-            : null;
+    const key = usableKey(input.key);
     if (key === null) {
         return {
             state: "unverifiable-key",
             credited: [],
-            rejected: input.lines.flatMap((line, index) =>
-                line.trim() === ""
-                    ? []
-                    : [{ index, reason: "not-json" as const }],
-            ),
+            rejected: keylessRejections(input.lines),
             problems: [
                 "a docs-operation journal exists without a usable signing key; no journal line is credited",
             ],
         };
     }
-    const host: HostDispatches = {
-        callIds: new Set(input.callIds),
-        nativeCalls: input.nativeCalls ? [...input.nativeCalls] : [],
-        dispatches: [...input.dispatches],
-    };
+    const host = hostFor(input);
     const credited: CreditedJournalRecord[] = [];
     const rejected: RejectedJournalRecord[] = [];
     for (const [index, line] of input.lines.entries()) {
@@ -536,28 +545,42 @@ export function hostDispatchesFromTrail(toolsText: string): HostDispatches {
  * @param entry The parsed trail entry.
  * @param result The accumulating host result.
  */
+/** Record one native docs call and the execute id it carries. */
+function noteHostCall(
+    entry: Record<string, unknown>,
+    result: HostDispatches,
+): void {
+    if (typeof entry.id !== "string") return;
+    const tool = dispatchTool(entry.tool);
+    if (tool !== null) {
+        result.callIds.add(entry.id);
+        result.nativeCalls.push({
+            tool,
+            status: typeof entry.status === "string" ? entry.status : "unknown",
+            input: entry.input,
+            callId: entry.id,
+        });
+    }
+    if (entry.tool === "execute") result.callIds.add(entry.id);
+}
+
+/** The nested call envelope one execute result carries. */
+function executeEnvelope(
+    entry: Record<string, unknown>,
+): Record<string, unknown> | null {
+    if (entry.tool !== "execute" || !isRecord(entry.metadata)) return null;
+    return isRecord(entry.metadata.metadata)
+        ? entry.metadata.metadata
+        : entry.metadata;
+}
+
 function addHostDispatches(
     entry: Record<string, unknown>,
     result: HostDispatches,
 ): void {
-    if (typeof entry.id === "string") {
-        const tool = dispatchTool(entry.tool);
-        if (tool !== null) {
-            result.callIds.add(entry.id);
-            result.nativeCalls.push({
-                tool,
-                status:
-                    typeof entry.status === "string" ? entry.status : "unknown",
-                input: entry.input,
-                callId: entry.id,
-            });
-        }
-        if (entry.tool === "execute") result.callIds.add(entry.id);
-    }
-    if (entry.tool !== "execute" || !isRecord(entry.metadata)) return;
-    const envelope = isRecord(entry.metadata.metadata)
-        ? entry.metadata.metadata
-        : entry.metadata;
+    noteHostCall(entry, result);
+    const envelope = executeEnvelope(entry);
+    if (envelope === null) return;
     const calls = Array.isArray(envelope.toolCalls) ? envelope.toolCalls : [];
     appendDispatches(
         calls,

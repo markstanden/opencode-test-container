@@ -359,6 +359,20 @@ describe("campaign validation", () => {
             "cross-reference is checked by validateBundle",
         );
     });
+
+    it("refuses a malformed stop policy instead of accepting it", () => {
+        // Act
+        const parsed = validateCampaign(
+            campaign({ stopPolicy: { version: 3 } }),
+        );
+
+        // Assert
+        assert.equal(parsed.ok, false);
+        assert.match(
+            JSON.stringify(parsed),
+            /campaign\.stopPolicy\.version must be 2/,
+        );
+    });
 });
 
 describe("docs primary-check and judge contract", () => {

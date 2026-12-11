@@ -7,7 +7,7 @@
  * They are pure so a test can pin them without spawning anything.
  */
 
-import { blindingFindings } from "./analysis/blinding.ts";
+import { blindingFindings } from "./blinding.ts";
 
 /** The frozen schedule seed for the 2026-11-10 six-arm campaign. */
 export const CAMPAIGN_SEED = 20261110;
@@ -115,6 +115,58 @@ export function rotate<T>(items: T[], by: number): T[] {
     return items.map((_, index) => items[(index + by) % items.length] as T);
 }
 
+/** The screening stage: every arm once per scenario/repetition block. */
+function screeningSlots(
+    random: () => number,
+    state: { slot: number },
+): ScheduleSlot[] {
+    const slots: ScheduleSlot[] = [];
+    for (let repetition = 1; repetition <= 2; repetition += 1) {
+        for (const scenario of rotate(NOTE_CASES, repetition - 1)) {
+            for (const arm of shuffle(random, ARMS)) {
+                state.slot += 1;
+                slots.push({
+                    stage: "screening",
+                    slot: state.slot,
+                    block: `${repetition}-${scenario}`,
+                    repetition,
+                    scenario,
+                    arm,
+                    stamp: `fr-${arm}-s${repetition}-${scenario}`,
+                });
+            }
+        }
+    }
+    return slots;
+}
+
+/** The confirmation stage: alternating finalist/control roles. */
+function confirmationSlots(state: { slot: number }): ScheduleSlot[] {
+    const slots: ScheduleSlot[] = [];
+    for (let repetition = 0; repetition <= 4; repetition += 1) {
+        for (const scenario of rotate(HELD_OUT, repetition)) {
+            const scenarioIndex = HELD_OUT.indexOf(scenario);
+            const roles: Array<"F" | "A"> =
+                (scenarioIndex + repetition) % 2 === 0
+                    ? ["F", "A"]
+                    : ["A", "F"];
+            for (const role of roles) {
+                state.slot += 1;
+                slots.push({
+                    stage: "confirmation",
+                    slot: state.slot,
+                    block: `${repetition}-${scenario}`,
+                    repetition,
+                    scenario,
+                    role,
+                    stamp: `fc-${role}-r${repetition}-${scenario}`,
+                });
+            }
+        }
+    }
+    return slots;
+}
+
 /**
  * Build both frozen stages of the campaign schedule.
  *
@@ -126,48 +178,13 @@ export function rotate<T>(items: T[], by: number): T[] {
  * @returns The screening and confirmation slot lists.
  */
 export function buildSchedule(seed = CAMPAIGN_SEED): CampaignSchedule {
+    const state = { slot: 0 };
     const random = mulberry32(seed);
-    const screening: ScheduleSlot[] = [];
-    let slot = 0;
-    for (let repetition = 1; repetition <= 2; repetition += 1) {
-        for (const scenario of rotate(NOTE_CASES, repetition - 1)) {
-            for (const arm of shuffle(random, ARMS)) {
-                slot += 1;
-                screening.push({
-                    stage: "screening",
-                    slot,
-                    block: `${repetition}-${scenario}`,
-                    repetition,
-                    scenario,
-                    arm,
-                    stamp: `fr-${arm}-s${repetition}-${scenario}`,
-                });
-            }
-        }
-    }
-    const confirmation: ScheduleSlot[] = [];
-    for (let repetition = 0; repetition <= 4; repetition += 1) {
-        for (const scenario of rotate(HELD_OUT, repetition)) {
-            const scenarioIndex = HELD_OUT.indexOf(scenario);
-            const roles: Array<"F" | "A"> =
-                (scenarioIndex + repetition) % 2 === 0
-                    ? ["F", "A"]
-                    : ["A", "F"];
-            for (const role of roles) {
-                slot += 1;
-                confirmation.push({
-                    stage: "confirmation",
-                    slot,
-                    block: `${repetition}-${scenario}`,
-                    repetition,
-                    scenario,
-                    role,
-                    stamp: `fc-${role}-r${repetition}-${scenario}`,
-                });
-            }
-        }
-    }
-    return { seed, screening, confirmation };
+    return {
+        seed,
+        screening: screeningSlots(random, state),
+        confirmation: confirmationSlots(state),
+    };
 }
 
 /**

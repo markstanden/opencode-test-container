@@ -28,7 +28,7 @@ import {
     judgeCampaign,
     readJudgeAttempts,
 } from "../../src/campaign/judge.ts";
-import { readClaims } from "../../src/evaluators/docs/analysis/budget.ts";
+import { readClaims } from "../../src/campaign/budget.ts";
 import { toolIdentity } from "../../src/contracts/version.ts";
 import { runCommand, type CommandResult } from "../../src/adapters/process.ts";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";

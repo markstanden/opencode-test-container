@@ -142,6 +142,64 @@ function readManifest(path: string): PreparedManifest | null {
     return parsed.value as unknown as PreparedManifest;
 }
 
+/** Stage one arm's skill declarations, or undefined when absent. */
+function stagedSkills(arm: Arm): Arm["skills"] {
+    return arm.skills?.map((skill) => ({
+        id: skill.id,
+        path: `subjects/${arm.armId}/skills/${skill.id}`,
+    }));
+}
+
+/** Stage one plugin declaration. */
+function stagedPlugin(
+    armId: string,
+    plugin: NonNullable<Arm["plugins"]>[number],
+): NonNullable<Arm["plugins"]>[number] {
+    return {
+        id: plugin.id,
+        path: `subjects/${armId}/plugins/${plugin.id}`,
+        ...(plugin.include === undefined ? {} : { include: plugin.include }),
+        ...(plugin.options === undefined ? {} : { options: plugin.options }),
+    };
+}
+
+/** Stage one arm's plugin declarations, or undefined when absent. */
+function stagedPlugins(arm: Arm): Arm["plugins"] {
+    return arm.plugins?.map((plugin) => stagedPlugin(arm.armId, plugin));
+}
+
+/** Stage one instruction declaration. */
+function stagedInstruction(
+    armId: string,
+    instruction: NonNullable<Arm["instructions"]>[number],
+): NonNullable<Arm["instructions"]>[number] {
+    const as = instruction.as ?? "AGENTS.md";
+    return {
+        id: instruction.id,
+        path: `subjects/${armId}/instructions/${instruction.id}/${as}`,
+        as,
+    };
+}
+
+/** Stage one arm's instruction declarations, or undefined when absent. */
+function stagedInstructions(arm: Arm): Arm["instructions"] {
+    return arm.instructions?.map((instruction) =>
+        stagedInstruction(arm.armId, instruction),
+    );
+}
+
+/** A campaign arm with its source paths replaced by staged identities. */
+function stagedArm(arm: Arm): Arm {
+    const staged: Arm = { armId: arm.armId };
+    const skills = stagedSkills(arm);
+    if (skills !== undefined) staged.skills = skills;
+    const plugins = stagedPlugins(arm);
+    if (plugins !== undefined) staged.plugins = plugins;
+    const instructions = stagedInstructions(arm);
+    if (instructions !== undefined) staged.instructions = instructions;
+    return staged;
+}
+
 /**
  * A campaign with source paths erased: identities are staged content, not the
  * developer's checkout paths.
@@ -158,49 +216,21 @@ export function normaliseCampaign(bundle: CampaignBundle): Campaign {
                 ? {}
                 : { sha256: bundle.declaredSuiteSha256 }),
         },
-        subjects: bundle.campaign.subjects.map((arm) => {
-            const staged: Arm = { armId: arm.armId };
-            if (arm.skills !== undefined) {
-                staged.skills = arm.skills.map((skill) => ({
-                    id: skill.id,
-                    path: `subjects/${arm.armId}/skills/${skill.id}`,
-                }));
-            }
-            if (arm.plugins !== undefined) {
-                staged.plugins = arm.plugins.map((plugin) => ({
-                    id: plugin.id,
-                    path: `subjects/${arm.armId}/plugins/${plugin.id}`,
-                    ...(plugin.include === undefined
-                        ? {}
-                        : { include: plugin.include }),
-                    ...(plugin.options === undefined
-                        ? {}
-                        : { options: plugin.options }),
-                }));
-            }
-            if (arm.instructions !== undefined) {
-                staged.instructions = arm.instructions.map((instruction) => ({
-                    id: instruction.id,
-                    path: `subjects/${arm.armId}/instructions/${instruction.id}/${instruction.as ?? "AGENTS.md"}`,
-                    as: instruction.as ?? "AGENTS.md",
-                }));
-            }
-            return staged;
-        }),
+        subjects: bundle.campaign.subjects.map(stagedArm),
         schedule: bundle.campaign.schedule,
         runtime: bundle.campaign.runtime,
         budgets: bundle.campaign.budgets,
         assessment: bundle.campaign.assessment,
-        ...(bundle.campaign.permissions === undefined
-            ? {}
-            : { permissions: bundle.campaign.permissions }),
-        ...(bundle.campaign.stopOnFirstFailure === undefined
-            ? {}
-            : { stopOnFirstFailure: bundle.campaign.stopOnFirstFailure }),
-        ...(bundle.campaign.stopPolicy === undefined
-            ? {}
-            : { stopPolicy: bundle.campaign.stopPolicy }),
     };
+    if (bundle.campaign.permissions !== undefined) {
+        campaign.permissions = bundle.campaign.permissions;
+    }
+    if (bundle.campaign.stopOnFirstFailure !== undefined) {
+        campaign.stopOnFirstFailure = bundle.campaign.stopOnFirstFailure;
+    }
+    if (bundle.campaign.stopPolicy !== undefined) {
+        campaign.stopPolicy = bundle.campaign.stopPolicy;
+    }
     return campaign;
 }
 
@@ -461,6 +491,50 @@ function stagePrimaryCheck(
     };
 }
 
+/** Write one case's prompt, normalising a trailing newline. */
+function writePrompt(testCase: SuiteCase, root: string): void {
+    const prompt = testCase.prompt.endsWith("\n")
+        ? testCase.prompt
+        : `${testCase.prompt}\n`;
+    write(join(root, "prepare", "prompts", `${testCase.caseId}.txt`), prompt);
+}
+
+/** Stage one case's pristine workspace, or null when it cannot be staged. */
+function stageWorkspace(
+    testCase: SuiteCase,
+    suiteDir: string,
+    root: string,
+    problems: string[],
+): string | null {
+    const workspace = join(root, "prepare", "workspaces", testCase.caseId);
+    if (testCase.fixture === undefined) {
+        mkdirSync(workspace, { recursive: true });
+        return workspace;
+    }
+    const checked = sourcePath(suiteDir, testCase.fixture);
+    if (!checked.ok) {
+        problems.push(`case ${testCase.caseId}: ${checked.problem}`);
+        return null;
+    }
+    if (!lstatSync(checked.path).isDirectory()) {
+        problems.push(`case ${testCase.caseId}: fixture is not a directory`);
+        return null;
+    }
+    const staged = stageTree(checked.path, workspace);
+    if (!staged.ok) {
+        problems.push(`case ${testCase.caseId}: ${staged.problem}`);
+        return null;
+    }
+    return workspace;
+}
+
+/** Write one case's inline workspace files. */
+function writeCaseFiles(workspace: string, testCase: SuiteCase): void {
+    for (const [path, contents] of Object.entries(testCase.files ?? {})) {
+        write(join(workspace, path), contents);
+    }
+}
+
 /** Stage one case's prompt, pristine workspace and optional checker. */
 function stageCase(
     testCase: SuiteCase,
@@ -468,34 +542,10 @@ function stageCase(
     root: string,
     problems: string[],
 ): PreparedCase | null {
-    const prompt = testCase.prompt.endsWith("\n")
-        ? testCase.prompt
-        : `${testCase.prompt}\n`;
-    write(join(root, "prepare", "prompts", `${testCase.caseId}.txt`), prompt);
-    const workspace = join(root, "prepare", "workspaces", testCase.caseId);
-    if (testCase.fixture !== undefined) {
-        const checked = sourcePath(suiteDir, testCase.fixture);
-        if (!checked.ok) {
-            problems.push(`case ${testCase.caseId}: ${checked.problem}`);
-            return null;
-        }
-        if (!lstatSync(checked.path).isDirectory()) {
-            problems.push(
-                `case ${testCase.caseId}: fixture is not a directory`,
-            );
-            return null;
-        }
-        const staged = stageTree(checked.path, workspace);
-        if (!staged.ok) {
-            problems.push(`case ${testCase.caseId}: ${staged.problem}`);
-            return null;
-        }
-    } else {
-        mkdirSync(workspace, { recursive: true });
-    }
-    for (const [path, contents] of Object.entries(testCase.files ?? {})) {
-        write(join(workspace, path), contents);
-    }
+    writePrompt(testCase, root);
+    const workspace = stageWorkspace(testCase, suiteDir, root, problems);
+    if (workspace === null) return null;
+    writeCaseFiles(workspace, testCase);
     const primaryCheck = stagePrimaryCheck(testCase, suiteDir, root, problems);
     const stagedWorkspace = inventory(workspace, { version: 2 });
     if (!stagedWorkspace.ok) {
@@ -780,6 +830,49 @@ export function loadPreparedManifest(
     return { ok: true, manifest };
 }
 
+/** The staged suite document's difference, if any. */
+function suiteDifference(root: string, manifest: PreparedManifest): string[] {
+    const suitePath = join(root, "prepare", "suite.json");
+    if (!existsSync(suitePath)) return ["missing prepare/suite.json"];
+    const observed = sha256Bytes(readFileSync(suitePath));
+    const expected = sha256Bytes(
+        `${JSON.stringify(manifest.suite, null, 2)}\n`,
+    );
+    return observed === expected ? [] : ["changed prepare/suite.json"];
+}
+
+/** One arm's staged-payload differences. */
+function subjectDifferences(
+    root: string,
+    arm: PreparedManifest["subjects"][number],
+    version: 1 | 2,
+): string[] {
+    const directory = join(root, "prepare", "subjects", arm.armId);
+    return inventoryDifferences(directory, arm.inventory, { version }).map(
+        (difference) => `subjects/${arm.armId}: ${difference}`,
+    );
+}
+
+/** One case's staged-payload differences. */
+function caseDifferences(
+    root: string,
+    testCase: PreparedCase,
+    version: 1 | 2,
+): string[] {
+    const workspace = join(root, "prepare", "workspaces", testCase.caseId);
+    const workspaceProblems = inventoryDifferences(
+        workspace,
+        testCase.workspace,
+        { version },
+    ).map((difference) => `workspaces/${testCase.caseId}: ${difference}`);
+    const promptProblem = promptDifference(root, testCase);
+    return [
+        ...workspaceProblems,
+        ...(promptProblem === null ? [] : [promptProblem]),
+        ...primaryCheckDifferences(root, testCase, version),
+    ];
+}
+
 /**
  * Recheck every staged payload against the prepared manifest.
  * @param root The campaign root.
@@ -791,43 +884,15 @@ export function preparedDifferences(
     manifest: PreparedManifest,
 ): string[] {
     const version = manifest.inventoryVersion === 2 ? 2 : 1;
-    const problems: string[] = [];
-    const suitePath = join(root, "prepare", "suite.json");
-    if (!existsSync(suitePath)) {
-        problems.push("missing prepare/suite.json");
-    } else {
-        const observed = sha256Bytes(readFileSync(suitePath));
-        if (
-            observed !==
-            sha256Bytes(`${JSON.stringify(manifest.suite, null, 2)}\n`)
-        ) {
-            problems.push("changed prepare/suite.json");
-        }
-    }
-    for (const arm of manifest.subjects) {
-        const directory = join(root, "prepare", "subjects", arm.armId);
-        for (const difference of inventoryDifferences(
-            directory,
-            arm.inventory,
-            { version },
-        )) {
-            problems.push(`subjects/${arm.armId}: ${difference}`);
-        }
-    }
-    for (const testCase of manifest.cases) {
-        const workspace = join(root, "prepare", "workspaces", testCase.caseId);
-        for (const difference of inventoryDifferences(
-            workspace,
-            testCase.workspace,
-            { version },
-        )) {
-            problems.push(`workspaces/${testCase.caseId}: ${difference}`);
-        }
-        const promptProblem = promptDifference(root, testCase);
-        if (promptProblem !== null) problems.push(promptProblem);
-        problems.push(...primaryCheckDifferences(root, testCase, version));
-    }
-    return problems;
+    return [
+        ...suiteDifference(root, manifest),
+        ...manifest.subjects.flatMap((arm) =>
+            subjectDifferences(root, arm, version),
+        ),
+        ...manifest.cases.flatMap((testCase) =>
+            caseDifferences(root, testCase, version),
+        ),
+    ];
 }
 
 /** The prompt identity difference for one case, or null when intact. */
