@@ -785,6 +785,18 @@ function spawnClaims(options: DispatchOptions): {
     };
 }
 
+/** Every value one terminal publication needs. */
+interface TerminalPublication {
+    options: DispatchOptions;
+    planned: PlannedAttempt;
+    meta: JudgeAttemptMeta;
+    result: CommandResult;
+    outcome: ReturnType<typeof classifyAttempt>;
+    spawned: ReturnType<typeof spawnClaims>;
+    completedAt: string;
+    attempt: RecordedAttempt;
+}
+
 /**
  * Publish one terminal attempt inside the admission lock.
  *
@@ -793,15 +805,18 @@ function spawnClaims(options: DispatchOptions): {
  * claim or the whole terminal state, never a judged verdict with no selection.
  */
 function publishTerminal(
-    options: DispatchOptions,
-    planned: PlannedAttempt,
-    meta: JudgeAttemptMeta,
-    result: CommandResult,
-    outcome: ReturnType<typeof classifyAttempt>,
-    spawned: ReturnType<typeof spawnClaims>,
-    completedAt: string,
-    attempt: RecordedAttempt,
+    publication: TerminalPublication,
 ): { ok: true } | { ok: false; problem: string } {
+    const {
+        options,
+        planned,
+        meta,
+        result,
+        outcome,
+        spawned,
+        completedAt,
+        attempt,
+    } = publication;
     const published = withAdmission(options.root, () => {
         storeAttempt({
             attemptDir: planned.attemptDir,
@@ -927,7 +942,7 @@ async function dispatchAttempt(
             complete: outcome.complete,
         },
     };
-    const published = publishTerminal(
+    const published = publishTerminal({
         options,
         planned,
         meta,
@@ -936,7 +951,7 @@ async function dispatchAttempt(
         spawned,
         completedAt,
         attempt,
-    );
+    });
     if (!published.ok) return published;
     return { ok: true, attempt };
 }

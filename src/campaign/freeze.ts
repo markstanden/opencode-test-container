@@ -506,8 +506,10 @@ export function deliveryCheck(
     )) {
         problems.push(difference);
     }
-    problems.push(...toolIdentityProblems(frozen.record.tool, current));
-    problems.push(...pluginPackageProblems(root, prepared.manifest));
+    problems.push(
+        ...toolIdentityProblems(frozen.record.tool, current),
+        ...pluginPackageProblems(root, prepared.manifest),
+    );
     return problems;
 }
 
