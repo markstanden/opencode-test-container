@@ -338,10 +338,11 @@ function usageFailure(error: unknown): number | null {
 /** Map a handler exception to a documented exit code and concise message. */
 function handlerFailure(error: unknown): number {
     const message = error instanceof Error ? error.message : String(error);
-    // An unknown selector is invalid input, not an operational failure; it is
-    // rejected before any dispatch, so no evidence has been written.
+    // UsageError and an unknown slot selector are invalid input, not an
+    // operational failure; both are rejected before any dispatch, so no
+    // evidence has been written.
     const usage =
-        error instanceof Error && message.startsWith("unknown slotId");
+        error instanceof UsageError || message.startsWith("unknown slotId");
     console.error(`otc: ${message}`);
     return usage ? 2 : 1;
 }
