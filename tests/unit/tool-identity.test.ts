@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
     cpSync,
+    mkdirSync,
     mkdtempSync,
     readFileSync,
     rmSync,
@@ -12,12 +13,35 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
     artifactSha256,
+    packageVersion,
     toolIdentity,
     toolIdentityProblems,
 } from "../../src/contracts/version.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..", "..");
+
+describe("package version", () => {
+    it("reports unknown when no candidate manifest names a version", () => {
+        // Arrange
+        const outer = mkdtempSync(join(tmpdir(), "otc-version-"));
+        const root = join(outer, "pkg");
+        mkdirSync(root);
+        writeFileSync(
+            join(root, "package.json"),
+            JSON.stringify({ name: "no-version" }),
+        );
+        try {
+            // Act
+            const version = packageVersion(root);
+
+            // Assert
+            assert.equal(version, "unknown");
+        } finally {
+            rmSync(outer, { recursive: true, force: true });
+        }
+    });
+});
 
 describe("executing tool identity", () => {
     it("changes when executable content changes under the same version", () => {

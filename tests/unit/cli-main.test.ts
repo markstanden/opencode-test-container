@@ -1,8 +1,10 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+    chmodSync,
     cpSync,
     existsSync,
+    mkdirSync,
     mkdtempSync,
     readFileSync,
     rmSync,
@@ -11,7 +13,13 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { main } from "../../src/cli/otc.ts";
+import {
+    defaultOptions,
+    handlerFailure,
+    main,
+    printRunSummary,
+    UsageError,
+} from "../../src/cli/otc.ts";
 import { prepareCampaign } from "../../src/campaign/prepare.ts";
 import { freezeCampaign } from "../../src/campaign/freeze.ts";
 import { parseLedger } from "../../src/campaign/ledger.ts";
@@ -84,6 +92,80 @@ async function invoke(argv: string[]): Promise<{
         console.error = error;
     }
 }
+
+/** Capture one in-process call's stderr while keeping the return value. */
+function withCapturedError<T>(run: () => T): { value: T; err: string } {
+    const err: string[] = [];
+    const error = console.error;
+    console.error = (...parts: unknown[]) => {
+        err.push(parts.map(String).join(" "));
+    };
+    try {
+        return { value: run(), err: err.join("\n") };
+    } finally {
+        console.error = error;
+    }
+}
+
+describe("otc handler failures", () => {
+    // Why not use property here: each row is a distinct error class (usage,
+    // unknown selector, operational, non-Error); the contract is the documented
+    // exit-code mapping, not a numeric law.
+    for (const [label, error, code, message] of [
+        ["a usage error", new UsageError("bad flag"), 2, "bad flag"],
+        [
+            "an unknown slot selector",
+            new Error("unknown slotId s9"),
+            2,
+            "unknown slotId s9",
+        ],
+        [
+            "an operational error",
+            new Error("podman missing"),
+            1,
+            "podman missing",
+        ],
+        ["a non-error throw", "boom", 1, "boom"],
+    ] as const) {
+        it(`maps ${label} to exit ${code}`, () => {
+            // Act
+            const { value, err } = withCapturedError(() =>
+                handlerFailure(error),
+            );
+
+            // Assert
+            assert.equal(value, code);
+            assert.equal(err, `otc: ${message}`);
+        });
+    }
+});
+
+describe("otc run summary", () => {
+    // Why use debug-output here: the subject is printRunSummary's console
+    // output; console.log is captured and restored in finally.
+    it("prints a completed slot as ran", () => {
+        // Arrange
+        const options = defaultOptions({ campaign: null, root: null });
+        options.dryRun = false;
+        const out: string[] = [];
+        const log = console.log;
+        console.log = (...parts: unknown[]) => {
+            out.push(parts.map(String).join(" "));
+        };
+        try {
+            // Act
+            printRunSummary(
+                { ok: true, ran: ["s1"], refused: [], problems: [] },
+                options,
+            );
+        } finally {
+            console.log = log;
+        }
+
+        // Assert
+        assert.deepEqual(out, ["ran s1"]);
+    });
+});
 
 describe("otc command line surface", () => {
     it("prints the documented usage for help", async () => {
@@ -234,6 +316,48 @@ describe("otc delivery and freeze", () => {
             assert.match(result.err, /changed pass\.mjs/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    // Why use ambient-environment here: the test owns PATH to inject a fake
+    // podman binary and restores it in finally.
+    it("reports a fresh freeze after resolving the image", async () => {
+        // Arrange
+        const fixture = fixtureCopy();
+        const root = join(fixture.dir, "root");
+        const prepared = prepareCampaign(fixture.campaignPath, root);
+        assert.equal(
+            prepared.ok,
+            true,
+            prepared.ok ? "" : prepared.problems.join("; "),
+        );
+        const bin = join(fixture.dir, "bin");
+        mkdirSync(bin);
+        const podman = join(bin, "podman");
+        writeFileSync(
+            podman,
+            `#!/bin/sh
+case "$*" in
+  *"image inspect"*) echo "sha256:${"e".repeat(64)}"; exit 0 ;;
+  *) echo "opencode v2.2.6"; exit 0 ;;
+esac
+`,
+            "utf8",
+        );
+        chmodSync(podman, 0o755);
+        const originalPath = process.env.PATH;
+        process.env.PATH = `${bin}:${originalPath ?? ""}`;
+        try {
+            // Act
+            const result = await invoke(["freeze", "--root", root]);
+
+            // Assert
+            assert.equal(result.code, 0, result.err);
+            assert.match(result.out, /^frozen: sha256:e+ \(2\.2\.6\)$/m);
+        } finally {
+            if (originalPath === undefined) delete process.env.PATH;
+            else process.env.PATH = originalPath;
+            rmSync(fixture.dir, { recursive: true, force: true });
         }
     });
 

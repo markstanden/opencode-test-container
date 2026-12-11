@@ -23,6 +23,7 @@ import {
     ledgerPath,
     packetPath,
     pathWithin,
+    relativeWithin,
     selectionPath,
     trialDirectory,
     trialsRoot,
@@ -42,6 +43,27 @@ describe("component-aware containment", () => {
         it(`decides containment for ${parent} -> ${child}`, () => {
             // Act
             const within = pathWithin(parent, child);
+
+            // Assert
+            assert.equal(within, expected);
+        });
+    }
+});
+
+describe("relative containment decisions", () => {
+    // Why not use property here: each row is a distinct shape (empty, absolute,
+    // traversal, dot-prefixed child, ordinary child); a generator would have to
+    // encode the expected answer alongside the input.
+    for (const [rel, expected] of [
+        ["", true],
+        ["/elsewhere", false],
+        ["../up", false],
+        ["..cache", true],
+        ["trials/s1", true],
+    ] as const) {
+        it(`decides containment for ${JSON.stringify(rel)}`, () => {
+            // Act
+            const within = relativeWithin(rel);
 
             // Assert
             assert.equal(within, expected);
