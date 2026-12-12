@@ -16,6 +16,7 @@ const PURE_MODULES = Object.freeze(
         "adapters/podman/image-pure.ts",
         "campaign/budget-pure.ts",
         "campaign/eligibility.ts",
+        "campaign/ledger-pure.ts",
         "campaign/stop-policy.ts",
         "campaign/plan.ts",
         "campaign/primary-record.ts",
