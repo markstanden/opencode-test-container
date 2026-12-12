@@ -28,10 +28,10 @@ export type Parsed<T> =
     { ok: true; value: T } | { ok: false; problems: string[] };
 
 /**
- * The identifier syntax every new OTC identity uses. A leading underscore is
- * allowed.
+ * The identifier syntax every new OTC identity uses. `\w` is
+ * `[A-Za-z0-9_]`, so a leading underscore is allowed.
  */
-export const ID_PATTERN = /^[A-Za-z0-9_][A-Za-z0-9._-]*$/;
+export const ID_PATTERN = /^\w[\w.-]*$/;
 
 /** Keys whose values must never enter a committed campaign document. */
 const SECRET_KEY = /key|token|secret|password|credential/i;
