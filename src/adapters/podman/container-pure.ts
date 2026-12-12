@@ -68,6 +68,8 @@ export function containerArgv(plan: ContainerPlan): string[] {
         "--security-opt=no-new-privileges",
         "--tmpfs",
         "/tmp:rw,nosuid,size=768m",
+        "--tmpfs",
+        "/agent-home:rw,nosuid,size=768m,mode=1777",
     ];
     for (const mount of plan.mounts) {
         args.push(

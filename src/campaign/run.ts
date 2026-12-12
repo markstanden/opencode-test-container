@@ -254,8 +254,8 @@ function writeTrialEnvironment(
     | { ok: false; problems: string[] } {
     const env = sessionEnv(process.env, {
         configHome: CONTAINER_CONFIG_HOME,
-        dataHome: "/tmp/agent-home/.local/share",
-        cacheHome: "/tmp/agent-home/.cache",
+        dataHome: "/agent-home/.local/share",
+        cacheHome: "/agent-home/.cache",
         overlay: providerOverlay(campaign),
         passthrough,
     });

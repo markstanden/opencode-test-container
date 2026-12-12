@@ -125,7 +125,7 @@ export function sessionEnv(
     ]) {
         delete env[key];
     }
-    env.HOME = "/tmp/agent-home";
+    env.HOME = "/agent-home";
     env.XDG_CONFIG_HOME = options.configHome;
     env.XDG_DATA_HOME = options.dataHome;
     env.XDG_CACHE_HOME = options.cacheHome;

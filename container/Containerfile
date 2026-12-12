@@ -21,9 +21,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/* \
     && test -n "${OPENCODE_VERSION}" \
     && npm install -g --silent "@opencode/cli@${OPENCODE_VERSION}" \
-    && mkdir -p /workspace /tmp/agent-home \
-    && chown -R "${HOST_UID}:${HOST_GID}" /workspace /tmp/agent-home
+    && mkdir -p /workspace /agent-home \
+    && chown -R "${HOST_UID}:${HOST_GID}" /workspace /agent-home
 
 USER ${HOST_UID}:${HOST_GID}
 WORKDIR /workspace
-ENV HOME=/tmp/agent-home
+ENV HOME=/agent-home
