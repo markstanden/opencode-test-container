@@ -1,0 +1,102 @@
+import { isAbsolute } from "node:path";
+import { type ContainerPlan, type Mount } from "./plan.ts";
+
+/** Check one mount's path syntax: absolute paths, no comma, no NUL. */
+export function mountSyntaxProblems(mount: Mount): string[] {
+    const problems: string[] = [];
+    if (!isAbsolute(mount.source) || !isAbsolute(mount.target)) {
+        problems.push(
+            `mount ${mount.source} -> ${mount.target} must use absolute paths`,
+        );
+    }
+    for (const [field, value] of [
+        ["source", mount.source],
+        ["target", mount.target],
+    ] as const) {
+        if (value.includes(",")) {
+            problems.push(`mount ${field} ${value} may not contain a comma`);
+        }
+        if (value.includes("\0")) {
+            problems.push(`mount ${field} ${value} may not contain a NUL`);
+        }
+    }
+    return problems;
+}
+
+/** Check for a read-write mount nested under a read-only target. */
+export function nestedMountProblems(
+    targets: ReadonlyMap<string, boolean>,
+): string[] {
+    const readOnly = [...targets.entries()]
+        .filter(([, value]) => value)
+        .map(([target]) => target);
+    const problems: string[] = [];
+    for (const [target, value] of targets) {
+        if (value) continue;
+        if (readOnly.some((parent) => target.startsWith(`${parent}/`))) {
+            problems.push(
+                `read-write mount ${target} sits under a read-only mount`,
+            );
+        }
+    }
+    return problems;
+}
+
+/**
+ * The exact Podman argv for one trial. `--userns=keep-id`, a read-only root,
+ * no new privileges, dropped capabilities and a bounded /tmp are the sandbox
+ * floor; network mode is declared honestly, because host networking is not
+ * provider-only isolation.
+ * @param plan The validated plan.
+ * @returns The complete argv after `podman`.
+ */
+export function containerArgv(plan: ContainerPlan): string[] {
+    const args = [
+        "run",
+        "--rm",
+        ...(plan.stdin === undefined ? [] : ["-i"]),
+        ...(plan.name === undefined ? [] : ["--name", plan.name]),
+        ...Object.entries(plan.labels ?? {}).flatMap(([key, value]) => [
+            "--label",
+            `${key}=${value}`,
+        ]),
+        "--network",
+        plan.network,
+        "--userns=keep-id",
+        "--read-only",
+        "--cap-drop=ALL",
+        "--security-opt=no-new-privileges",
+        "--tmpfs",
+        "/tmp:rw,nosuid,size=768m",
+    ];
+    for (const mount of plan.mounts) {
+        args.push(
+            "--mount",
+            `type=bind,src=${mount.source},dst=${mount.target}${mount.readOnly ? ",ro" : ""}`,
+        );
+    }
+    if (plan.envFile !== null) {
+        args.push("--env-file", plan.envFile);
+    }
+    args.push("--workdir", plan.workdir, plan.imageId, ...plan.argv);
+    return args;
+}
+
+/**
+ * A unique, filesystem-safe container name for one attempt.
+ * @param campaignId The campaign id.
+ * @param attempt The slot or judge attempt id.
+ * @param nonce A random suffix supplied by the caller.
+ * @returns The owned name.
+ */
+export function ownedContainerName(
+    campaignId: string,
+    attempt: string,
+    nonce: string,
+): string {
+    const clean = `${campaignId}-${attempt}`
+        .replace(/[^a-zA-Z0-9_.-]/g, "-")
+        .replace(/^-+/, "")
+        .slice(0, 180);
+    return `otc-${clean}-${nonce}`;
+}

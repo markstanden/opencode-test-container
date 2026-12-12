@@ -10,10 +10,14 @@ const SRC = join(HERE, "..", "..", "src");
 
 /** The explicit initial boundary. Extend only with a reviewed pure module. */
 const PURE_MODULES = Object.freeze([
+    join(SRC, "adapters", "opencode", "runtime-pure.ts"),
+    join(SRC, "adapters", "podman", "container-pure.ts"),
+    join(SRC, "adapters", "podman", "image-pure.ts"),
     join(SRC, "campaign", "eligibility.ts"),
     join(SRC, "campaign", "stop-policy.ts"),
     join(SRC, "campaign", "plan.ts"),
     join(SRC, "campaign", "primary-record.ts"),
+    join(SRC, "cli", "otc-pure.ts"),
     join(SRC, "evaluators", "docs", "scoring.ts"),
     join(SRC, "evaluators", "docs", "blinding.ts"),
     join(SRC, "reporting", "report-calculation.ts"),
