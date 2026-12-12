@@ -93,6 +93,20 @@ import {
 } from "./prepare.ts";
 import { readPrimaryCheck } from "./primary.ts";
 import { trialDirectory } from "./run.ts";
+import {
+    claimsRoot,
+    judgeAttemptDirectory,
+    judgeDirectory,
+    packetPath,
+    selectionPath,
+} from "../evidence/paths.ts";
+
+export {
+    claimsRoot,
+    judgeDirectory,
+    packetPath,
+    selectionPath,
+} from "../evidence/paths.ts";
 
 export type { JudgeAttemptStatus } from "../evaluators/docs/verdict.ts";
 
@@ -181,16 +195,6 @@ export interface JudgeDeps {
     tool?: ToolIdentity;
 }
 
-/** The path of one slot's judgement evidence. */
-export function judgeDirectory(root: string, slotId: string): string {
-    return join(root, "evidence", "judgements", slotId);
-}
-
-/** The one canonical claims location: the campaign evidence root. */
-export function claimsRoot(root: string): string {
-    return join(root, "evidence");
-}
-
 /** One dispatch's durable claims: a judge claim, plus a recovery claim. */
 interface DispatchClaims {
     judge: BudgetClaim;
@@ -201,25 +205,6 @@ interface DispatchClaims {
 function releaseClaims(claims: DispatchClaims): void {
     releaseClaim(claims.judge);
     if (claims.recovery !== undefined) releaseClaim(claims.recovery);
-}
-
-/** The path of one slot's checked selection. */
-export function selectionPath(root: string, slotId: string): string {
-    return join(judgeDirectory(root, slotId), "selection.json");
-}
-
-/** The path of one slot's immutable packet. */
-export function packetPath(root: string, slotId: string): string {
-    return join(judgeDirectory(root, slotId), "packet.md");
-}
-
-/** One attempt's directory. */
-function attemptDirectory(
-    root: string,
-    slotId: string,
-    attemptId: string,
-): string {
-    return join(judgeDirectory(root, slotId), attemptId);
 }
 
 /** Read one JSON object, or null. */
@@ -258,7 +243,7 @@ function recordedAttempts(
     const problems: string[] = [];
     const attempts: RecordedAttempt[] = [];
     for (const attemptId of namesOf(judgeDirectory(root, slotId))) {
-        const directory = attemptDirectory(root, slotId, attemptId);
+        const directory = judgeAttemptDirectory(root, slotId, attemptId);
         const value = readObject(join(directory, "meta.json"));
         if (value === null) {
             problems.push(`judge ${slotId}/${attemptId} has no readable meta`);
@@ -381,7 +366,11 @@ function planAttempt(options: {
 }): AttemptPlan | { ok: false; problems: string[] } {
     const attemptDir =
         options.attemptDirOverride ??
-        attemptDirectory(options.root, options.slot.slotId, options.attemptId);
+        judgeAttemptDirectory(
+            options.root,
+            options.slot.slotId,
+            options.attemptId,
+        );
     mkdirSync(attemptDir, { recursive: true });
     const configHome = writeJudgeConfigHome(
         attemptDir,
@@ -717,7 +706,7 @@ type PlannedAttempt = Extract<ReturnType<typeof planAttempt>, { ok: true }>;
 function prepareAttempt(
     options: DispatchOptions,
 ): { ok: true; planned: PlannedAttempt } | { ok: false; problem: string } {
-    const attemptDir = attemptDirectory(
+    const attemptDir = judgeAttemptDirectory(
         options.root,
         options.slot.slotId,
         options.attemptId,
@@ -1052,7 +1041,7 @@ function packetBindingProblems(
     const problems: string[] = [];
     const slotPath = packetPath(root, slotId);
     const attemptPath = join(
-        attemptDirectory(root, slotId, attempt.attemptId),
+        judgeAttemptDirectory(root, slotId, attempt.attemptId),
         "packet.md",
     );
     const slot = packetBytes(slotPath);
@@ -1117,7 +1106,7 @@ export function packetIntegrityProblems(
         problems.push(...packetBindingProblems(root, slot.slotId, attempt));
         const attemptBytes = packetBytes(
             join(
-                attemptDirectory(root, slot.slotId, attempt.attemptId),
+                judgeAttemptDirectory(root, slot.slotId, attempt.attemptId),
                 "packet.md",
             ),
         );
@@ -1253,7 +1242,7 @@ function judgementRecordProblems(
             : [`selection names an unusable attempt ${selected.attemptId}`];
     const judgement = readObject(
         join(
-            attemptDirectory(root, slot.slotId, selected.attemptId),
+            judgeAttemptDirectory(root, slot.slotId, selected.attemptId),
             "judgement.json",
         ),
     );
@@ -2182,7 +2171,7 @@ export function readJudgeAttempts(
 ): JudgeAttemptMeta[] {
     return namesOf(judgeDirectory(root, slotId)).flatMap((attemptId) => {
         const value = readObject(
-            join(attemptDirectory(root, slotId, attemptId), "meta.json"),
+            join(judgeAttemptDirectory(root, slotId, attemptId), "meta.json"),
         );
         return value === null ? [] : [value as unknown as JudgeAttemptMeta];
     });
