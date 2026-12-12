@@ -18,6 +18,7 @@ const PURE_MODULES = Object.freeze([
     join(SRC, "campaign", "plan.ts"),
     join(SRC, "campaign", "primary-record.ts"),
     join(SRC, "cli", "otc-pure.ts"),
+    join(SRC, "evidence", "paths-pure.ts"),
     join(SRC, "evaluators", "docs", "scoring.ts"),
     join(SRC, "evaluators", "docs", "blinding.ts"),
     join(SRC, "reporting", "report-calculation.ts"),
