@@ -96,6 +96,12 @@ jobs:
               # Mirrors .github/workflows/defined--verify.yml: same committed
               # pin, same read-only verb. `comply` is the local repair loop and
               # has no place here — it rewrites the tree we are about to pack.
+              env:
+                  # The ratchet needs a base revision. A new tag's
+                  # `github.event.before` is all zeros and `actions/checkout`
+                  # creates no origin/HEAD, so name the gated main tip the tag
+                  # descends from explicitly. The tag check above fetches it.
+                  DEFINED_BASE_REF: origin/main
               shell: bash
               run: |
                   set -euo pipefail
@@ -107,6 +113,7 @@ jobs:
                     --user "$(id -u):$(id -g)" \
                     -v "${REPO_ROOT}:/repo:ro" \
                     -e "NUGET_PACKAGES=/home/node/.nuget/packages" \
+                    -e "DEFINED_BASE_REF=${DEFINED_BASE_REF}" \
                     --workdir /repo \
                     "ghcr.io/markstanden/defined:${PIN:-latest}" verify
 
