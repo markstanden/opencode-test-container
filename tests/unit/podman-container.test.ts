@@ -246,6 +246,8 @@ describe("container dispatch boundary", () => {
                 "--security-opt=no-new-privileges",
                 "--tmpfs",
                 "/tmp:rw,nosuid,size=768m",
+                "--tmpfs",
+                "/agent-home:rw,nosuid,size=768m,mode=1777",
                 "--mount",
                 `type=bind,src=${work},dst=/workspace,ro`,
                 "--workdir",

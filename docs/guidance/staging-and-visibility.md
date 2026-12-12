@@ -78,9 +78,9 @@ same skill as `skills[]` in both arms and differs only in `instructions[]`.
 
 ## What the trial cannot see
 
-- The host home is not mounted. `HOME` is `/tmp/agent-home`; `XDG_CONFIG_HOME`
-  points at the generated per-trial config home. Your live `~/.config/opencode`
-  never leaks in, in either direction.
+- The host home is not mounted. `HOME` is `/agent-home`, a private tmpfs mounted
+  for the agent; `XDG_CONFIG_HOME` points at the generated per-trial config
+  home. Your live `~/.config/opencode` never leaks in, in either direction.
 - The suite, campaign, truth, criteria, other arms and the evidence root are
   outside the model-visible filesystem. `truth` is judge context and is never
   written into a workspace.

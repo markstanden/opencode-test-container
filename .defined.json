@@ -28,5 +28,55 @@
                 ]
             }
         ]
+    },
+    "purity": {
+        "effects": {
+            "scope": ["src/**"],
+            "allow": {
+                "src/adapters/opencode/runtime.ts": ["fs"],
+                "src/adapters/podman/container.ts": ["fs"],
+                "src/adapters/podman/image.ts": ["fs", "process"],
+                "src/adapters/process.ts": ["subprocess", "timer"],
+                "src/campaign/admission.ts": ["fs", "process"],
+                "src/campaign/assess.ts": ["clock", "fs", "process"],
+                "src/campaign/budget.ts": ["clock", "fs"],
+                "src/campaign/close.ts": ["clock", "fs"],
+                "src/campaign/evidence-guard.ts": ["fs"],
+                "src/campaign/freeze.ts": ["clock", "fs", "process"],
+                "src/campaign/inventory.ts": ["fs"],
+                "src/campaign/judge.ts": ["clock", "env", "fs"],
+                "src/campaign/ledger.ts": ["clock", "fs"],
+                "src/campaign/prepare.ts": ["fs"],
+                "src/campaign/primary.ts": ["clock", "fs"],
+                "src/campaign/run.ts": ["clock", "env", "fs"],
+                "src/campaign/status.ts": ["fs"],
+                "src/cli/otc.ts": ["console", "env", "fs", "process"],
+                "src/contracts/lock.ts": ["fs"],
+                "src/contracts/validate.ts": ["fs"],
+                "src/contracts/version.ts": ["fs"],
+                "src/evaluators/docs/assess.ts": ["fs"],
+                "src/evaluators/docs/packet.ts": ["fs"],
+                "src/evaluators/skills/assess.ts": ["fs"],
+                "src/evidence/assessments.ts": ["fs"],
+                "src/evidence/capture.ts": ["fs"],
+                "src/evidence/containment.ts": ["fs"],
+                "src/evidence/paths.ts": ["fs"],
+                "src/evidence/source-identity.ts": ["fs"],
+                "src/reporting/report.ts": ["clock", "fs"]
+            }
+        }
+    },
+    "legacyCodebase": {
+        "purpose": "Purity adoption wave 3: stage the adapter-surface findings outside the shell split, then burn down by file.",
+        "migrations": [
+            {
+                "rule": "defined/adapter-surface",
+                "from": "off",
+                "to": "on",
+                "owner": "mark",
+                "ticket": "#36",
+                "due": "2027-03-31"
+            }
+        ]
     }
 }

@@ -19,10 +19,10 @@ a mutable tag.
 
 ## Isolation, stated honestly
 
-The container has a read-only root filesystem, a bounded `/tmp` tmpfs, dropped
-capabilities, no-new-privileges and `--userns=keep-id`. Only the trial
-workspace, the read-only config home and the read-only subject payload are
-mounted.
+The container has a read-only root filesystem, a bounded `/tmp` tmpfs, a
+private `/agent-home` tmpfs for the agent, dropped capabilities,
+no-new-privileges and `--userns=keep-id`. Only the trial workspace, the
+read-only config home and the read-only subject payload are mounted.
 
 It shares the host network when `runtime.network` is `host`, because the
 existing provider route lives on the host loopback proxy. That is **not**

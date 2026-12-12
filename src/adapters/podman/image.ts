@@ -2,6 +2,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { runCommand, type CommandResult } from "../process.ts";
+import { parseOpencodeVersion } from "./image-pure.ts";
+
+export { parseOpencodeVersion } from "./image-pure.ts";
 
 /** The recorded identity and CLI version of one runtime image. */
 export interface ResolvedImage {
@@ -30,15 +33,6 @@ export function containerDirectory(): string {
         if (existsSync(join(candidate, "Containerfile"))) return candidate;
     }
     return resolve(process.cwd(), "container");
-}
-
-/** Extract a version from `opencode --version` output. */
-export function parseOpencodeVersion(stdout: string): string | null {
-    const match =
-        /(?:opencode\s+)?v?(\d{1,4}\.\d{1,4}\.\d{1,6}(?:[-+][0-9A-Za-z.-]{1,40})?)/.exec(
-            stdout.trim(),
-        );
-    return match?.[1] ?? null;
 }
 
 /** Resolve a tag to a normalised immutable image id. */
