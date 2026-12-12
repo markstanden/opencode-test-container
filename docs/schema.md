@@ -13,8 +13,9 @@
 - **report** — derived output outside immutable evidence.
 
 Canonical fields: `caseId`, `campaignId`, `armId`, `slotId`, `repetitionId`,
-`attemptId`. `repetitionId` is an opaque string; the legacy numeric repetition
-is rendered as `r<N>` only at the adapter boundary.
+`attemptId`. Identifiers match `^[A-Za-z0-9_][A-Za-z0-9._-]*$`, so a leading
+underscore is valid. `repetitionId` is an opaque string; the legacy numeric
+repetition is rendered as `r<N>` only at the adapter boundary.
 
 ## Versioned documents
 

@@ -616,8 +616,22 @@ describe("path and identity syntax", () => {
         // Act & Assert
         assert.equal(ID_PATTERN.test("slot-1"), true);
         // Act & Assert
+        assert.equal(ID_PATTERN.test("_caveman"), true);
+        // Act & Assert
+        assert.equal(ID_PATTERN.test("_create-test"), true);
+        // Act & Assert
+        assert.equal(ID_PATTERN.test("__internal"), true);
+        // Act & Assert
         assert.equal(ID_PATTERN.test("../slot"), false);
         // Act & Assert
         assert.equal(ID_PATTERN.test(""), false);
+        // Act & Assert
+        assert.equal(ID_PATTERN.test("a/b"), false);
+        // Act & Assert
+        assert.equal(ID_PATTERN.test("a b"), false);
+        // Act & Assert
+        assert.equal(ID_PATTERN.test(".hidden"), false);
+        // Act & Assert
+        assert.equal(ID_PATTERN.test("-slot"), false);
     });
 });

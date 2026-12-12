@@ -822,6 +822,25 @@ describe("campaign subject declarations", () => {
         assert.match(problemsText(parsed), /skills\[0\]\.id must match/);
     });
 
+    it("accepts a skill identity that begins with an underscore", () => {
+        // Act
+        const parsed = validateCampaign(
+            campaign({
+                subjects: [
+                    {
+                        armId: "baseline",
+                        skills: [
+                            { id: "_create-test", path: "skills/create-test" },
+                        ],
+                    },
+                ],
+            }),
+        );
+
+        // Assert
+        assert.equal(parsed.ok, true);
+    });
+
     it("rejects duplicate skill identities within one arm", () => {
         // Act
         const parsed = validateCampaign(
