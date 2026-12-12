@@ -19,6 +19,7 @@ const PURE_MODULES = Object.freeze(
         "campaign/ledger-pure.ts",
         "campaign/stop-policy.ts",
         "campaign/plan.ts",
+        "campaign/prepare-pure.ts",
         "campaign/primary-record.ts",
         "cli/otc-pure.ts",
         "contracts/validate-pure.ts",
