@@ -15,6 +15,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { sha256Of } from "../contracts/canonical.ts";
 import { isRecord } from "../contracts/validate.ts";
+import { assessmentPath } from "../evidence/paths.ts";
 import type { Slot } from "../contracts/types.ts";
 import type { LedgerEvent, LedgerRead } from "../campaign/ledger.ts";
 import type { PreparedManifest } from "../campaign/prepare.ts";
@@ -54,10 +55,7 @@ export interface CheckedAssessments {
     problems: string[];
 }
 
-/** The path of one slot's persisted assessment. */
-export function assessmentRecordPath(root: string, slotId: string): string {
-    return join(root, "evidence", "assessments", `${slotId}.json`);
-}
+export { assessmentPath as assessmentRecordPath } from "../evidence/paths.ts";
 
 const VALIDITIES = new Set(["valid", "invalid", "unknown", "unrun"]);
 const OUTCOMES = new Set(["pass", "fail", "unknown"]);
@@ -426,7 +424,7 @@ function checkSlot(options: {
     events: readonly LedgerEvent[];
 }): CheckedAssessment {
     const { root, manifest, slot, events } = options;
-    const path = assessmentRecordPath(root, slot.slotId);
+    const path = assessmentPath(root, slot.slotId);
     if (!existsSync(path)) {
         return {
             slotId: slot.slotId,

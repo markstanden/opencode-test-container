@@ -20,6 +20,7 @@ import { EVALUATOR_VERSION } from "../../contracts/version.ts";
 import {
     hostDispatchesFromTrail,
     journalIdentityFromTrail,
+    journalSummary,
     verifyOperationsJournal,
     type JournalDispatch,
     type JournalVerification,
@@ -830,17 +831,7 @@ function countAttemptedWrites(
     return Math.max(native + nested, verification.rejected.length);
 }
 
-/** The compact journal summary a report carries. */
-export function journalSummary(
-    verification: JournalVerification,
-): DocsAssessment["journal"] {
-    return {
-        state: verification.state,
-        credited: verification.credited.length,
-        rejected: verification.rejected.length,
-        problems: verification.problems,
-    };
-}
+export { journalSummary } from "./journal.ts";
 
 /**
  * The judge-visible docs operations for one trial: credited journal records

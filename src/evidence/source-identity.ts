@@ -12,6 +12,8 @@ import { join } from "node:path";
 import { sha256Of } from "../contracts/canonical.ts";
 import { fileSha256, inventory } from "../campaign/inventory.ts";
 
+export { unsafeIdentityFields } from "./source-identity-pure.ts";
+
 /** Hashes of the trial evidence an assessment is bound to. */
 export interface SourceIdentity {
     /** SHA-256 of `events.jsonl`, or null when absent. */
@@ -85,17 +87,6 @@ export function sourceIdentity(trialDir: string): SourceIdentity {
         workspacePresent: workspace.present,
         workspaceSafe: workspace.safe,
     };
-}
-
-/**
- * Artifact fields that are present but unsafe to hash.
- * @param identity The observed identity.
- * @returns Field names carrying the "unsafe" marker.
- */
-export function unsafeIdentityFields(identity: SourceIdentity): string[] {
-    return (Object.keys(identity) as Array<keyof SourceIdentity>).filter(
-        (field) => identity[field] === "unsafe",
-    );
 }
 
 /**
