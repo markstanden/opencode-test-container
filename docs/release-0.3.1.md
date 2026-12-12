@@ -1,8 +1,6 @@
 # Release 0.3.1
 
-Status: **release candidate**. Registry evidence exists only after the
-tag-triggered workflow runs; it is added to this file after the fact, never
-predicted.
+Status: **published** 2026-12-12.
 
 ## What this release is
 
@@ -17,6 +15,7 @@ merged through #32.
 | Last published         | `0.2.0`, tagged `v0.2.0` at `0bf96c1`                                                                                                                            |
 | Included pull requests | [#31](https://github.com/markstanden/opencode-test-container/pull/31), [#32](https://github.com/markstanden/opencode-test-container/pull/32) and this release PR |
 | Publication route      | the tag-triggered `.github/workflows/npm--publish.yml` over npm trusted publishing                                                                               |
+| Published              | `2026-12-12T10:06:30Z`, npm `latest` is `0.3.1`                                                                                                                  |
 | Tag owner              | a human, after the agreed candidate is merged                                                                                                                    |
 
 ## Why this is 0.3.1 and not 0.3.0
@@ -71,12 +70,24 @@ This release adds the missing forwarding: the publish gate now receives
 - **Defined gate pin advanced** through the series to `1dea4a2b9d58`, the
   revision this release is gated and published with.
 
-## After publication
+## Published
 
-Verify the artefact, then replace this section with the measured fields:
+Measured from the registry after the tag-triggered run:
+
+| Field       | Value                                                                                             |
+| ----------- | ------------------------------------------------------------------------------------------------- |
+| Version     | `0.3.1`, npm `latest`                                                                             |
+| Published   | `2026-12-12T10:06:30Z`                                                                            |
+| `gitHead`   | `146ef4e22ef704c31f675bb8df20b6d7725031aa`                                                        |
+| Tag         | annotated `v0.3.1`, peeling to `146ef4e`                                                          |
+| Tarball     | `markstanden-opencode-test-container-0.3.1.tgz`, 144 files, 893,085 bytes unpacked                |
+| Shasum      | `e34e9165020117f44b9037d65d9c9011dd78c24b`                                                        |
+| Integrity   | `sha512-J56VXzycR+Euw6F5LNBCvDE7Of/R7ln+QoDg05JGEw7wiDxEPeedsKPjMFHmNYCD4Fp8UlER/LB7lzKZs2qXyQ==` |
+| Provenance  | SLSA v1 attestation published; transparency log index `4367351436`                                |
+| Publish run | `48961067996` success; `npm-publish` deployment `8493509547` success                              |
 
 ```sh
-npm audit signatures
+npm view @markstanden/opencode-test-container version        # 0.3.1
+npm view @markstanden/opencode-test-container@0.3.1 gitHead  # 146ef4e22ef704c31f675bb8df20b6d7725031aa
 npm view @markstanden/opencode-test-container@0.3.1 dist.attestations
-npm view @markstanden/opencode-test-container@0.3.1 gitHead
 ```
