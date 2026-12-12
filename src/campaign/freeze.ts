@@ -22,6 +22,7 @@ import {
     toolIdentityProblems,
     type ToolIdentity,
 } from "../contracts/version.ts";
+import { freezeIdentity, frozenPath } from "./freeze-pure.ts";
 
 /** The immutable freeze receipt. */
 export interface FrozenRecord {
@@ -73,15 +74,7 @@ export type FreezeResult =
 /** The freeze fields whose change must refuse a later freeze/run. */
 export type FreezeIdentity = Omit<FrozenRecord, "freezeSha256" | "frozenAt">;
 
-/** The canonical freeze identity, independent of the freeze timestamp. */
-export function freezeIdentity(record: FreezeIdentity): string {
-    return sha256Of(record);
-}
-
-/** Path of the freeze receipt. */
-export function frozenPath(root: string): string {
-    return join(root, "prepare", "frozen.json");
-}
+export { freezeIdentity, frozenPath } from "./freeze-pure.ts";
 
 /** The required string fields of a freeze record. */
 const FROZEN_TEXT_FIELDS = [

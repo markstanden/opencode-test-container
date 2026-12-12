@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { dirname, join } from "node:path";
 import { randomBytes } from "node:crypto";
-import { canonicalJson, sha256Of } from "../contracts/canonical.ts";
+import { sha256Of } from "../contracts/canonical.ts";
 import { isRecord } from "../contracts/validate.ts";
 import { loadPreparedManifest, type PreparedManifest } from "./prepare.ts";
 import { deliveryCheck, loadFrozen } from "./freeze.ts";
@@ -31,6 +31,7 @@ import { assessShouldStop } from "./stop-policy.ts";
 import { withAdmission } from "./admission.ts";
 import { readClaims } from "./budget.ts";
 import { compareCodeUnits } from "../contracts/ordering.ts";
+import { assessmentIdentity, publicationRefusal } from "./assess-pure.ts";
 
 /** One stored assessment. */
 export type StoredAssessment =
@@ -76,39 +77,7 @@ export function assessmentPath(root: string, slotId: string): string {
     return assessmentRecordPath(root, slotId);
 }
 
-/** The semantic identity of an assessment: everything but its creation time. */
-export function assessmentIdentity(assessment: StoredAssessment): string {
-    const semantic: Record<string, unknown> = { ...assessment };
-    delete semantic.assessedAt;
-    return canonicalJson(semantic);
-}
-
-/**
- * Why one terminal assessment may not be published, or null when it may.
- * @param ledger The readable ledger.
- * @param slotId The slot the publication names.
- * @returns The refusal kind and problems, or null.
- */
-export function publicationRefusal(
-    ledger: LedgerRead,
-    slotId: string,
-): { kind: "closed" | "malformed"; problems: string[] } | null {
-    if (ledger.state === "closed") {
-        return {
-            kind: "closed",
-            problems: [`campaign is closed; slot ${slotId} was not assessed`],
-        };
-    }
-    if (ledger.state === "malformed") {
-        return {
-            kind: "malformed",
-            problems: [
-                `attempt ledger is malformed: ${ledger.problems.join("; ")}`,
-            ],
-        };
-    }
-    return null;
-}
+export { assessmentIdentity, publicationRefusal } from "./assess-pure.ts";
 
 /** Why assessment is refused now, or null when it may proceed. */
 function assessmentRefusal(root: string, ledger: LedgerRead): string | null {
