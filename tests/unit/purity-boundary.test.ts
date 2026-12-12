@@ -27,6 +27,7 @@ const PURE_MODULES = Object.freeze(
         "evaluators/docs/scoring.ts",
         "evaluators/docs/blinding.ts",
         "reporting/report-calculation.ts",
+        "reporting/report-pure.ts",
     ].map((path) => join(SRC, path)),
 );
 

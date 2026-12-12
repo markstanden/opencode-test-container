@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
-import { sha256Bytes, sha256Of } from "../contracts/canonical.ts";
+import { sha256Bytes } from "../contracts/canonical.ts";
 import { canonicalPath, pathWithin } from "../evidence/paths.ts";
 import { isRecord } from "../contracts/validate.ts";
 import {
@@ -26,7 +26,9 @@ import {
 } from "../campaign/judge.ts";
 import { trialDirectory } from "../campaign/run.ts";
 import { reportFor } from "./report-calculation.ts";
-import { displayValue } from "../contracts/display.ts";
+import { markdownOf } from "./report-pure.ts";
+
+export { reportIdentity, reportIntact, reportMarkdown } from "./report-pure.ts";
 export { reportFor } from "./report-calculation.ts";
 export type { ReportValues } from "./report-calculation.ts";
 
@@ -210,102 +212,6 @@ function judgeProblemsOf(
     if (manifest.campaign.assessment.judge === undefined) return [];
     const checked = checkedSelectionForSlot(root, slotId);
     return checked.ok ? [] : checked.problems;
-}
-
-/** The slot table rows. */
-function slotRows(report: Report): string[] {
-    return report.slots.map((slot) => {
-        const counts = Object.entries(slot.counts)
-            .map(([key, value]) => `${key}=${value}`)
-            .join(" ");
-        const judgement =
-            slot.judgement === null
-                ? "unjudged"
-                : `${slot.judgement.documentationOutcome} (${String(slot.judgement.utility)}); ${slot.judgement.selectedAttemptId}`;
-        return `| ${slot.slotId} | ${slot.caseId} | ${slot.armId} | ${slot.repetitionId} | ${slot.expected} | ${slot.observed} | ${slot.validity} | ${slot.outcome} | ${counts} | ${judgement} |`;
-    });
-}
-
-/** The refusal and unknown section, when any slot has a reason. */
-function reasonSection(report: Report): string[] {
-    const reasons = report.slots.filter((slot) => slot.reasons.length > 0);
-    if (reasons.length === 0) return [];
-    return [
-        "",
-        "## Refusals and unknowns",
-        "",
-        ...reasons.map(
-            (slot) => `- **${slot.slotId}**: ${slot.reasons.join("; ")}`,
-        ),
-    ];
-}
-
-/** The judge integrity section, when any slot has a diagnostic. */
-function judgeIntegritySection(report: Report): string[] {
-    const problems = report.slots.filter(
-        (slot) => slot.judgeProblems.length > 0,
-    );
-    if (problems.length === 0) return [];
-    return [
-        "",
-        "## Judge integrity",
-        "",
-        ...problems.flatMap((slot) =>
-            slot.judgeProblems.map(
-                (problem) => `- **${slot.slotId}**: ${problem}`,
-            ),
-        ),
-    ];
-}
-
-/** The per-run usage section, with any unverified record named. */
-function usageSection(report: Report): string[] {
-    return report.slots.flatMap((slot) => {
-        const usage = slot.usage;
-        const note =
-            slot.usageProblems.length === 0
-                ? ""
-                : ` [${slot.usageProblems.join("; ")}]`;
-        if (usage === null)
-            return [
-                `- ${slot.slotId}: unknown (no accepted usage record)${note}`,
-            ];
-        return [
-            `- ${slot.slotId}: input ${displayValue(usage.inputTokens ?? "unknown")}, output ${displayValue(usage.outputTokens ?? "unknown")}, cache read ${displayValue(usage.cacheReadTokens ?? "unknown")}, reported ${displayValue(usage.reported ?? false)}${note}`,
-        ];
-    });
-}
-
-/** Render the human-readable report. */
-function markdownOf(report: Report): string {
-    return [
-        `# OTC report — ${report.campaignId}`,
-        "",
-        `- Suite: \`${report.suiteId}\``,
-        `- Image: \`${report.imageId}\``,
-        `- Closed: ${report.closedAt ?? "no"}`,
-        `- Generated: ${report.generatedAt}`,
-        `- Report identity: \`${report.reportSha256}\``,
-        "",
-        "## Denominator",
-        "",
-        `Scheduled ${report.denominators.scheduled}; assessed ${report.denominators.assessed}; valid ${report.denominators.valid}; invalid ${report.denominators.invalid}; unknown ${report.denominators.unknown}; unrun ${report.denominators.unrun}; judged ${report.denominators.judged}; unjudged ${report.denominators.unjudged}.`,
-        "",
-        `Pass ${report.totals.pass}; fail ${report.totals.fail}; unknown ${report.totals.unknown}. The valid denominator is pass + fail (${report.totals.pass + report.totals.fail}); invalid and unrun runs are excluded and listed below.`,
-        "",
-        "## Slots",
-        "",
-        "| Slot | Case | Arm | Rep | Expected | Observed | Validity | Outcome | Counts | Judgement |",
-        "| ---- | ---- | --- | --- | -------- | -------- | -------- | ------- | ------ | --------- |",
-        ...slotRows(report),
-        ...reasonSection(report),
-        ...judgeIntegritySection(report),
-        "",
-        "## Per-run usage",
-        "",
-        ...usageSection(report),
-        "",
-    ].join("\n");
 }
 
 /** One report record per scheduled slot, with unrun rows derived. */
@@ -515,25 +421,4 @@ function unsafeOutputProblems(root: string, outDir: string): string[] {
             ? [`report destination ${outDir} is inside protected evidence`]
             : [],
     );
-}
-
-/** The canonical identity of a report without its own identity field. */
-export function reportIdentity(report: Report): string {
-    const body: Record<string, unknown> = { ...report };
-    delete body.reportSha256;
-    return sha256Of(body);
-}
-
-/** Ensure a report's identity still matches its content. */
-export function reportIntact(report: Report): boolean {
-    return reportIdentity(report) === report.reportSha256;
-}
-
-/**
- * Render one report's Markdown from the same structured value its JSON uses.
- * @param report The derived report.
- * @returns The Markdown document.
- */
-export function reportMarkdown(report: Report): string {
-    return markdownOf(report);
 }
