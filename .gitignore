@@ -8,3 +8,4 @@ coverage/
 
 # Scratch handoff plans (never committed)
 docs/plans/
+stryker-output-*.json
