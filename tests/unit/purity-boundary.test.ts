@@ -29,7 +29,6 @@ const PURE_MODULES = Object.freeze(
         "cli/otc-pure.ts",
         "contracts/validate-pure.ts",
         "contracts/version-pure.ts",
-        "evidence/containment-pure.ts",
         "evidence/paths-pure.ts",
         "evidence/source-identity-pure.ts",
         "evaluators/docs/journal.ts",

@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
     containedEntry,
+    isSafeRelativePath,
     readContainedDocuments,
     readContainedFile,
 } from "../../src/evidence/containment.ts";
@@ -354,6 +355,55 @@ describe("contained evidence reads", () => {
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
+    });
+});
+
+describe("containment path syntax", () => {
+    it("refuses a leading parent segment that would escape the root", () => {
+        // Arrange
+        const parent = workspace();
+        const root = join(parent, "root");
+        mkdirSync(root);
+        writeFileSync(join(parent, "sibling.txt"), "outside\n");
+        try {
+            // Act
+            const entry = containedEntry(root, "../sibling.txt");
+
+            // Assert
+            assert.deepEqual(entry, {
+                ok: false,
+                problem: "../sibling.txt is not a safe relative path",
+            });
+        } finally {
+            rmSync(parent, { recursive: true, force: true });
+        }
+    });
+
+    const escapingPaths = ["../sibling.txt", "../../etc/passwd"];
+    for (const path of escapingPaths) {
+        it(`refuses the escaping relative path ${path}`, () => {
+            // Act
+            const safe = isSafeRelativePath(path);
+
+            // Assert
+            assert.equal(safe, false);
+        });
+    }
+
+    it("refuses an internal parent segment that would not escape", () => {
+        // Act
+        const safe = isSafeRelativePath("a/../b");
+
+        // Assert
+        assert.equal(safe, false);
+    });
+
+    it("refuses a whitespace-only path", () => {
+        // Act
+        const safe = isSafeRelativePath(" ");
+
+        // Assert
+        assert.equal(safe, false);
     });
 });
 

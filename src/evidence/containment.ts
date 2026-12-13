@@ -27,9 +27,9 @@ import {
 } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { pathWithin } from "./paths.ts";
-import { isSafeRelativePath } from "./containment-pure.ts";
+import { isSafeRelativePath } from "../contracts/validate-pure.ts";
 
-export { isSafeRelativePath } from "./containment-pure.ts";
+export { isSafeRelativePath } from "../contracts/validate-pure.ts";
 
 /** One successful contained text read, or the refusal. */
 export type ContainedText =
