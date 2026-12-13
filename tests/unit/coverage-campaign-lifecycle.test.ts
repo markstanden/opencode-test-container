@@ -2,18 +2,14 @@ import { describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
-    cpSync,
     mkdirSync,
-    mkdtempSync,
     readFileSync,
     readlinkSync,
     rmSync,
     symlinkSync,
     writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
     judgeStateOf,
     type AssessmentFacts,
@@ -36,11 +32,7 @@ import { closeCampaign } from "../../src/campaign/close.ts";
 import { slotTrialExists, statusOf } from "../../src/campaign/status.ts";
 import { appendLedgerEvent } from "../../src/campaign/ledger.ts";
 import { claimBudget } from "../../src/campaign/budget.ts";
-import {
-    prepareCampaign,
-    type PreparedManifest,
-} from "../../src/campaign/prepare.ts";
-import { freezeCampaign } from "../../src/campaign/freeze.ts";
+import { type PreparedManifest } from "../../src/campaign/prepare.ts";
 import { runCampaign } from "../../src/campaign/run.ts";
 import { assessCampaign } from "../../src/campaign/assess.ts";
 import { judgeCampaign } from "../../src/campaign/judge.ts";
