@@ -19,6 +19,8 @@ const EXCLUDED_TESTS = {
         "spawns BARRIER workers; a failure before the barrier is released strands them",
     "tests/docs-analysis/judge-recovery-policy.test.ts":
         "spawns claimRecoveryBudget BARRIER workers; a failure before the barrier is released strands them",
+    "tests/unit/coverage-campaign-signal.test.ts":
+        "emits SIGINT into the test process; the tap runner's own signal hook calls process.exit(128 + signalNumber) with no number and aborts the run (RangeError: code NaN). The handler is exercised in the normal suite; excluding one test, not the 68 lifecycle tests beside it",
 };
 
 /**

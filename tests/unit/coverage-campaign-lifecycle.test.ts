@@ -58,68 +58,16 @@ import {
     validJudgement,
     writeJournal,
 } from "../support/docs-trial.ts";
-
-const HERE = dirname(fileURLToPath(import.meta.url));
-const DOCS = join(HERE, "..", "fixtures", "docs-campaign");
-const SKILLS = join(HERE, "..", "fixtures", "skill-basic");
-const IMAGE_ID = `sha256:${"c".repeat(64)}`;
-const AT = (): string => "2026-01-01T00:00:00.000Z";
-
-/** A temporary directory. */
-function workDir(prefix: string): string {
-    return mkdtempSync(join(tmpdir(), prefix));
-}
-
-/** A fake image resolver that never reaches Podman. */
-const fakeImage = async (
-    _command: string,
-    args: readonly string[],
-): Promise<CommandResult> => ({
-    status: 0,
-    signal: null,
-    stdout: args.includes("inspect") ? `${IMAGE_ID}\n` : "opencode v2.2.6\n",
-    stderr: "",
-    timedOut: false,
-    error: null,
-});
-
-/** Copy a fixture and prepare it without freezing. */
-function preparedFixture(source: string): {
-    dir: string;
-    root: string;
-    manifest: PreparedManifest;
-} {
-    const dir = workDir("otc-cover-prepared-");
-    cpSync(source, dir, { recursive: true });
-    const root = join(dir, "root");
-    const prepared = prepareCampaign(join(dir, "campaign.json"), root);
-    if (!prepared.ok) throw new Error(prepared.problems.join("; "));
-    return { dir, root, manifest: prepared.manifest };
-}
-
-/** Copy a fixture, prepare it and freeze it with a fake image. */
-async function frozenFixture(
-    source: string,
-    options: {
-        patch?: (campaignDir: string) => void;
-        afterPrepare?: (root: string) => void;
-    } = {},
-): Promise<{ dir: string; root: string }> {
-    const dir = workDir("otc-cover-frozen-");
-    cpSync(source, dir, { recursive: true });
-    options.patch?.(dir);
-    const root = join(dir, "root");
-    const prepared = prepareCampaign(join(dir, "campaign.json"), root);
-    if (!prepared.ok) throw new Error(prepared.problems.join("; "));
-    options.afterPrepare?.(root);
-    const frozen = await freezeCampaign(
-        root,
-        fakeImage as typeof import("../../src/adapters/process.ts").runCommand,
-        AT,
-    );
-    if (!frozen.ok) throw new Error(frozen.problems.join("; "));
-    return { dir, root };
-}
+import {
+    AT,
+    DOCS,
+    HERE,
+    SKILLS,
+    frozenFixture,
+    invoke,
+    preparedFixture,
+    workDir,
+} from "../support/campaign-fixtures.ts";
 
 /** Rewrite the prepared manifest with a recovery declaration no parser accepts. */
 function setUnreadableRecovery(root: string): void {
@@ -222,45 +170,6 @@ async function judgedDocs(): Promise<{ dir: string; root: string }> {
     );
     if (!judged.ok) throw new Error(judged.problems.join("; "));
     return made;
-}
-
-/** Run one CLI invocation in-process while capturing both streams. */
-async function invoke(argv: readonly string[]): Promise<{
-    code: number;
-    out: string;
-    err: string;
-}> {
-    const out: string[] = [];
-    const err: string[] = [];
-    const log = console.log;
-    const error = console.error;
-    console.log = (...parts: unknown[]) => {
-        out.push(parts.map(String).join(" "));
-    };
-    console.error = (...parts: unknown[]) => {
-        err.push(parts.map(String).join(" "));
-    };
-    try {
-        return {
-            code: await main(argv),
-            out: out.join("\n"),
-            err: err.join("\n"),
-        };
-    } finally {
-        console.log = log;
-        console.error = error;
-    }
-}
-
-/** Interrupt one in-flight invocation through the signal handler under test. */
-async function invokeThenInterrupt(argv: readonly string[]): Promise<{
-    code: number;
-    out: string;
-    err: string;
-}> {
-    const running = invoke(argv);
-    process.emit("SIGINT");
-    return running;
 }
 
 /** The facts for one eligibility decision, with explicit overrides. */
@@ -1388,26 +1297,6 @@ describe("CLI run reporting", () => {
                 result.err,
                 /trial directory without a matching ledger start/,
             );
-        } finally {
-            rmSync(made.dir, { recursive: true, force: true });
-        }
-    });
-
-    it("cancels a dry run through its signal handler", async () => {
-        // Arrange
-        const made = await frozenFixture(SKILLS);
-
-        try {
-            // Act
-            const result = await invokeThenInterrupt([
-                "run",
-                "--root",
-                made.root,
-                "--dry-run",
-            ]);
-
-            // Assert
-            assert.equal(result.code, 0, result.err);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
