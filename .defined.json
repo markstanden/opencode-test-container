@@ -1,5 +1,5 @@
 {
-    "version": "da183d0cd7b9",
+    "version": "831a244017ea",
     "seed": ["editorconfig", "agentsBlock", "workflow"],
     "coverage": {
         "node": {
@@ -65,18 +65,5 @@
                 "src/reporting/report.ts": ["clock", "fs"]
             }
         }
-    },
-    "legacyCodebase": {
-        "purpose": "Purity adoption wave 3: stage the adapter-surface findings outside the shell split, then burn down by file.",
-        "migrations": [
-            {
-                "rule": "defined/adapter-surface",
-                "from": "off",
-                "to": "on",
-                "owner": "mark",
-                "ticket": "#36",
-                "due": "2027-03-31"
-            }
-        ]
     }
 }

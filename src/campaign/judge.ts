@@ -52,7 +52,6 @@ import {
 } from "./budget.ts";
 import {
     claimRecoveryBudget,
-    parseRecoveryPolicy,
     recoveryDecision,
     recoveryPolicySha256,
     selectionProblems,
@@ -93,6 +92,9 @@ import {
 } from "./prepare.ts";
 import { readPrimaryCheck } from "./primary.ts";
 import { trialDirectory } from "./run.ts";
+import { policyOf } from "./judge-pure.ts";
+
+export { policyOf } from "./judge-pure.ts";
 import {
     claimsRoot,
     judgeAttemptDirectory,
@@ -542,20 +544,6 @@ function storeSelection(options: {
         writeFileSync(path, `${JSON.stringify(selection, null, 2)}\n`, "utf8");
     }
     return { ok: true, selection };
-}
-
-/** The registered recovery policy, or a parse refusal. */
-export function policyOf(
-    manifest: PreparedManifest,
-):
-    | { ok: true; policy: RecoveryPolicy | null }
-    | { ok: false; problems: string[] } {
-    const declared = manifest.campaign.assessment.recovery;
-    if (declared === undefined) return { ok: true, policy: null };
-    const parsed = parseRecoveryPolicy(declared);
-    return parsed.ok
-        ? { ok: true, policy: parsed.policy }
-        : { ok: false, problems: parsed.problems };
 }
 
 /** The validated state a judge run needs, or the refusal. */
