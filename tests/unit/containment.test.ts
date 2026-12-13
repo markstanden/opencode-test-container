@@ -12,6 +12,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
     containedEntry,
+    isSafeRelativePath,
     readContainedDocuments,
     readContainedFile,
 } from "../../src/evidence/containment.ts";
@@ -355,6 +356,39 @@ describe("contained evidence reads", () => {
             rmSync(root, { recursive: true, force: true });
         }
     });
+});
+
+describe("containment path syntax", () => {
+    it("refuses a leading parent segment that would escape the root", () => {
+        // Arrange
+        const parent = workspace();
+        const root = join(parent, "root");
+        mkdirSync(root);
+        writeFileSync(join(parent, "sibling.txt"), "outside\n");
+        try {
+            // Act
+            const entry = containedEntry(root, "../sibling.txt");
+
+            // Assert
+            assert.deepEqual(entry, {
+                ok: false,
+                problem: "../sibling.txt is not a safe relative path",
+            });
+        } finally {
+            rmSync(parent, { recursive: true, force: true });
+        }
+    });
+
+    const escapingPaths = ["../sibling.txt", "../../etc/passwd", "a/../b"];
+    for (const path of escapingPaths) {
+        it(`refuses the escaping relative path ${path}`, () => {
+            // Act
+            const safe = isSafeRelativePath(path);
+
+            // Assert
+            assert.equal(safe, false);
+        });
+    }
 });
 
 describe("contained read race defence", () => {
