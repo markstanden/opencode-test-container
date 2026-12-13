@@ -379,7 +379,7 @@ describe("containment path syntax", () => {
         }
     });
 
-    const escapingPaths = ["../sibling.txt", "../../etc/passwd", "a/../b"];
+    const escapingPaths = ["../sibling.txt", "../../etc/passwd"];
     for (const path of escapingPaths) {
         it(`refuses the escaping relative path ${path}`, () => {
             // Act
@@ -389,6 +389,22 @@ describe("containment path syntax", () => {
             assert.equal(safe, false);
         });
     }
+
+    it("refuses an internal parent segment that would not escape", () => {
+        // Act
+        const safe = isSafeRelativePath("a/../b");
+
+        // Assert
+        assert.equal(safe, false);
+    });
+
+    it("refuses a whitespace-only path", () => {
+        // Act
+        const safe = isSafeRelativePath(" ");
+
+        // Assert
+        assert.equal(safe, false);
+    });
 });
 
 describe("contained read race defence", () => {
