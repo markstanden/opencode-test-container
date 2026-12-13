@@ -13,9 +13,13 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { sha256Bytes, sha256Of } from "../contracts/canonical.ts";
+import { sha256Bytes } from "../contracts/canonical.ts";
 import type { ToolIdentity } from "../contracts/version.ts";
 import type { Arm, Campaign, Slot, SuiteCase } from "../contracts/types.ts";
+import { trialDirectory } from "../evidence/paths.ts";
+
+export { trialDirectory } from "../evidence/paths.ts";
+export { launchSha256 } from "./run-pure.ts";
 import {
     decodeTrail,
     captureProblems,
@@ -178,11 +182,6 @@ export interface RunDeps {
     now?: () => string;
     /** The executing tool identity, injected for drift tests. */
     tool?: ToolIdentity;
-}
-
-/** Path of one trial's evidence directory. */
-export function trialDirectory(root: string, slotId: string): string {
-    return join(root, "evidence", "trials", slotId);
 }
 
 /** Find one schedule slot by id. */
@@ -1379,9 +1378,4 @@ export async function runCampaign(
         );
     }
     return liveRun(inputs);
-}
-
-/** The canonical identity of a trial's immutable launch receipt. */
-export function launchSha256(launch: LaunchReceipt): string {
-    return sha256Of(launch);
 }

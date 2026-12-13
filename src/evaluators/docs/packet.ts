@@ -18,6 +18,8 @@ import { trialDirectory } from "../../evidence/paths.ts";
 import { changedInventoryPaths, inventory } from "../../campaign/inventory.ts";
 import { readPrimaryCheck } from "../../campaign/primary.ts";
 import { creditedOperationLines } from "./assess.ts";
+
+export { blindingProblems } from "./blinding.ts";
 import { docChanges, type LakeDocument } from "./campaign.ts";
 import { buildAcPrompt, type DocState } from "./scoring.ts";
 
@@ -242,47 +244,4 @@ export function buildPacket(options: {
         packet,
         state: stateOfChange(observed.value.change),
     };
-}
-
-/** Escape one identifier for a literal RegExp. */
-function literal(text: string): string {
-    return text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
-}
-
-/**
- * Experiment identifiers that must not appear in a judge packet, derived from
- * the declared campaign rather than historical arm letters or fixture words.
- * @param packet The rendered packet.
- * @param identity The campaign identifiers and evidence root.
- * @returns Problems; empty means the packet is arm-blind.
- */
-export function blindingProblems(
-    packet: string,
-    identity: BlindnessIdentity,
-): string[] {
-    const identifiers = [
-        identity.campaignId,
-        ...identity.armIds,
-        ...identity.slotIds,
-        ...identity.caseIds,
-    ];
-    const problems = identifiers.flatMap((identifier) => {
-        if (identifier === "") return [];
-        const escaped = literal(identifier);
-        // A distinctive identifier (with a digit or hyphen) is a leak wherever
-        // it appears as a token. A plain-word identifier is only a leak in a
-        // structural position (path segment, quoted value, assignment), so
-        // legitimate task prose such as "the candidate must" is preserved.
-        const pattern = /[0-9-]/.test(identifier)
-            ? new RegExp(`(^|[^A-Za-z0-9_-])${escaped}([^A-Za-z0-9_-]|$)`, "i")
-            : new RegExp(
-                  String.raw`(?:[/\\]${escaped}(?:[/\\]|$)|"${escaped}"|${escaped}=)`,
-              );
-        return pattern.test(packet)
-            ? [`the packet names campaign identifier ${identifier}`]
-            : [];
-    });
-    if (packet.includes(identity.root))
-        problems.push("the packet names the evidence root");
-    return [...new Set(problems)];
 }

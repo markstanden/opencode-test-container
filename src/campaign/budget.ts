@@ -11,7 +11,6 @@
  * exceed the authorised number of calls.
  */
 
-import { createHash } from "node:crypto";
 import {
     closeSync,
     mkdirSync,
@@ -23,6 +22,14 @@ import {
 import { dirname, join } from "node:path";
 import { openExclusive } from "../contracts/lock.ts";
 import { compareCodeUnits } from "../contracts/ordering.ts";
+import { claimDir, claimFileName, keyLockName } from "./budget-pure.ts";
+
+export {
+    claimDir,
+    claimFileName,
+    keyLockName,
+    restartDisposition,
+} from "./budget-pure.ts";
 
 /** The spend kinds with independent ceilings. */
 export type BudgetKind = "trial" | "judge" | "recovery";
@@ -74,21 +81,6 @@ export interface ClaimIdentity {
 /** Whether a value is a plain JSON object. */
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/** The claim filename for one index. */
-export function claimFileName(kind: BudgetKind, index: number): string {
-    return `${kind}-${String(index).padStart(4, "0")}.claim`;
-}
-
-/** The key lock filename for one logical attempt. */
-export function keyLockName(kind: BudgetKind, key: string): string {
-    return `${kind}-key-${createHash("sha256").update(key, "utf8").digest("hex").slice(0, 16)}.lock`;
-}
-
-/** The directory holding one kind's claims. */
-export function claimDir(root: string, kind: BudgetKind): string {
-    return join(root, kind);
 }
 
 /** A recognised claim state, or null. */
@@ -470,18 +462,4 @@ export function claimUsage(root: string, kind: BudgetKind): ClaimUsage {
         spawned: claims.filter((claim) => claim.state === "spawned").length,
         closed: claims.filter((claim) => claim.state === "closed").length,
     };
-}
-
-/**
- * Classify a claim that has not closed, for a restart decision. A reservation
- * that never spawned is `unresolved`; a spawned call with no terminal record
- * is `unknown-outcome`. Both refuse re-entry and preserve the original claim.
- * @param claim The claim.
- * @returns The restart classification, or null when the claim is closed.
- */
-export function restartDisposition(
-    claim: BudgetClaim,
-): "unresolved" | "unknown-outcome" | null {
-    if (claim.state === "closed") return null;
-    return claim.state === "reserved" ? "unresolved" : "unknown-outcome";
 }

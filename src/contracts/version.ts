@@ -9,9 +9,12 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, isAbsolute, join, relative, sep } from "node:path";
+import { isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compareCodeUnits } from "./ordering.ts";
+import { packageRoot } from "./version-pure.ts";
+
+export { packageRoot } from "./version-pure.ts";
 
 /**
  * The frozen evaluator-semantics version.
@@ -24,11 +27,6 @@ export const EVALUATOR_VERSION = 2;
 
 /** The package name recorded in every manifest and freeze receipt. */
 export const PACKAGE_NAME = "@markstanden/opencode-test-container";
-
-/** The installed package root, two levels above this module. */
-export function packageRoot(): string {
-    return join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-}
 
 /**
  * Read a package version, or `unknown` when the metadata is unavailable. This

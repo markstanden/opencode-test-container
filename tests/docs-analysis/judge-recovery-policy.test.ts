@@ -152,6 +152,22 @@ describe("recovery policy registration", () => {
         );
     });
 
+    it("normalises a declared provider-request limit", () => {
+        // Arrange
+        const declared = { ...DECLARED, providerRequestLimit: 3 };
+
+        // Act
+        const parsed = parseRecoveryPolicy(declared);
+
+        // Assert
+        assert.equal(parsed.ok, true);
+        assert.equal(
+            (parsed as { ok: true; policy: RecoveryPolicy }).policy
+                .providerRequestLimit,
+            3,
+        );
+    });
+
     it("refuses malformed ceilings and versions", () => {
         // Act
         const cases = [

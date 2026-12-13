@@ -9,19 +9,37 @@ const HERE = import.meta.dirname;
 const SRC = join(HERE, "..", "..", "src");
 
 /** The explicit initial boundary. Extend only with a reviewed pure module. */
-const PURE_MODULES = Object.freeze([
-    join(SRC, "adapters", "opencode", "runtime-pure.ts"),
-    join(SRC, "adapters", "podman", "container-pure.ts"),
-    join(SRC, "adapters", "podman", "image-pure.ts"),
-    join(SRC, "campaign", "eligibility.ts"),
-    join(SRC, "campaign", "stop-policy.ts"),
-    join(SRC, "campaign", "plan.ts"),
-    join(SRC, "campaign", "primary-record.ts"),
-    join(SRC, "cli", "otc-pure.ts"),
-    join(SRC, "evaluators", "docs", "scoring.ts"),
-    join(SRC, "evaluators", "docs", "blinding.ts"),
-    join(SRC, "reporting", "report-calculation.ts"),
-]);
+const PURE_MODULES = Object.freeze(
+    [
+        "adapters/opencode/runtime-pure.ts",
+        "adapters/podman/container-pure.ts",
+        "adapters/podman/image-pure.ts",
+        "campaign/assess-pure.ts",
+        "campaign/budget-pure.ts",
+        "campaign/eligibility.ts",
+        "campaign/freeze-pure.ts",
+        "campaign/inventory-pure.ts",
+        "campaign/judge-pure.ts",
+        "campaign/ledger-pure.ts",
+        "campaign/plan.ts",
+        "campaign/prepare-pure.ts",
+        "campaign/primary-record.ts",
+        "campaign/run-pure.ts",
+        "campaign/stop-policy.ts",
+        "cli/otc-pure.ts",
+        "contracts/validate-pure.ts",
+        "contracts/version-pure.ts",
+        "evidence/containment-pure.ts",
+        "evidence/paths-pure.ts",
+        "evidence/source-identity-pure.ts",
+        "evaluators/docs/journal.ts",
+        "evaluators/docs/recovery-pure.ts",
+        "evaluators/docs/scoring.ts",
+        "evaluators/docs/blinding.ts",
+        "reporting/report-calculation.ts",
+        "reporting/report-pure.ts",
+    ].map((path) => join(SRC, path)),
+);
 
 /** A disposable fixture tree with one module per entry. */
 function fixture(files: Record<string, string>): {

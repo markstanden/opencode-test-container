@@ -18,6 +18,7 @@
 
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
+import type { DocsAssessment } from "./assess.ts";
 
 /** The session and message identities observed in one run's CLI trail. */
 export interface JournalIdentity {
@@ -640,4 +641,16 @@ export function answerIdentityProblem(
         return "recorded answer does not match meta.answerHash; the answer was altered after capture";
     }
     return null;
+}
+
+/** The compact journal summary a report carries. */
+export function journalSummary(
+    verification: JournalVerification,
+): DocsAssessment["journal"] {
+    return {
+        state: verification.state,
+        credited: verification.credited.length,
+        rejected: verification.rejected.length,
+        problems: verification.problems,
+    };
 }

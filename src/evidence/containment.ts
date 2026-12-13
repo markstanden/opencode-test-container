@@ -25,8 +25,11 @@ import {
     realpathSync,
     type Stats,
 } from "node:fs";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { join, relative, sep } from "node:path";
 import { pathWithin } from "./paths.ts";
+import { isSafeRelativePath } from "./containment-pure.ts";
+
+export { isSafeRelativePath } from "./containment-pure.ts";
 
 /** One successful contained text read, or the refusal. */
 export type ContainedText =
@@ -36,14 +39,6 @@ export type ContainedText =
 export type ContainedDocuments =
     | { ok: true; documents: Array<{ path: string; contents: string }> }
     | { ok: false; problem: string };
-
-/** Whether a relative path stays under its root without normalisation tricks. */
-export function isSafeRelativePath(path: string): boolean {
-    if (path === "" || isAbsolute(path) || path.includes("\0")) return false;
-    const normalised = resolve("/", path);
-    const rel = relative("/", normalised);
-    return rel !== ".." && !rel.startsWith(`..${sep}`);
-}
 
 /** Resolve a root, refusing a symlink at the root itself. */
 function realRoot(

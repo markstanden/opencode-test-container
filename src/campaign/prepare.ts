@@ -8,12 +8,8 @@ import {
     writeFileSync,
     copyFileSync,
 } from "node:fs";
-import { basename, dirname, isAbsolute, join, resolve } from "node:path";
-import {
-    canonicalJson,
-    sha256Bytes,
-    sha256Of,
-} from "../contracts/canonical.ts";
+import { dirname, isAbsolute, join, resolve } from "node:path";
+import { sha256Bytes, sha256Of } from "../contracts/canonical.ts";
 import type {
     Arm,
     Campaign,
@@ -35,6 +31,15 @@ import {
 } from "./inventory.ts";
 import { toolIdentity, type ToolIdentity } from "../contracts/version.ts";
 import { canonicalPath, pathWithin } from "../evidence/paths.ts";
+import { normaliseCampaign } from "./prepare-pure.ts";
+
+export {
+    displayPath,
+    manifestSha256,
+    manifestText,
+    normaliseCampaign,
+    prepareSummary,
+} from "./prepare-pure.ts";
 
 /** Resolve a declared local subject source. */
 function sourcePath(
@@ -140,98 +145,6 @@ function readManifest(path: string): PreparedManifest | null {
     const parsed = readJson(path);
     if (!parsed.ok || !isRecord(parsed.value)) return null;
     return parsed.value as unknown as PreparedManifest;
-}
-
-/** Stage one arm's skill declarations, or undefined when absent. */
-function stagedSkills(arm: Arm): Arm["skills"] {
-    return arm.skills?.map((skill) => ({
-        id: skill.id,
-        path: `subjects/${arm.armId}/skills/${skill.id}`,
-    }));
-}
-
-/** Stage one plugin declaration. */
-function stagedPlugin(
-    armId: string,
-    plugin: NonNullable<Arm["plugins"]>[number],
-): NonNullable<Arm["plugins"]>[number] {
-    return {
-        id: plugin.id,
-        path: `subjects/${armId}/plugins/${plugin.id}`,
-        ...(plugin.include === undefined ? {} : { include: plugin.include }),
-        ...(plugin.options === undefined ? {} : { options: plugin.options }),
-    };
-}
-
-/** Stage one arm's plugin declarations, or undefined when absent. */
-function stagedPlugins(arm: Arm): Arm["plugins"] {
-    return arm.plugins?.map((plugin) => stagedPlugin(arm.armId, plugin));
-}
-
-/** Stage one instruction declaration. */
-function stagedInstruction(
-    armId: string,
-    instruction: NonNullable<Arm["instructions"]>[number],
-): NonNullable<Arm["instructions"]>[number] {
-    const as = instruction.as ?? "AGENTS.md";
-    return {
-        id: instruction.id,
-        path: `subjects/${armId}/instructions/${instruction.id}/${as}`,
-        as,
-    };
-}
-
-/** Stage one arm's instruction declarations, or undefined when absent. */
-function stagedInstructions(arm: Arm): Arm["instructions"] {
-    return arm.instructions?.map((instruction) =>
-        stagedInstruction(arm.armId, instruction),
-    );
-}
-
-/** A campaign arm with its source paths replaced by staged identities. */
-function stagedArm(arm: Arm): Arm {
-    const staged: Arm = { armId: arm.armId };
-    const skills = stagedSkills(arm);
-    if (skills !== undefined) staged.skills = skills;
-    const plugins = stagedPlugins(arm);
-    if (plugins !== undefined) staged.plugins = plugins;
-    const instructions = stagedInstructions(arm);
-    if (instructions !== undefined) staged.instructions = instructions;
-    return staged;
-}
-
-/**
- * A campaign with source paths erased: identities are staged content, not the
- * developer's checkout paths.
- * @param bundle The validated campaign and suite.
- * @returns The normalised campaign stored in the manifest.
- */
-export function normaliseCampaign(bundle: CampaignBundle): Campaign {
-    const campaign: Campaign = {
-        schemaVersion: 1,
-        campaignId: bundle.campaign.campaignId,
-        suite: {
-            path: "suite.json",
-            ...(bundle.declaredSuiteSha256 === null
-                ? {}
-                : { sha256: bundle.declaredSuiteSha256 }),
-        },
-        subjects: bundle.campaign.subjects.map(stagedArm),
-        schedule: bundle.campaign.schedule,
-        runtime: bundle.campaign.runtime,
-        budgets: bundle.campaign.budgets,
-        assessment: bundle.campaign.assessment,
-    };
-    if (bundle.campaign.permissions !== undefined) {
-        campaign.permissions = bundle.campaign.permissions;
-    }
-    if (bundle.campaign.stopOnFirstFailure !== undefined) {
-        campaign.stopOnFirstFailure = bundle.campaign.stopOnFirstFailure;
-    }
-    if (bundle.campaign.stopPolicy !== undefined) {
-        campaign.stopPolicy = bundle.campaign.stopPolicy;
-    }
-    return campaign;
 }
 
 /** Write a file, creating its parent directory. */
@@ -804,11 +717,6 @@ export function prepareCampaign(
     }
 }
 
-/** The hash of a prepared manifest's canonical content. */
-export function manifestSha256(manifest: PreparedManifest): string {
-    return sha256Of(manifest);
-}
-
 /** Read the prepared manifest. */
 export function loadPreparedManifest(
     root: string,
@@ -915,23 +823,4 @@ function primaryCheckDifferences(
     return inventoryDifferences(checker, testCase.primaryCheck.inventory, {
         version,
     }).map((difference) => `primary-checks/${testCase.caseId}: ${difference}`);
-}
-
-/** The canonical text of a prepared manifest, for receipts and displays. */
-export function manifestText(manifest: PreparedManifest): string {
-    return canonicalJson(manifest);
-}
-
-/** A human-readable staging summary. */
-export function prepareSummary(manifest: PreparedManifest): string {
-    return [
-        `campaign ${manifest.campaignId} (suite ${manifest.suiteId})`,
-        `${manifest.subjects.length} arm(s), ${manifest.cases.length} case(s)`,
-        `manifest ${manifestSha256(manifest)}`,
-    ].join("\n");
-}
-
-/** A path's basename, used in diagnostics without exposing an absolute path. */
-export function displayPath(path: string): string {
-    return basename(resolve(path));
 }
