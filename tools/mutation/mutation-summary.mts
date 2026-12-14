@@ -47,7 +47,7 @@ function fanOutOf(values: readonly number[]): FanOut | null {
         count: sorted.length,
         median,
         p90: sorted[p90Index] ?? 0,
-        max: sorted[sorted.length - 1] ?? 0,
+        max: sorted.at(-1) ?? 0,
     };
 }
 
@@ -71,7 +71,7 @@ function notCoveringTests(report: Report): string[] {
             );
         })
         .map(([file]) => file)
-        .sort();
+        .sort((left, right) => left.localeCompare(right));
 }
 
 const [reportPath, lcovPath, outDir] = process.argv.slice(2);
@@ -218,8 +218,9 @@ if (timeoutFanOut !== null) {
     );
 }
 if (notCovering.length > 0) {
+    const files = notCovering.map((file) => `\`${file}\``).join(", ");
     lines.push(
-        `Tests covering no mutants (NotCovering): **${notCovering.length}** — ${notCovering.map((file) => `\`${file}\``).join(", ")}.`,
+        `Tests covering no mutants (NotCovering): **${notCovering.length}** — ${files}.`,
     );
 }
 
