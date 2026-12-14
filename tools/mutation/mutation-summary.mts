@@ -16,11 +16,62 @@ interface Mutant {
     replacement: string;
     status: "Killed" | "Survived" | "Timeout" | "NoCoverage" | string;
     static?: boolean;
+    coveredBy?: readonly string[];
     location: { start: { line: number; column: number } };
 }
 
 interface Report {
     files: Record<string, { mutants: Mutant[] }>;
+    testFiles?: Record<string, { tests?: readonly { id?: string }[] }>;
+}
+
+interface FanOut {
+    count: number;
+    median: number;
+    p90: number;
+    max: number;
+}
+
+function fanOutOf(values: readonly number[]): FanOut | null {
+    if (values.length === 0) {
+        return null;
+    }
+    const sorted = [...values].sort((left, right) => left - right);
+    const middle = Math.floor(sorted.length / 2);
+    const median =
+        sorted.length % 2 === 0
+            ? ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2
+            : (sorted[middle] ?? 0);
+    const p90Index = Math.max(0, Math.ceil(sorted.length * 0.9) - 1);
+    return {
+        count: sorted.length,
+        median,
+        p90: sorted[p90Index] ?? 0,
+        max: sorted.at(-1) ?? 0,
+    };
+}
+
+function notCoveringTests(report: Report): string[] {
+    const covered = new Set<string>();
+    for (const data of Object.values(report.files)) {
+        for (const mutant of data.mutants) {
+            for (const id of mutant.coveredBy ?? []) {
+                covered.add(id);
+            }
+        }
+    }
+    return Object.entries(report.testFiles ?? {})
+        .filter(([, data]) => {
+            const tests = data.tests ?? [];
+            return (
+                tests.length > 0 &&
+                tests.every(
+                    (test) => test.id === undefined || !covered.has(test.id),
+                )
+            );
+        })
+        .map(([file]) => file)
+        .sort((left, right) => left.localeCompare(right));
 }
 
 const [reportPath, lcovPath, outDir] = process.argv.slice(2);
@@ -75,8 +126,14 @@ const rows: Row[] = [];
 const survivorRows: string[] = ["file,line,column,status,mutator,replacement"];
 const mutantTotals: Record<string, number> = {};
 const survivorsByMutator: Record<string, number> = {};
+const timeoutCoveredBy: number[] = [];
 
 for (const [file, data] of Object.entries(report.files)) {
+    for (const mutant of data.mutants) {
+        if (mutant.status === "Timeout") {
+            timeoutCoveredBy.push(mutant.coveredBy?.length ?? 0);
+        }
+    }
     const count = (status: string) =>
         data.mutants.filter((m) => m.status === status).length;
     const killed = count("Killed");
@@ -152,6 +209,20 @@ for (const row of rows) {
 lines.push(
     `| **All** | **${total}** | **${killed}** | **${survived}** | **${timeout}** | **${noCoverage}** | **${(((killed + timeout) / total) * 100).toFixed(2)}%** | **${(((killed + timeout) / (killed + timeout + survived)) * 100).toFixed(2)}%** | — | — |`,
 );
+const timeoutFanOut = fanOutOf(timeoutCoveredBy);
+const notCovering = notCoveringTests(report);
+if (timeoutFanOut !== null) {
+    lines.push(
+        "",
+        `Timeout coveredBy fan-out: median **${timeoutFanOut.median}**, p90 **${timeoutFanOut.p90}**, max ${timeoutFanOut.max} (n=${timeoutFanOut.count}).`,
+    );
+}
+if (notCovering.length > 0) {
+    const files = notCovering.map((file) => `\`${file}\``).join(", ");
+    lines.push(
+        `Tests covering no mutants (NotCovering): **${notCovering.length}** — ${files}.`,
+    );
+}
 
 const mutators = Object.entries(survivorsByMutator).sort((a, b) => b[1] - a[1]);
 
@@ -162,6 +233,14 @@ writeFileSync(join(outDir, "survivors.csv"), survivorRows.join("\n") + "\n");
 console.log(
     `total=${total} killed=${killed} survived=${survived} timeout=${timeout} noCoverage=${noCoverage}`,
 );
+if (timeoutFanOut !== null) {
+    console.log(
+        `timeoutFanOut=median=${timeoutFanOut.median} p90=${timeoutFanOut.p90} max=${timeoutFanOut.max} n=${timeoutFanOut.count}`,
+    );
+}
+if (notCovering.length > 0) {
+    console.log(`notCoveringTests=${notCovering.join(",")}`);
+}
 console.log(`statuses: ${JSON.stringify(mutantTotals)}`);
 console.log(`top modules by survivors:`);
 for (const row of rows.slice(0, 12)) {

@@ -13,7 +13,14 @@
                 "line": 99,
                 "branch": 96,
                 "function": 99
-            }
+            },
+            "source": ["src/**/*.ts"],
+            "exclude": [
+                "**/*.test.ts",
+                "src/contracts/types.ts",
+                "src/evaluators/docs/index.ts",
+                "src/index.ts"
+            ]
         }
     },
     "node": {
@@ -30,6 +37,40 @@
         ]
     },
     "purity": {
+        "pureModules": [
+            "src/adapters/opencode/runtime-pure.ts",
+            "src/adapters/podman/image-pure.ts",
+            "src/campaign/assess-pure.ts",
+            "src/campaign/eligibility.ts",
+            "src/campaign/inventory-pure.ts",
+            "src/campaign/judge-pure.ts",
+            "src/campaign/ledger-pure.ts",
+            "src/campaign/plan.ts",
+            "src/campaign/primary-record.ts",
+            "src/campaign/run-pure.ts",
+            "src/campaign/stop-policy.ts",
+            "src/evidence/source-identity-pure.ts",
+            "src/evaluators/docs/blinding.ts",
+            "src/reporting/report-calculation.ts",
+            "src/reporting/report-pure.ts"
+        ],
+        "layers": [
+            { "rank": 0, "selectors": ["src/contracts/**"] },
+            {
+                "rank": 1,
+                "selectors": [
+                    "src/adapters/**",
+                    "src/campaign/**",
+                    "src/evidence/**",
+                    "src/evaluators/**"
+                ]
+            },
+            {
+                "rank": 2,
+                "selectors": ["src/reporting/**", "src/cli/**"]
+            },
+            { "rank": 3, "selectors": ["src/index.ts"] }
+        ],
         "effects": {
             "scope": ["src/**"],
             "allow": {

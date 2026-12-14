@@ -121,14 +121,13 @@ directory; previews remove what they create on success, refusal and throw.
 Mutable maps, arrays, parsers, hashes and private accumulators are ordinary
 calculation state, not shared ownership.
 
-The explicit pure-module boundary is asserted by
-`tests/unit/purity-boundary.test.ts`. It follows runtime imports, re-exports and
-literal dynamic imports, ignores erased type-only edges, and rejects ambient
-clock/random/environment/cwd access and effectful builtins. It is a static
-syntactic check, not a proof: computed dynamic imports are refused
-conservatively, bare external modules are refused because their purity is not
-statically known, and effects reached through an opaque passed function are
-outside its view.
+The explicit pure-module boundary is declared in `.defined.json`
+`purity.pureModules` and enforced by the `defined` gate's `defined/pure-module`
+rule. It follows runtime imports, re-exports and literal dynamic imports,
+ignores erased type-only edges, and rejects ambient clock/random/environment/cwd
+access and effectful builtins. It is a static syntactic check, not a proof:
+computed dynamic imports are refused conservatively, and effects reached
+through an opaque passed function are outside its view.
 
 ## Evidence, lifecycle and execution seams
 
