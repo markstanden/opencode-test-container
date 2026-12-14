@@ -42,9 +42,10 @@ handle does not authorise releasing or advancing a newer owner's resource. A
 command that stages temporaries owns their creation and cleanup, or takes a
 caller-owned directory and documents it.
 
-Pure calculation modules are listed in `tests/unit/purity-boundary.test.ts`.
-Start there before adding clock, environment, randomness or I/O to a module
-that claims to calculate.
+Pure calculation modules are listed in `.defined.json` `purity.pureModules`
+and enforced by the `defined` gate's `defined/pure-module` rule. Start there
+before adding clock, environment, randomness or I/O to a module that claims to
+calculate.
 
 ## Testing
 

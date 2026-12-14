@@ -51,7 +51,10 @@ export default {
     // spawns children can accumulate orphans if the exclusion list is wrong.
     concurrency: 10,
     dryRunTimeoutMinutes: 10,
-    timeoutMS: 5000,
+    // Estate comparability pin (2026-12-13): a timeout at high fan-out is a
+    // budget expiry, not a survivor. The trial arm in stryker-trial.config.mjs
+    // overrides timeoutFactor to 0 for an isolated comparison.
+    timeoutMS: 10000,
     timeoutFactor: 0.1,
     thresholds: { high: 100, low: 0, break: null },
     // Resumable: a completed or interrupted run writes a partial report here;

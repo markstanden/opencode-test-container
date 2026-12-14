@@ -115,7 +115,13 @@ shipping TypeScript and are outside the scope.
 
 Report killed and timeout separately. A rising score can hide a fall in raw
 kills: infinite-loop mutants move from killed to timeout, and Stryker counts
-both as kills. The raw counts are the finding, not the percentage.
+both as kills. The raw counts are the finding, not the percentage. The summary
+also prints timeout `coveredBy` median/p90 fan-out and lists `NotCovering`
+tests (passed tests that cover no mutant) plainly.
+
+The `mutation:trial` script runs the isolated comparison arm with
+`timeoutFactor: 0` and separate report/sandbox paths; never mix it into the
+estate baseline.
 
 ## Before merging the harness
 
