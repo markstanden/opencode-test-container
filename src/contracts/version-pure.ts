@@ -1,6 +1,6 @@
-import { join } from "node:path";
+import { dirnameOfPath } from "./paths-pure.ts";
 
 /** The installed package root, two levels above this module. */
 export function packageRoot(): string {
-    return join(import.meta.dirname, "..", "..");
+    return dirnameOfPath(dirnameOfPath(import.meta.dirname));
 }

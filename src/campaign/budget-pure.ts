@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
-import { join } from "node:path";
+import { sha256Bytes } from "../contracts/canonical.ts";
+import { joinPath } from "../contracts/paths-pure.ts";
 import type { BudgetClaim, BudgetKind } from "./budget.ts";
 
 /** The claim filename for one index. */
@@ -9,12 +9,12 @@ export function claimFileName(kind: BudgetKind, index: number): string {
 
 /** The key lock filename for one logical attempt. */
 export function keyLockName(kind: BudgetKind, key: string): string {
-    return `${kind}-key-${createHash("sha256").update(key, "utf8").digest("hex").slice(0, 16)}.lock`;
+    return `${kind}-key-${sha256Bytes(key).slice(0, 16)}.lock`;
 }
 
 /** The directory holding one kind's claims. */
 export function claimDir(root: string, kind: BudgetKind): string {
-    return join(root, kind);
+    return joinPath(root, kind);
 }
 
 /**

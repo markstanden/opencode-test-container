@@ -1,5 +1,5 @@
-import { dirname, isAbsolute, resolve } from "node:path";
 import { environmentNameProblem } from "./env.ts";
+import { dirnameOfPath, isAbsolutePath, resolvePath } from "./paths-pure.ts";
 import type {
     Arm,
     AssessmentKind,
@@ -56,7 +56,7 @@ export function isText(value: unknown): value is string {
  * @returns True for a safe relative path.
  */
 export function isSafeRelativePath(value: unknown): value is string {
-    if (!isText(value) || isAbsolute(value) || value.includes("\0")) {
+    if (!isText(value) || isAbsolutePath(value) || value.includes("\0")) {
         return false;
     }
     const normalised = value.replaceAll("\\", "/");
@@ -610,7 +610,6 @@ export function validateSuite(value: unknown): Parsed<Suite> {
 function parseSkills(
     value: unknown,
     where: string,
-    base: string,
     problems: string[],
 ): SkillSubject[] {
     if (value === undefined) return [];
@@ -636,7 +635,7 @@ function parseSkills(
             return [];
         }
         seen.add(id);
-        return [{ id, path: resolve(base, entry.path) }];
+        return [{ id, path: entry.path }];
     });
 }
 
@@ -662,7 +661,6 @@ function pluginProblems(
 function pluginSubject(
     entry: Record<string, unknown>,
     id: string,
-    base: string,
 ): PluginSubject {
     const include = Array.isArray(entry.include)
         ? { include: entry.include.filter(isText) }
@@ -671,7 +669,7 @@ function pluginSubject(
         entry.options === undefined ? {} : { options: entry.options };
     return {
         id,
-        path: resolve(base, entry.path as string),
+        path: entry.path as string,
         ...include,
         ...options,
     };
@@ -682,7 +680,6 @@ function parsePluginEntry(
     value: unknown,
     index: number,
     where: string,
-    base: string,
     problems: string[],
 ): PluginSubject[] {
     const at = `${where}.plugins[${index}]`;
@@ -697,14 +694,13 @@ function parsePluginEntry(
     }
     if (id === undefined) return [];
     pluginProblems(value, at, problems);
-    return [pluginSubject(value, id, base)];
+    return [pluginSubject(value, id)];
 }
 
 /** Parse one arm's plugin declarations. */
 function parsePlugins(
     value: unknown,
     where: string,
-    base: string,
     problems: string[],
 ): PluginSubject[] {
     if (value === undefined) return [];
@@ -713,7 +709,7 @@ function parsePlugins(
         return [];
     }
     return value.flatMap((entry, index) =>
-        parsePluginEntry(entry, index, where, base, problems),
+        parsePluginEntry(entry, index, where, problems),
     );
 }
 
@@ -721,7 +717,6 @@ function parsePlugins(
 function parseInstructions(
     value: unknown,
     where: string,
-    base: string,
     problems: string[],
 ): InstructionSubject[] {
     if (value === undefined) return [];
@@ -749,7 +744,7 @@ function parseInstructions(
         return [
             {
                 id,
-                path: resolve(base, entry.path),
+                path: entry.path,
                 as: destination,
             },
         ];
@@ -760,14 +755,12 @@ function parseInstructions(
  * Parse and validate one arm's subject declarations.
  * @param value The parsed arm.
  * @param where The diagnostic path.
- * @param base Directory for relative sources.
  * @param problems The accumulating findings.
  * @returns The arm, or null when its identity is unusable.
  */
 function parseArm(
     value: unknown,
     where: string,
-    base: string,
     problems: string[],
 ): Arm | null {
     if (!isRecord(value)) {
@@ -776,14 +769,9 @@ function parseArm(
     }
     const armId = requiredId(value, "armId", where, problems);
     if (armId === undefined) return null;
-    const skills = parseSkills(value.skills, where, base, problems);
-    const plugins = parsePlugins(value.plugins, where, base, problems);
-    const instructions = parseInstructions(
-        value.instructions,
-        where,
-        base,
-        problems,
-    );
+    const skills = parseSkills(value.skills, where, problems);
+    const plugins = parsePlugins(value.plugins, where, problems);
+    const instructions = parseInstructions(value.instructions, where, problems);
     return {
         armId,
         ...(skills.length > 0 ? { skills } : {}),
@@ -958,23 +946,14 @@ function suiteRefOf(
 }
 
 /** Parse the campaign's arms. */
-function subjectsOf(
-    value: unknown,
-    baseDir: string,
-    problems: string[],
-): Arm[] {
+function subjectsOf(value: unknown, problems: string[]): Arm[] {
     if (!Array.isArray(value) || value.length === 0) {
         problems.push("campaign.subjects must be a non-empty array");
         return [];
     }
     const seen = new Set<string>();
     return value.flatMap((entry, index) => {
-        const arm = parseArm(
-            entry,
-            `campaign.subjects[${index}]`,
-            baseDir,
-            problems,
-        );
+        const arm = parseArm(entry, `campaign.subjects[${index}]`, problems);
         if (arm === null) return [];
         if (seen.has(arm.armId)) {
             problems.push(`duplicate armId ${arm.armId}`);
@@ -1290,6 +1269,30 @@ function campaignPartsComplete(parts: {
     );
 }
 
+/** Resolve one arm's declared source paths against the campaign directory. */
+function resolveArmSources(arm: Arm, baseDir: string): Arm {
+    const resolved: Arm = { armId: arm.armId };
+    if (arm.skills !== undefined) {
+        resolved.skills = arm.skills.map((skill) => ({
+            ...skill,
+            path: resolvePath(baseDir, skill.path),
+        }));
+    }
+    if (arm.plugins !== undefined) {
+        resolved.plugins = arm.plugins.map((plugin) => ({
+            ...plugin,
+            path: resolvePath(baseDir, plugin.path),
+        }));
+    }
+    if (arm.instructions !== undefined) {
+        resolved.instructions = arm.instructions.map((instruction) => ({
+            ...instruction,
+            path: resolvePath(baseDir, instruction.path),
+        }));
+    }
+    return resolved;
+}
+
 /**
  * Validate a campaign document, before its suite is resolved.
  * @param value The parsed JSON value.
@@ -1309,7 +1312,7 @@ export function validateCampaign(
     }
     const campaignId = requiredId(value, "campaignId", "campaign", problems);
     const suiteRef = suiteRefOf(value.suite, problems);
-    const arms = subjectsOf(value.subjects, baseDir, problems);
+    const arms = subjectsOf(value.subjects, problems);
     const slots = scheduleSlotsOf(value.schedule, problems);
     const runtime = parseRuntime(value.runtime, problems);
     const budgets = budgetsOf(value.budgets, slots.length, problems);
@@ -1336,7 +1339,7 @@ export function validateCampaign(
             schemaVersion: 1,
             campaignId: campaignId as string,
             suite: suiteRef as Campaign["suite"],
-            subjects: arms,
+            subjects: arms.map((arm) => resolveArmSources(arm, baseDir)),
             schedule: { kind: "explicit", slots },
             runtime: runtime as RuntimeSpec,
             budgets: budgets as Campaign["budgets"],
@@ -1414,7 +1417,10 @@ export function validateBundle(
     campaignPath: string,
     suitePath: string,
 ): Parsed<CampaignBundle> {
-    const campaign = validateCampaign(campaignValue, dirname(campaignPath));
+    const campaign = validateCampaign(
+        campaignValue,
+        dirnameOfPath(campaignPath),
+    );
     const suite = validateSuite(suiteValue);
     if (!campaign.ok || !suite.ok) {
         return {

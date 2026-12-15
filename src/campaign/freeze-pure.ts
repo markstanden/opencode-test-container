@@ -1,4 +1,4 @@
-import { join } from "node:path";
+import { joinPath } from "../contracts/paths-pure.ts";
 import { sha256Of } from "../contracts/canonical.ts";
 import type { FreezeIdentity } from "./freeze.ts";
 
@@ -9,5 +9,5 @@ export function freezeIdentity(record: FreezeIdentity): string {
 
 /** Path of the freeze receipt. */
 export function frozenPath(root: string): string {
-    return join(root, "prepare", "frozen.json");
+    return joinPath(root, "prepare", "frozen.json");
 }

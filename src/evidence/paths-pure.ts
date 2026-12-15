@@ -7,7 +7,11 @@
  * a child literally named `..cache` is still a child and `evidence` never
  * matches `evidence-archive`.
  */
-import { isAbsolute, join, relative, sep } from "node:path";
+import {
+    isAbsolutePath,
+    joinPath,
+    relativePath,
+} from "../contracts/paths-pure.ts";
 
 /**
  * Whether a relative path stays at or below the directory it was resolved
@@ -18,8 +22,8 @@ import { isAbsolute, join, relative, sep } from "node:path";
  */
 export function relativeWithin(rel: string): boolean {
     if (rel === "") return true;
-    if (isAbsolute(rel)) return false;
-    return !rel.split(sep).includes("..");
+    if (isAbsolutePath(rel)) return false;
+    return !rel.split(/[\\/]/u).includes("..");
 }
 
 /**
@@ -29,42 +33,42 @@ export function relativeWithin(rel: string): boolean {
  * @returns True when every relative component stays below `parent`.
  */
 export function pathWithin(parent: string, child: string): boolean {
-    return relativeWithin(relative(parent, child));
+    return relativeWithin(relativePath(parent, child));
 }
 
 /** The evidence directory for one campaign root. */
 export function evidenceRoot(root: string): string {
-    return join(root, "evidence");
+    return joinPath(root, "evidence");
 }
 
 /** The append-only attempt ledger. */
 export function ledgerPath(root: string): string {
-    return join(root, "evidence", "ATTEMPTS.jsonl");
+    return joinPath(root, "evidence", "ATTEMPTS.jsonl");
 }
 
 /** The shared admission lock. */
 export function admissionLockPath(root: string): string {
-    return join(root, "evidence", "ADMISSION.lock");
+    return joinPath(root, "evidence", "ADMISSION.lock");
 }
 
 /** The root of per-slot trial evidence. */
 export function trialsRoot(root: string): string {
-    return join(root, "evidence", "trials");
+    return joinPath(root, "evidence", "trials");
 }
 
 /** One trial's evidence directory. */
 export function trialDirectory(root: string, slotId: string): string {
-    return join(root, "evidence", "trials", slotId);
+    return joinPath(root, "evidence", "trials", slotId);
 }
 
 /** The root of per-slot judge evidence. */
 export function judgeRoot(root: string): string {
-    return join(root, "evidence", "judgements");
+    return joinPath(root, "evidence", "judgements");
 }
 
 /** One slot's judge directory. */
 export function judgeDirectory(root: string, slotId: string): string {
-    return join(root, "evidence", "judgements", slotId);
+    return joinPath(root, "evidence", "judgements", slotId);
 }
 
 /** One judge attempt's directory. */
@@ -73,32 +77,32 @@ export function judgeAttemptDirectory(
     slotId: string,
     attemptId: string,
 ): string {
-    return join(root, "evidence", "judgements", slotId, attemptId);
+    return joinPath(root, "evidence", "judgements", slotId, attemptId);
 }
 
 /** One slot's checked selection record. */
 export function selectionPath(root: string, slotId: string): string {
-    return join(root, "evidence", "judgements", slotId, "selection.json");
+    return joinPath(root, "evidence", "judgements", slotId, "selection.json");
 }
 
 /** One slot's registered judge packet. */
 export function packetPath(root: string, slotId: string): string {
-    return join(root, "evidence", "judgements", slotId, "packet.md");
+    return joinPath(root, "evidence", "judgements", slotId, "packet.md");
 }
 
 /** One slot's durable assessment record. */
 export function assessmentPath(root: string, slotId: string): string {
-    return join(root, "evidence", "assessments", `${slotId}.json`);
+    return joinPath(root, "evidence", "assessments", `${slotId}.json`);
 }
 
 /** The assessment directory. */
 export function assessmentsRoot(root: string): string {
-    return join(root, "evidence", "assessments");
+    return joinPath(root, "evidence", "assessments");
 }
 
 /** The root of durable dispatch claims. */
 export function claimsRoot(root: string): string {
-    return join(root, "evidence");
+    return joinPath(root, "evidence");
 }
 
 /** One claim directory for a claim kind. */
@@ -106,5 +110,5 @@ export function claimsDirectory(
     root: string,
     kind: "trial" | "judge" | "recovery",
 ): string {
-    return join(root, "evidence", kind);
+    return joinPath(root, "evidence", kind);
 }
