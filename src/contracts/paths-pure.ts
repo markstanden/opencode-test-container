@@ -21,10 +21,7 @@ function applySegment(path: NormalisedPath, part: string): void {
         path.segments.push(part);
         return;
     }
-    if (
-        path.segments.length > 0 &&
-        path.segments[path.segments.length - 1] !== ".."
-    ) {
+    if (path.segments.length > 0 && path.segments.at(-1) !== "..") {
         path.segments.pop();
         return;
     }
