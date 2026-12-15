@@ -117,32 +117,37 @@ function slotSelector(name: string, raw: string): string[] {
     return parts;
 }
 
-/** Apply one value-bearing option; false when the argument is unknown. */
+/** Apply one value-bearing option; null when the argument is unknown. */
 function applyOption(
     options: CliOptions,
     arg: string,
     args: string[],
-): boolean {
+): CliOptions | null {
     switch (arg) {
         case "--campaign":
-            options.campaign = takeOptionValue(arg, args);
-            return true;
+            return { ...options, campaign: takeOptionValue(arg, args) };
         case "--root":
-            options.root = takeOptionValue(arg, args);
-            return true;
+            return { ...options, root: takeOptionValue(arg, args) };
         case "--out":
-            options.out = takeOptionValue(arg, args);
-            return true;
+            return { ...options, out: takeOptionValue(arg, args) };
         case "--slot":
-            options.slots.push(
-                ...slotSelector(arg, takeOptionValue(arg, args)),
-            );
-            return true;
+            return {
+                ...options,
+                slots: [
+                    ...options.slots,
+                    ...slotSelector(arg, takeOptionValue(arg, args)),
+                ],
+            };
         case "--passthrough":
-            options.passthrough.push(takeOptionValue(arg, args));
-            return true;
+            return {
+                ...options,
+                passthrough: [
+                    ...options.passthrough,
+                    takeOptionValue(arg, args),
+                ],
+            };
         default:
-            return false;
+            return null;
     }
 }
 
@@ -154,26 +159,53 @@ function commandOf(first: string): Command {
     return first as Command;
 }
 
+/** Apply one boolean flag, or null when the argument is value-bearing. */
+function applyFlag(options: CliOptions, arg: string): CliOptions | null {
+    if (arg === "--help" || arg === "-h") {
+        return {
+            ...options,
+            help: true,
+            provided: [...options.provided, "--help"],
+        };
+    }
+    if (arg === "--json") {
+        return {
+            ...options,
+            json: true,
+            provided: [...options.provided, arg],
+        };
+    }
+    if (arg === "--dry-run") {
+        return {
+            ...options,
+            dryRun: true,
+            provided: [...options.provided, arg],
+        };
+    }
+    return null;
+}
+
 /** Apply every remaining argument to the options. */
-function parseOptionLoop(options: CliOptions, args: string[]): void {
+function parseOptionLoop(options: CliOptions, args: string[]): CliOptions {
+    let current = options;
     while (args.length > 0) {
         const arg = args.shift();
         if (arg === undefined) break;
-        if (arg === "--help" || arg === "-h") {
-            options.help = true;
-            options.provided.push("--help");
-        } else if (arg === "--json") {
-            options.json = true;
-            options.provided.push(arg);
-        } else if (arg === "--dry-run") {
-            options.dryRun = true;
-            options.provided.push(arg);
-        } else if (!applyOption(options, arg, args)) {
-            throw new UsageError(`unknown option ${arg}`);
-        } else {
-            options.provided.push(arg);
+        const flagged = applyFlag(current, arg);
+        if (flagged !== null) {
+            current = flagged;
+            continue;
         }
+        const applied = applyOption(current, arg, args);
+        if (applied === null) {
+            throw new UsageError(`unknown option ${arg}`);
+        }
+        current = {
+            ...applied,
+            provided: [...applied.provided, arg],
+        };
     }
+    return current;
 }
 
 /**
@@ -208,20 +240,21 @@ export function parseArgsWithDefaults(
     argv: readonly string[],
     defaults: CliDefaults,
 ): CliOptions {
-    const options = defaultOptions(defaults);
     const args = [...argv];
     const first = args.shift();
     if (first === undefined || first === "--help" || first === "-h") {
-        return options;
+        return defaultOptions(defaults);
     }
     if (first === "--version" || first === "-v") {
-        options.command = "version";
-        return options;
+        return { ...defaultOptions(defaults), command: "version" };
     }
-    options.command = commandOf(first);
-    parseOptionLoop(options, args);
-    assertCommandIntent(options);
-    return options;
+    const options = {
+        ...defaultOptions(defaults),
+        command: commandOf(first),
+    };
+    const parsed = parseOptionLoop(options, args);
+    assertCommandIntent(parsed);
+    return parsed;
 }
 
 /** A command-line usage refusal. */

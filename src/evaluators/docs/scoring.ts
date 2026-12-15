@@ -897,17 +897,38 @@ const emptyOutcomes = (): Record<DocumentationOutcome, number> => ({
 });
 
 /** Add one trial's outcome and task counts to the summary. */
-function countTrial(summary: ArmSummary, trial: ScoredTrial): void {
-    if (trial.planned) summary.planned += 1;
+function countTrial(summary: ArmSummary, trial: ScoredTrial): ArmSummary {
+    let next = summary;
+    if (trial.planned) next = { ...next, planned: next.planned + 1 };
     if (trial.usable) {
-        summary.completed += 1;
-        summary.usable += 1;
+        next = {
+            ...next,
+            completed: next.completed + 1,
+            usable: next.usable + 1,
+        };
     }
-    if (trial.outcome !== undefined) summary.outcomes[trial.outcome] += 1;
-    if (trial.primary === "pass") summary.primaryPass += 1;
-    if (trial.primary === "fail") summary.primaryFail += 1;
-    if (trial.primary === "unknown") summary.primaryUnknown += 1;
-    if (trial.guardrailBreach) summary.guardrailBreaches += 1;
+    if (trial.outcome !== undefined) {
+        next = {
+            ...next,
+            outcomes: {
+                ...next.outcomes,
+                [trial.outcome]: next.outcomes[trial.outcome] + 1,
+            },
+        };
+    }
+    if (trial.primary === "pass") {
+        next = { ...next, primaryPass: next.primaryPass + 1 };
+    }
+    if (trial.primary === "fail") {
+        next = { ...next, primaryFail: next.primaryFail + 1 };
+    }
+    if (trial.primary === "unknown") {
+        next = { ...next, primaryUnknown: next.primaryUnknown + 1 };
+    }
+    if (trial.guardrailBreach) {
+        next = { ...next, guardrailBreaches: next.guardrailBreaches + 1 };
+    }
+    return next;
 }
 
 /** Add one trial's utility, keeping unassessed slots as bounds. */
@@ -915,16 +936,21 @@ function addTrialUtility(
     summary: ArmSummary,
     trial: ScoredTrial,
     weights: UtilityWeights,
-): void {
+): ArmSummary {
     const utility = trialUtility(trial, weights);
     if (utility.assessed) {
-        summary.assessed += 1;
-        summary.total += utility.score;
-        return;
+        return {
+            ...summary,
+            assessed: summary.assessed + 1,
+            total: summary.total + utility.score,
+        };
     }
-    if (!trial.planned) return;
-    summary.missingLow += utility.low;
-    summary.missingHigh += utility.high;
+    if (!trial.planned) return summary;
+    return {
+        ...summary,
+        missingLow: summary.missingLow + utility.low,
+        missingHigh: summary.missingHigh + utility.high,
+    };
 }
 
 /**
@@ -940,7 +966,7 @@ export function summariseArm(
     trials: ScoredTrial[],
     weights: UtilityWeights = DEFAULT_WEIGHTS,
 ): ArmSummary {
-    const summary: ArmSummary = {
+    let summary: ArmSummary = {
         arm: trials[0]?.arm ?? "",
         planned: 0,
         attempted: 0,
@@ -959,14 +985,15 @@ export function summariseArm(
         missingHigh: 0,
     };
     for (const trial of trials) {
-        countTrial(summary, trial);
-        addTrialUtility(summary, trial, weights);
+        summary = addTrialUtility(countTrial(summary, trial), trial, weights);
     }
-    summary.meanPerPlanned =
-        summary.planned === 0 ? null : summary.total / summary.planned;
-    summary.meanPerAssessed =
-        summary.assessed === 0 ? null : summary.total / summary.assessed;
-    return summary;
+    return {
+        ...summary,
+        meanPerPlanned:
+            summary.planned === 0 ? null : summary.total / summary.planned,
+        meanPerAssessed:
+            summary.assessed === 0 ? null : summary.total / summary.assessed,
+    };
 }
 
 /**

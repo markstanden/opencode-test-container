@@ -1,4 +1,4 @@
-import { basename, resolve } from "node:path";
+import { basenameOfPath } from "../contracts/paths-pure.ts";
 import { canonicalJson, sha256Of } from "../contracts/canonical.ts";
 import type { Arm, Campaign, CampaignBundle } from "../contracts/types.ts";
 import type { PreparedManifest } from "./prepare.ts";
@@ -116,5 +116,5 @@ export function prepareSummary(manifest: PreparedManifest): string {
 
 /** A path's basename, used in diagnostics without exposing an absolute path. */
 export function displayPath(path: string): string {
-    return basename(resolve(path));
+    return basenameOfPath(path);
 }

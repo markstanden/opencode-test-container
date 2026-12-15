@@ -1,10 +1,10 @@
-import { isAbsolute } from "node:path";
+import { isAbsolutePath } from "../../contracts/paths-pure.ts";
 import { type ContainerPlan, type Mount } from "./plan.ts";
 
 /** Check one mount's path syntax: absolute paths, no comma, no NUL. */
 export function mountSyntaxProblems(mount: Mount): string[] {
     const problems: string[] = [];
-    if (!isAbsolute(mount.source) || !isAbsolute(mount.target)) {
+    if (!isAbsolutePath(mount.source) || !isAbsolutePath(mount.target)) {
         problems.push(
             `mount ${mount.source} -> ${mount.target} must use absolute paths`,
         );

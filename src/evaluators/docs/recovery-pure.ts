@@ -1,5 +1,4 @@
-import { createHash } from "node:crypto";
-
+import { sha256Bytes } from "../../contracts/canonical.ts";
 /** The policy schema version this module understands. */
 export const RECOVERY_POLICY_VERSION = 1;
 
@@ -161,7 +160,5 @@ function normalisedPolicy(value: Record<string, unknown>): RecoveryPolicy {
  * @returns The SHA-256 of its canonical JSON.
  */
 export function recoveryPolicySha256(policy: RecoveryPolicy): string {
-    return createHash("sha256")
-        .update(JSON.stringify(policy), "utf8")
-        .digest("hex");
+    return sha256Bytes(JSON.stringify(policy));
 }
