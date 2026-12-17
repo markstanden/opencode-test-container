@@ -1,5 +1,6 @@
 import { sha256Of } from "../contracts/canonical.ts";
 import { displayValue } from "../contracts/display.ts";
+import type { StoredAssessment } from "../campaign/assess.ts";
 import type { Report } from "./report.ts";
 
 /** The slot table rows. */
@@ -108,6 +109,35 @@ export function reportIdentity(report: Report): string {
 /** Ensure a report's identity still matches its content. */
 export function reportIntact(report: Report): boolean {
     return reportIdentity(report) === report.reportSha256;
+}
+
+/** The usage hash bound into metadata, or null. */
+export function boundUsageHash(
+    meta: Record<string, unknown> | null,
+): string | null {
+    return meta !== null && typeof meta.usageSha256 === "string"
+        ? meta.usageSha256
+        : null;
+}
+
+/** The expected/observed pair for either evaluator. */
+export function observedOf(assessment: StoredAssessment): {
+    expected: string;
+    observed: string;
+    counts: Record<string, number>;
+} {
+    if (assessment.kind === "skill-activation") {
+        return {
+            expected: assessment.expected,
+            observed: assessment.observed,
+            counts: assessment.counts as unknown as Record<string, number>,
+        };
+    }
+    return {
+        expected: assessment.expected,
+        observed: assessment.outcome,
+        counts: assessment.counts as unknown as Record<string, number>,
+    };
 }
 
 /**

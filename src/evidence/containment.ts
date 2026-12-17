@@ -28,6 +28,7 @@ import {
 import { join, relative, sep } from "node:path";
 import { pathWithin } from "./paths.ts";
 import { isSafeRelativePath } from "../contracts/validate-pure.ts";
+import { kindOf } from "./containment-pure.ts";
 
 export { isSafeRelativePath } from "../contracts/validate-pure.ts";
 
@@ -379,12 +380,6 @@ export type ContainedEntry =
           kind: EntryKind;
       }
     | { ok: false; problem: string };
-
-/** Classify one existing object for the final path component. */
-function kindOf(stat: Stats): "file" | "directory" | "special" {
-    if (stat.isDirectory()) return "directory";
-    return stat.isFile() ? "file" : "special";
-}
 
 /**
  * Classify one root-relative path without following a final symlink. A

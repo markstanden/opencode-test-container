@@ -3,6 +3,9 @@ import { dirname, resolve } from "node:path";
 import { sha256Bytes } from "./canonical.ts";
 import type { ObservedCampaignBundle } from "./types.ts";
 import {
+    errorText,
+    parseCampaignText,
+    readCampaignDocument,
     type Parsed,
     validateBundle,
     validateCampaign,
@@ -31,7 +34,7 @@ export function readJson(
     } catch (error) {
         return {
             ok: false,
-            problem: `${path}: ${error instanceof Error ? error.message : String(error)}`,
+            problem: `${path}: ${errorText(error)}`,
         };
     }
 }
@@ -103,47 +106,4 @@ export function loadCampaignBundle(
               },
           }
         : bundle;
-}
-
-/** One document's exact bytes and decoded text. */
-interface ReadDocument {
-    /** The bytes as read. */
-    bytes: Buffer;
-    /** The UTF-8 decoding of those bytes. */
-    text: string;
-}
-
-/** Read one original document once, preserving the historical error shape. */
-function readCampaignDocument(
-    path: string,
-    readDocument: (path: string) => Buffer,
-): { ok: true; value: ReadDocument } | { ok: false; problems: string[] } {
-    try {
-        const bytes = Buffer.from(readDocument(path));
-        return { ok: true, value: { bytes, text: bytes.toString("utf8") } };
-    } catch (error) {
-        return {
-            ok: false,
-            problems: [
-                `${path}: ${error instanceof Error ? error.message : String(error)}`,
-            ],
-        };
-    }
-}
-
-/** Parse one document's text, preserving the historical parse error shape. */
-function parseCampaignText(
-    path: string,
-    text: string,
-): { ok: true; value: unknown } | { ok: false; problems: string[] } {
-    try {
-        return { ok: true, value: JSON.parse(text) as unknown };
-    } catch (error) {
-        return {
-            ok: false,
-            problems: [
-                `${path}: ${error instanceof Error ? error.message : String(error)}`,
-            ],
-        };
-    }
 }

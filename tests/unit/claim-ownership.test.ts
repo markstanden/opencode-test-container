@@ -13,10 +13,12 @@ import { join } from "node:path";
 import {
     advanceClaim,
     claimBudget,
+    keyLockName,
     readClaims,
     releaseClaim,
     type BudgetClaim,
 } from "../../src/campaign/budget.ts";
+import { sha256Bytes } from "../../src/contracts/canonical.ts";
 
 /** Run a body with a clock that advances on every sample. */
 function withAdvancingClock<T>(body: () => T): T {
@@ -319,6 +321,55 @@ describe("claim receipt ownership", () => {
             assert.throws(
                 () => advanceClaim(ghost, "spawned"),
                 /claim lock failed/,
+            );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+});
+
+describe("claim release lock cleanup", () => {
+    it("completes release when the key lock was already removed", () => {
+        // Arrange
+        const { dir, root } = workspace();
+        const key = "slot:self";
+        const at = "2026-01-01T00:00:00.000Z";
+        const path = join(root, "trial-key-" + sha256Bytes(key).slice(0, 16));
+        const claim: BudgetClaim = {
+            kind: "trial",
+            index: 1,
+            path,
+            state: "reserved",
+            at,
+            stamp: "s1",
+            attemptId: null,
+            note: null,
+            key,
+        };
+        writeFileSync(
+            path,
+            JSON.stringify({
+                kind: "trial",
+                index: 1,
+                state: "reserved",
+                at,
+                stamp: "s1",
+                attemptId: null,
+                note: null,
+                key,
+            }) + "\n",
+            "utf8",
+        );
+        try {
+            // Act
+            const released = releaseClaim(claim);
+
+            // Assert
+            assert.equal(released, true);
+            assert.equal(existsSync(path), false);
+            assert.equal(
+                existsSync(join(root, keyLockName("trial", key))),
+                false,
             );
         } finally {
             rmSync(dir, { recursive: true, force: true });

@@ -2,28 +2,18 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { isRecord } from "../contracts/validate.ts";
 import { ledgerPath } from "../evidence/paths.ts";
+import { isEventName } from "./ledger-pure.ts";
+import type { LedgerEventName } from "./ledger-pure.ts";
 
 export { ledgerPath } from "../evidence/paths.ts";
 export {
     assessmentEvents,
     launchRefusal,
+    LEDGER_EVENTS,
+    type LedgerEventName,
     startedSlots,
     trialStarts,
 } from "./ledger-pure.ts";
-
-/** The finite ledger event names the lifecycle understands. */
-export const LEDGER_EVENTS = [
-    "trial-start",
-    "trial-end",
-    "primary-check",
-    "assessment",
-    "judge-attempt",
-    "judge-selection",
-    "close",
-] as const;
-
-/** One ledger event name. */
-export type LedgerEventName = (typeof LEDGER_EVENTS)[number];
 
 /** An append-only lifecycle event. */
 export interface LedgerEvent {
@@ -48,14 +38,6 @@ export interface LedgerRead {
     problems: string[];
     /** The closed at value. */
     closedAt: string | null;
-}
-
-/** Whether a value names a known event. */
-function isEventName(value: unknown): value is LedgerEventName {
-    return (
-        typeof value === "string" &&
-        (LEDGER_EVENTS as readonly string[]).includes(value)
-    );
 }
 
 /** Parse one non-blank ledger line into an event, or a problem. */

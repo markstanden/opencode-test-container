@@ -20,8 +20,9 @@ import { readPrimaryCheck } from "../../campaign/primary.ts";
 import { creditedOperationLines } from "./assess.ts";
 
 export { blindingProblems } from "./blinding.ts";
-import { docChanges, type LakeDocument } from "./campaign.ts";
+import type { LakeDocument } from "./campaign.ts";
 import { buildAcPrompt, type DocState } from "./scoring.ts";
+import { observeLakes, stateOfChange } from "./packet-pure.ts";
 
 /** The campaign identifiers a packet must never expose. */
 export interface BlindnessIdentity {
@@ -57,65 +58,6 @@ export function lakeDocuments(workspace: string, lakeRoot: string): LakeRead {
             path: document.path.slice(prefix.length),
             contents: document.contents,
         })),
-    };
-}
-
-/** The observed pristine/live lakes and their change, from one read per side. */
-interface LakeObservation {
-    /** The pristine documents. */
-    before: LakeDocument[];
-    /** The live documents. */
-    after: LakeDocument[];
-    /** The change between them. */
-    change: ReturnType<typeof docChanges>;
-}
-
-/**
- * Observe each side of one lake exactly once and derive the change from those
- * same collections. A caller that needs both the packet and the mutation state
- * therefore cannot mix two observations of the same side.
- * @param pristine The pristine workspace root.
- * @param live The live workspace root.
- * @param lakeRoot The lake path within each workspace.
- * @param readLakes The contained lake reader.
- * @returns The observation, or every unreadable side.
- */
-function observeLakes(
-    pristine: string,
-    live: string,
-    lakeRoot: string,
-    readLakes: LakeReader,
-): { ok: true; value: LakeObservation } | { ok: false; problems: string[] } {
-    const beforeDocs = readLakes(pristine, lakeRoot);
-    const afterDocs = readLakes(live, lakeRoot);
-    if (!beforeDocs.ok) {
-        return {
-            ok: false,
-            problems: [`pristine lake ${lakeRoot}: ${beforeDocs.problem}`],
-        };
-    }
-    if (!afterDocs.ok) {
-        return {
-            ok: false,
-            problems: [`live lake ${lakeRoot}: ${afterDocs.problem}`],
-        };
-    }
-    return {
-        ok: true,
-        value: {
-            before: beforeDocs.documents,
-            after: afterDocs.documents,
-            change: docChanges(beforeDocs.documents, afterDocs.documents),
-        },
-    };
-}
-
-/** The reported mutation state for one observed change. */
-function stateOfChange(change: ReturnType<typeof docChanges>): DocState {
-    return {
-        documentsChanged: change.documentsChanged,
-        createdPaths: change.createdPaths,
-        modifiedPaths: change.modifiedPaths,
     };
 }
 

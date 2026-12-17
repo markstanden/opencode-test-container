@@ -64,11 +64,6 @@ function put(path: string, contents: string): void {
     writeFileSync(path, contents, "utf8");
 }
 
-/** Remove one owned temporary directory. */
-function drop(directory: string): void {
-    rmSync(directory, { recursive: true, force: true });
-}
-
 // ---------------------------------------------------------------------------
 // journal.ts
 // ---------------------------------------------------------------------------
@@ -591,7 +586,7 @@ describe("docs assessment evidence reads", () => {
         // Assert
         assert.equal(assessment.usage, null);
         assert.equal(assessment.outcome, "pass");
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("treats non-object usage evidence as absent", () => {
@@ -604,7 +599,7 @@ describe("docs assessment evidence reads", () => {
 
         // Assert
         assert.equal(assessment.usage, null);
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("keeps a well-formed usage record", () => {
@@ -620,7 +615,7 @@ describe("docs assessment evidence reads", () => {
 
         // Assert
         assert.equal(assessment.usage?.inputTokens, 3);
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("invalidates an artifact that cannot be hashed", () => {
@@ -641,7 +636,7 @@ describe("docs assessment evidence reads", () => {
             ),
             assessment.reasons.join("; "),
         );
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("counts a nested add attempt the host trail recorded", () => {
@@ -672,7 +667,7 @@ describe("docs assessment evidence reads", () => {
         // Assert
         assert.equal(assessment.counts.attemptedWrites, 1);
         assert.equal(assessment.validity, "invalid");
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 });
 
@@ -710,7 +705,7 @@ describe("docs content and criterion refusals", () => {
             ),
             assessment.reasons.join("; "),
         );
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("accepts a written doc that omits its forbidden text under the default lake root", () => {
@@ -734,7 +729,7 @@ describe("docs content and criterion refusals", () => {
 
         // Assert
         assert.equal(assessment.outcome, "pass", assessment.reasons.join("; "));
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("reports a missing expected written file", () => {
@@ -755,7 +750,7 @@ describe("docs content and criterion refusals", () => {
             assessment.reasons.some((reason) => reason.includes("is missing")),
             assessment.reasons.join("; "),
         );
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("invalidates an expected target that is a directory", () => {
@@ -781,7 +776,7 @@ describe("docs content and criterion refusals", () => {
             ),
             assessment.reasons.join("; "),
         );
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("fails when no credited create write matches the target", () => {
@@ -809,7 +804,7 @@ describe("docs content and criterion refusals", () => {
             ),
             assessment.reasons.join("; "),
         );
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("accepts a credited replace write for a replace case", () => {
@@ -832,7 +827,7 @@ describe("docs content and criterion refusals", () => {
 
         // Assert
         assert.equal(assessment.outcome, "pass");
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 });
 
@@ -855,7 +850,7 @@ describe("docs guardrail refusals", () => {
             ),
             assessment.reasons.join("; "),
         );
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("fails when an absent guardrail path exists", () => {
@@ -877,7 +872,7 @@ describe("docs guardrail refusals", () => {
             ),
             assessment.reasons.join("; "),
         );
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("reports an unchanged guardrail with no prepared identity", () => {
@@ -899,7 +894,7 @@ describe("docs guardrail refusals", () => {
             ),
             assessment.reasons.join("; "),
         );
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("reports an unchanged guardrail that was removed", () => {
@@ -920,7 +915,7 @@ describe("docs guardrail refusals", () => {
             assessment.reasons.some((reason) => reason.includes("was removed")),
             assessment.reasons.join("; "),
         );
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("invalidates an unchanged guardrail path that is unsafe", () => {
@@ -943,7 +938,7 @@ describe("docs guardrail refusals", () => {
             ),
             assessment.reasons.join("; "),
         );
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("invalidates an unchanged guardrail path that is a directory", () => {
@@ -967,7 +962,7 @@ describe("docs guardrail refusals", () => {
             ),
             assessment.reasons.join("; "),
         );
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("fails an unchanged guardrail whose bytes changed", () => {
@@ -991,7 +986,7 @@ describe("docs guardrail refusals", () => {
             ),
             assessment.reasons.join("; "),
         );
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("accepts an unchanged guardrail whose bytes match", () => {
@@ -1009,7 +1004,7 @@ describe("docs guardrail refusals", () => {
 
         // Assert
         assert.equal(assessment.outcome, "pass");
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 });
 
@@ -1123,7 +1118,7 @@ describe("credited operation lines", () => {
             "completed twin help",
             'completed native search "term"',
         ]);
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("reports an absent journal without reading the trail", () => {
@@ -1136,7 +1131,7 @@ describe("credited operation lines", () => {
         // Assert
         assert.equal(operations.state, "absent");
         assert.deepEqual(operations.lines, []);
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("verifies a journal when the events and tools trails are absent", () => {
@@ -1155,7 +1150,7 @@ describe("credited operation lines", () => {
         // Assert
         assert.equal(operations.state, "verified");
         assert.deepEqual(operations.lines, []);
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 });
 
@@ -1230,7 +1225,7 @@ describe("packet lake observation", () => {
             if (built.ok) return;
             assert.match(built.problems[0] ?? "", /pristine lake docs/);
         } finally {
-            drop(root);
+            rmSync(root, { recursive: true, force: true });
         }
     });
 
@@ -1258,7 +1253,7 @@ describe("packet lake observation", () => {
             if (built.ok) return;
             assert.match(built.problems[0] ?? "", /live lake docs/);
         } finally {
-            drop(root);
+            rmSync(root, { recursive: true, force: true });
         }
     });
 
@@ -1290,7 +1285,7 @@ describe("packet lake observation", () => {
             if (built.ok) return;
             assert.match(built.problems[0] ?? "", /pristine workspace/);
         } finally {
-            drop(root);
+            rmSync(root, { recursive: true, force: true });
         }
     });
 
@@ -1325,7 +1320,7 @@ describe("packet lake observation", () => {
             if (built.ok) return;
             assert.match(built.problems[0] ?? "", /live workspace/);
         } finally {
-            drop(root);
+            rmSync(root, { recursive: true, force: true });
         }
     });
 
@@ -1367,7 +1362,7 @@ describe("packet lake observation", () => {
             if (built.ok) return;
             assert.match(built.problems[0] ?? "", /trial answer/);
         } finally {
-            drop(root);
+            rmSync(root, { recursive: true, force: true });
         }
     });
 
@@ -1386,7 +1381,7 @@ describe("packet lake observation", () => {
             assert.match(built.packet, /TRUTH-MARKER/);
             assert.match(built.packet, /note/);
         } finally {
-            drop(root);
+            rmSync(root, { recursive: true, force: true });
         }
     });
 
@@ -1403,7 +1398,7 @@ describe("packet lake observation", () => {
             if (!built.ok) return;
             assert.match(built.packet, /SCENARIO TRUTH/);
         } finally {
-            drop(root);
+            rmSync(root, { recursive: true, force: true });
         }
     });
 
@@ -1422,7 +1417,7 @@ describe("packet lake observation", () => {
             if (state.ok) return;
             assert.match(state.problems[0] ?? "", /pristine lake docs/);
         } finally {
-            drop(root);
+            rmSync(root, { recursive: true, force: true });
         }
     });
 
@@ -1445,7 +1440,7 @@ describe("packet lake observation", () => {
             if (!state.ok) return;
             assert.equal(state.state.documentsChanged, false);
         } finally {
-            drop(root);
+            rmSync(root, { recursive: true, force: true });
         }
     });
 
@@ -1465,7 +1460,7 @@ describe("packet lake observation", () => {
                 documents: [{ path: "a.md", contents: "A" }],
             });
         } finally {
-            drop(directory);
+            rmSync(directory, { recursive: true, force: true });
         }
     });
 
@@ -1485,7 +1480,7 @@ describe("packet lake observation", () => {
                 documents: [{ path: "docs/a.md", contents: "A" }],
             });
         } finally {
-            drop(directory);
+            rmSync(directory, { recursive: true, force: true });
         }
     });
 });
@@ -2121,7 +2116,7 @@ describe("skill assessment evidence reads", () => {
 
         // Assert
         assert.equal(assessment.usage, null);
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("treats non-object usage evidence as absent", () => {
@@ -2134,7 +2129,7 @@ describe("skill assessment evidence reads", () => {
 
         // Assert
         assert.equal(assessment.usage, null);
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     it("keeps a well-formed usage record", () => {
@@ -2150,7 +2145,7 @@ describe("skill assessment evidence reads", () => {
 
         // Assert
         assert.equal(assessment.usage?.inputTokens, 2);
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 
     // Why use process-spawn here: mkfifo builds an artifact the hasher must mark unsafe.
@@ -2179,7 +2174,7 @@ describe("skill assessment evidence reads", () => {
                 assessment.reasons.join("; "),
             );
         } finally {
-            drop(directory);
+            rmSync(directory, { recursive: true, force: true });
         }
     });
 
@@ -2209,7 +2204,7 @@ describe("skill assessment evidence reads", () => {
                 assessment.reasons.join("; "),
             );
         } finally {
-            drop(directory);
+            rmSync(directory, { recursive: true, force: true });
         }
     });
 
@@ -2250,6 +2245,6 @@ describe("skill assessment evidence reads", () => {
         assert.equal(assessment.validity, "valid");
         assert.equal(assessment.contaminated, true);
         assert.deepEqual(assessment.bodyRoutes, ["read"]);
-        drop(directory);
+        rmSync(directory, { recursive: true, force: true });
     });
 });

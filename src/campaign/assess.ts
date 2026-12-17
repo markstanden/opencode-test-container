@@ -31,7 +31,16 @@ import { assessShouldStop } from "./stop-policy.ts";
 import { withAdmission } from "./admission.ts";
 import { readClaims } from "./budget.ts";
 import { compareCodeUnits } from "../contracts/ordering.ts";
-import { assessmentIdentity, publicationRefusal } from "./assess-pure.ts";
+import {
+    assessmentIdentity,
+    bindingsFor,
+    boundEvent,
+    duplicateBinding,
+    emptySummary,
+    publicationRefusal,
+    sleepSync,
+    tally,
+} from "./assess-pure.ts";
 
 /** One stored assessment. */
 export type StoredAssessment =
@@ -65,11 +74,6 @@ export interface AssessResult {
     skipped: string[];
     /** The slot the stop policy stopped after, or null. */
     stoppedAt: string | null;
-}
-
-/** An empty aggregate. */
-function emptySummary(): AssessmentSummary {
-    return { assessed: 0, pass: 0, fail: 0, unknown: 0, invalid: 0, unrun: 0 };
 }
 
 /** Path of one deterministic assessment. */
@@ -126,23 +130,6 @@ function assessmentForSlot(
             ]),
         ),
     });
-}
-
-/** Tally one assessment. */
-function tally(summary: AssessmentSummary, assessment: StoredAssessment): void {
-    summary.assessed += 1;
-    switch (assessment.outcome) {
-        case "pass":
-            summary.pass += 1;
-            break;
-        case "fail":
-            summary.fail += 1;
-            break;
-        default:
-            summary.unknown += 1;
-    }
-    if (assessment.validity === "invalid") summary.invalid += 1;
-    if (assessment.validity === "unrun") summary.unrun += 1;
 }
 
 /** The outcome of publishing one record. */
@@ -230,37 +217,6 @@ function compareWithExisting(
           };
 }
 
-/** The number of ledger assessment events bound to one slot. */
-function bindingsFor(ledger: LedgerRead, slotId: string): number {
-    return ledger.events.filter(
-        (event) => event.event === "assessment" && event.slotId === slotId,
-    ).length;
-}
-
-/** A short synchronous wait for a concurrent binder to publish. */
-function sleepSync(ms: number): void {
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-}
-
-/** The ledger event a slot's assessment should be bound to, or null. */
-function boundEvent(
-    ledger: LedgerRead,
-    slotId: string,
-    assessment: StoredAssessment,
-): LedgerEvent | null {
-    return (
-        ledger.events.find(
-            (event) =>
-                event.event === "assessment" &&
-                event.slotId === slotId &&
-                event.assessmentSha256 === sha256Of(assessment) &&
-                event.outcome === assessment.outcome &&
-                event.validity === assessment.validity &&
-                event.attemptId === assessment.attemptId,
-        ) ?? null
-    );
-}
-
 /** Wait for a concurrent binder, bounded, and return the settled event. */
 function awaitBinding(
     root: string,
@@ -295,13 +251,6 @@ function acquireBindingLock(
             problem: `slot ${slotId} binding lock failed: ${error instanceof Error ? error.message : String(error)}`,
         };
     }
-}
-
-/** The duplicate-binding refusal for one slot. */
-function duplicateBinding(slotId: string): string[] {
-    return [
-        `slot ${slotId} has more than one assessment ledger binding; refusing to add another`,
-    ];
 }
 
 /** Bind one assessment under the held lock. */
@@ -367,21 +316,22 @@ function applyReadOnlyEntry(
     summary: AssessmentSummary,
     problems: string[],
     skipped: string[],
-): void {
-    if (slotIds !== undefined && !slotIds.includes(entry.slotId)) return;
+): AssessmentSummary {
+    if (slotIds !== undefined && !slotIds.includes(entry.slotId))
+        return summary;
     if (entry.state === "missing") {
         problems.push(
             `campaign is closed and slot ${entry.slotId} has no assessment`,
         );
-        return;
+        return summary;
     }
-    if (entry.state !== "valid" || entry.record === null) return;
+    if (entry.state !== "valid" || entry.record === null) return summary;
     if (entry.historical) {
         skipped.push(
             `slot ${entry.slotId} is a historical assessment; read only`,
         );
     }
-    tally(summary, entry.record);
+    return tally(summary, entry.record);
 }
 
 /** Post-close assessment is read-only: existing checked records only. */
@@ -392,11 +342,17 @@ function readOnlyAssessment(
     slotIds: readonly string[] | undefined,
 ): AssessResult {
     const checked = checkedAssessments({ root, manifest, ledger });
-    const summary = emptySummary();
+    let summary = emptySummary();
     const problems: string[] = [...checked.problems];
     const skipped: string[] = [];
     for (const entry of checked.records) {
-        applyReadOnlyEntry(entry, slotIds, summary, problems, skipped);
+        summary = applyReadOnlyEntry(
+            entry,
+            slotIds,
+            summary,
+            problems,
+            skipped,
+        );
     }
     return {
         ok: problems.length === 0,
@@ -567,7 +523,7 @@ function assessSelected(options: {
     slots: readonly Slot[];
     now: () => string;
 }): AssessResult {
-    const summary = emptySummary();
+    let summary = emptySummary();
     const problems: string[] = [];
     const skipped: string[] = [];
     let stoppedAt: string | null = null;
@@ -589,7 +545,7 @@ function assessSelected(options: {
         });
         problems.push(...published.problems);
         if (published.assessment === null) continue;
-        tally(summary, published.assessment);
+        summary = tally(summary, published.assessment);
         if (assessShouldStop(options.manifest.campaign, published.assessment)) {
             stoppedAt = slot.slotId;
             break;

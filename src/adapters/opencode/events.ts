@@ -1,4 +1,4 @@
-import { isRecord } from "../../contracts/validate.ts";
+import { isRecord } from "../../contracts/validate-pure.ts";
 import { compareCodeUnits } from "../../contracts/ordering.ts";
 
 /** One deduplicated tool call decoded from the CLI event stream. */

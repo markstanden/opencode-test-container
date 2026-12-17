@@ -129,6 +129,12 @@ access and effectful builtins. It is a static syntactic check, not a proof:
 computed dynamic imports are refused conservatively, and effects reached
 through an opaque passed function are outside its view.
 
+Allow-listed effect adapters hold wiring and effect ownership only; pure
+calculations and state transitions they need live in their `*-pure.ts`
+companions and are re-exported where callers already depend on them. New pure
+companions are listed in `purity.pureModules` so the gate enforces their
+boundary too.
+
 ## Evidence, lifecycle and execution seams
 
 ```

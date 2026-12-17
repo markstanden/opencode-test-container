@@ -1,4 +1,4 @@
-import { after, describe, it } from "node:test";
+import { afterEach, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -80,8 +80,6 @@ describe("checked capture", () => {
         dirs.push(dir);
         return checkCapture(dir, { campaignId: "campaign", slotId: "slot" });
     };
-    const clean = (dir: string) =>
-        rmSync(dir, { recursive: true, force: true });
 
     it("accepts a valid zero-tool-call completion", () => {
         // Arrange
@@ -285,7 +283,9 @@ describe("checked capture", () => {
         }
     });
 
-    after(() => {
-        for (const dir of dirs) clean(dir);
+    afterEach(() => {
+        for (const dir of dirs.splice(0)) {
+            rmSync(dir, { recursive: true, force: true });
+        }
     });
 });

@@ -21,10 +21,15 @@ import { trialDirectory } from "../evidence/paths.ts";
 export { trialDirectory } from "../evidence/paths.ts";
 export { launchSha256 } from "./run-pure.ts";
 import {
-    decodeTrail,
-    captureProblems,
-    type DecodedTrail,
-} from "../adapters/opencode/events.ts";
+    armOf,
+    campaignArm,
+    cancelledOutcome,
+    captureIntegrity,
+    isAborted,
+    metaProblems,
+    selectedSlots,
+} from "./run-pure.ts";
+import { decodeTrail, type DecodedTrail } from "../adapters/opencode/events.ts";
 import {
     environmentFileProblems,
     environmentFileText,
@@ -182,24 +187,6 @@ export interface RunDeps {
     now?: () => string;
     /** The executing tool identity, injected for drift tests. */
     tool?: ToolIdentity;
-}
-
-/** Find one schedule slot by id. */
-function slotOf(campaign: Campaign, slotId: string): Slot | undefined {
-    return campaign.schedule.slots.find((slot) => slot.slotId === slotId);
-}
-
-/** Find one staged arm by id. */
-function armOf(
-    manifest: PreparedManifest,
-    armId: string,
-): StagedArm | undefined {
-    return manifest.subjects.find((arm) => arm.armId === armId);
-}
-
-/** A staged arm in the normalised campaign form. */
-function campaignArm(campaign: Campaign, armId: string): Arm | undefined {
-    return campaign.subjects.find((arm) => arm.armId === armId);
 }
 
 /** Copy the arm's instruction overlays into the workspace. */
@@ -442,22 +429,6 @@ function readPrompt(root: string, caseId: string): string | null {
     } catch {
         return null;
     }
-}
-
-/** Capture integrity problems from one completed container result. */
-function captureIntegrity(
-    result: CommandResult,
-    trail: DecodedTrail,
-): string[] {
-    const integrity = captureProblems(trail);
-    if (result.status !== 0) {
-        integrity.push(`container exited ${String(result.status)}`);
-    }
-    if (result.timedOut) integrity.push("container timed out");
-    if (result.error !== null) {
-        integrity.push(`container error: ${result.error}`);
-    }
-    return integrity;
 }
 
 /**
@@ -776,32 +747,15 @@ function refuseUnknownSelectors(
     }
 }
 
-/** Resolve the selected slots, refusing an unknown selector. */
-function selectedSlots(
-    campaign: Campaign,
-    slotIds: readonly string[] | undefined,
-): Slot[] {
-    if (slotIds === undefined) return campaign.schedule.slots;
-    return slotIds.map((slotId) => {
-        const found = slotOf(campaign, slotId);
-        if (found === undefined) throw new Error(`unknown slotId ${slotId}`);
-        return found;
-    });
-}
-
-/** The capture problems a slot's meta records. */
-function metaProblems(slotId: string, meta: TrialMeta): string[] {
-    if (meta.captureValid) return [];
-    return [
-        `slot ${slotId} capture is invalid: ${meta.captureProblems.join("; ")}`,
-    ];
-}
-
 /** The outcome of attempting one scheduled slot. */
-interface SlotOutcome {
+export interface SlotOutcome {
+    /** Whether the slot ran. */
     ran: boolean;
+    /** Whether the slot was refused before running. */
     refused: boolean;
+    /** Problems reported for this slot. */
     problems: string[];
+    /** Whether the stop policy stops after this slot. */
     stop: boolean;
     /** Present only in a dry run. */
     admissible?: boolean;
@@ -963,11 +917,6 @@ async function liveSlot(options: {
     };
 }
 
-/** Whether a cancellation signal is already aborted, without narrowing it. */
-function isAborted(signal: AbortSignal | undefined): boolean {
-    return signal !== undefined && signal.aborted;
-}
-
 /** One slot's read-only admission decision for a dry run. */
 function dryRunOutcome(
     options: {
@@ -999,18 +948,6 @@ function dryRunOutcome(
               admissible: false,
               reason: `staging: ${planned.problems.join("; ")}`,
           };
-}
-
-/** The refusal recorded when cancellation stops a slot that never dispatched. */
-function cancelledOutcome(slotId: string): SlotOutcome {
-    return {
-        ran: false,
-        refused: true,
-        problems: [
-            `slot ${slotId} was cancelled before dispatch; nothing was dispatched`,
-        ],
-        stop: true,
-    };
 }
 
 /** The slot inputs shared by planning helpers. */

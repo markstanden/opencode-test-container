@@ -1461,3 +1461,47 @@ export function validateBundle(
 export function isAssessmentKind(value: unknown): value is AssessmentKind {
     return value === "skill-activation" || value === "docs-recording";
 }
+
+/** One document's exact bytes and decoded text. */
+export interface ReadDocument {
+    /** The bytes as read. */
+    bytes: Buffer;
+    /** The UTF-8 decoding of those bytes. */
+    text: string;
+}
+
+/** Render one caught error's message for a problem line. */
+export function errorText(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}
+
+/** Read one original document once, preserving the historical error shape. */
+export function readCampaignDocument(
+    path: string,
+    readDocument: (path: string) => Buffer,
+): { ok: true; value: ReadDocument } | { ok: false; problems: string[] } {
+    try {
+        const bytes = Buffer.from(readDocument(path));
+        return { ok: true, value: { bytes, text: bytes.toString("utf8") } };
+    } catch (error) {
+        return {
+            ok: false,
+            problems: [`${path}: ${errorText(error)}`],
+        };
+    }
+}
+
+/** Parse one document's text, preserving the historical parse error shape. */
+export function parseCampaignText(
+    path: string,
+    text: string,
+): { ok: true; value: unknown } | { ok: false; problems: string[] } {
+    try {
+        return { ok: true, value: JSON.parse(text) as unknown };
+    } catch (error) {
+        return {
+            ok: false,
+            problems: [`${path}: ${errorText(error)}`],
+        };
+    }
+}

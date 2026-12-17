@@ -1,5 +1,11 @@
+import { relativePath } from "../contracts/paths-pure.ts";
 import { compareCodeUnits } from "../contracts/ordering.ts";
 import type { Inventory, InventoryEntry } from "./inventory.ts";
+
+/** The relative, forward-slash path for one inventory entry. */
+export function entryPath(realRoot: string, path: string): string {
+    return relativePath(realRoot, path);
+}
 
 /** The kind a legacy entry describes when the field is absent. */
 function kindOf(entry: InventoryEntry): "file" | "symlink" | "directory" {
