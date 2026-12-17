@@ -1,4 +1,5 @@
 import { isAbsolutePath } from "../../contracts/paths-pure.ts";
+import type { CommandResult } from "../process.ts";
 import { type ContainerPlan, type Mount } from "./plan.ts";
 
 /** Check one mount's path syntax: absolute paths, no comma, no NUL. */
@@ -101,4 +102,23 @@ export function ownedContainerName(
         .replace(/^-+/, "")
         .slice(0, 180);
     return `otc-${clean}-${nonce}`;
+}
+
+/**
+ * The owned container name to clean after one finished dispatch, if any.
+ * @param plan The executed plan.
+ * @param result The bounded process result.
+ * @returns The owned name only when a timeout, error, signal or non-zero exit
+ *   may have left that container behind.
+ */
+export function ownedContainerToClean(
+    plan: ContainerPlan,
+    result: CommandResult,
+): string | null {
+    const failed =
+        result.timedOut ||
+        result.error !== null ||
+        result.signal !== null ||
+        result.status !== 0;
+    return plan.name !== undefined && failed ? plan.name : null;
 }

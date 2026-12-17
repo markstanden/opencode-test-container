@@ -4,7 +4,6 @@ import type { SuiteCase } from "../../contracts/types.ts";
 import {
     bodyRoutes,
     skillCalls,
-    type SkillCall,
     type Usage,
 } from "../../adapters/opencode/events.ts";
 import { checkCapture } from "../../evidence/capture.ts";
@@ -15,6 +14,13 @@ import {
 } from "../../evidence/source-identity.ts";
 import { EVALUATOR_VERSION } from "../../contracts/version.ts";
 import { isRecord } from "../../contracts/validate.ts";
+import {
+    countsOf,
+    observationOf,
+    outcomeOf,
+    unsafeWorkspaceReasons,
+    unrunAssessment,
+} from "./assess-pure.ts";
 
 /** The evidence states the evaluator can establish. */
 export type SkillValidity = "valid" | "invalid" | "unknown" | "unrun";
@@ -92,36 +98,6 @@ export interface SkillAssessment {
     assessedAt: string;
 }
 
-/** The zeroed count block. */
-function emptyCounts(): SkillCounts {
-    return {
-        requestedTarget: 0,
-        successfulTarget: 0,
-        failedTarget: 0,
-        otherSkill: 0,
-        totalSkillCalls: 0,
-    };
-}
-
-/** Split skill calls into target and other counts. */
-function countsOf(
-    calls: readonly SkillCall[],
-    targetSkillId: string,
-): SkillCounts {
-    const counts = emptyCounts();
-    for (const call of calls) {
-        counts.totalSkillCalls += 1;
-        if (call.requestedId !== targetSkillId) {
-            if (call.loaded) counts.otherSkill += 1;
-            continue;
-        }
-        counts.requestedTarget += 1;
-        if (call.loaded) counts.successfulTarget += 1;
-        else counts.failedTarget += 1;
-    }
-    return counts;
-}
-
 /** Read the usage record, or null when absent/malformed. */
 function readUsage(path: string): Usage | null {
     if (!existsSync(path)) return null;
@@ -131,67 +107,6 @@ function readUsage(path: string): Usage | null {
     } catch {
         return null;
     }
-}
-
-/** An unrun assessment with no usable evidence. */
-function unrunAssessment(
-    base: Omit<
-        SkillAssessment,
-        | "validity"
-        | "observed"
-        | "outcome"
-        | "counts"
-        | "bodyRoutes"
-        | "contaminated"
-        | "reasons"
-        | "usage"
-        | "answered"
-        | "assessedAt"
-    >,
-    reason: string,
-    assessedAt: string,
-): SkillAssessment {
-    return {
-        ...base,
-        validity: "unrun",
-        observed: "unrun",
-        outcome: "unknown",
-        counts: emptyCounts(),
-        bodyRoutes: [],
-        contaminated: false,
-        reasons: [reason],
-        usage: null,
-        answered: false,
-        assessedAt,
-    };
-}
-
-/** Reasons an unsafe evaluated workspace makes integrity unknown. */
-function unsafeWorkspaceReasons(evidence: {
-    workspacePresent: boolean;
-    workspaceSafe: boolean;
-}): string[] {
-    return evidence.workspacePresent && !evidence.workspaceSafe
-        ? [
-              "the evaluated workspace contains an unsafe object; integrity is unknown",
-          ]
-        : [];
-}
-
-/** The observed state independent of expectation. */
-function observationOf(counts: SkillCounts): SkillObservation {
-    if (counts.successfulTarget > 0) return "target-activation";
-    if (counts.otherSkill > 0) return "other-skill-only";
-    return "no-invocation";
-}
-
-/** The criterion outcome for a valid observation. */
-function outcomeOf(
-    expected: "activation" | "no-activation",
-    counts: SkillCounts,
-): SkillOutcome {
-    const activated = counts.successfulTarget > 0;
-    return (expected === "activation") === activated ? "pass" : "fail";
 }
 
 /**

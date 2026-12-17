@@ -22,7 +22,14 @@ import {
 import { dirname, join } from "node:path";
 import { openExclusive } from "../contracts/lock.ts";
 import { compareCodeUnits } from "../contracts/ordering.ts";
-import { claimDir, claimFileName, keyLockName } from "./budget-pure.ts";
+import {
+    claimBytes,
+    claimDir,
+    claimFileName,
+    claimOf,
+    keyLockName,
+    sameClaim,
+} from "./budget-pure.ts";
 
 export {
     claimDir,
@@ -76,53 +83,6 @@ export interface ClaimIdentity {
     key?: string;
     /** The creation timestamp, injected for determinism in tests. */
     at?: string;
-}
-
-/** Whether a value is a plain JSON object. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-/** A recognised claim state, or null. */
-function claimStateOf(value: unknown): ClaimState | null {
-    if (value === "reserved" || value === "spawned" || value === "closed") {
-        return value;
-    }
-    return null;
-}
-
-/** A string field, or null. */
-function stringOrNull(value: unknown): string | null {
-    return typeof value === "string" ? value : null;
-}
-
-/** Parse one claim file, or null when its bytes are unusable. */
-function claimOf(
-    kind: BudgetKind,
-    index: number,
-    path: string,
-    text: string,
-): BudgetClaim | null {
-    let value: unknown;
-    try {
-        value = JSON.parse(text) as unknown;
-    } catch {
-        return null;
-    }
-    if (!isRecord(value)) return null;
-    const state = claimStateOf(value.state);
-    if (state === null) return null;
-    return {
-        kind,
-        index,
-        path,
-        state,
-        at: stringOrNull(value.at),
-        stamp: stringOrNull(value.stamp),
-        attemptId: stringOrNull(value.attemptId),
-        note: stringOrNull(value.note),
-        key: stringOrNull(value.key),
-    };
 }
 
 /**
@@ -255,29 +215,6 @@ function createClaim(
 }
 
 /**
- * Serialise one claim record.
- * @param claim The claim.
- * @param at The creation timestamp.
- * @returns The JSON bytes with a trailing newline.
- */
-function claimBytes(claim: BudgetClaim, at: string): string {
-    return `${JSON.stringify(
-        {
-            kind: claim.kind,
-            index: claim.index,
-            state: claim.state,
-            at: claim.at ?? at,
-            stamp: claim.stamp,
-            attemptId: claim.attemptId,
-            note: claim.note,
-            key: claim.key,
-        },
-        null,
-        2,
-    )}\n`;
-}
-
-/**
  * Acquire the exclusive lock for one logical attempt.
  * @param dir The kind's claim directory.
  * @param kind The spend kind.
@@ -348,18 +285,6 @@ function currentClaim(claim: BudgetClaim): BudgetClaim | null {
     } catch {
         return null;
     }
-}
-
-/** Whether a handle names the same logical, owned claim as a persisted one. */
-function sameClaim(left: BudgetClaim, right: BudgetClaim): boolean {
-    return (
-        left.kind === right.kind &&
-        left.index === right.index &&
-        left.at === right.at &&
-        left.stamp === right.stamp &&
-        left.attemptId === right.attemptId &&
-        left.key === right.key
-    );
 }
 
 /**

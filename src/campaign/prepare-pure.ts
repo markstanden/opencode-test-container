@@ -1,4 +1,8 @@
-import { basenameOfPath } from "../contracts/paths-pure.ts";
+import {
+    basenameOfPath,
+    dirnameOfPath,
+    resolvePath,
+} from "../contracts/paths-pure.ts";
 import { canonicalJson, sha256Of } from "../contracts/canonical.ts";
 import type { Arm, Campaign, CampaignBundle } from "../contracts/types.ts";
 import type { PreparedManifest } from "./prepare.ts";
@@ -117,4 +121,49 @@ export function prepareSummary(manifest: PreparedManifest): string {
 /** A path's basename, used in diagnostics without exposing an absolute path. */
 export function displayPath(path: string): string {
     return basenameOfPath(path);
+}
+
+/**
+ * The collision refusal for one staged target, or null when it is free.
+ * @param reserved The targets already staged in this arm.
+ * @param target The target path to reserve.
+ * @param armId The arm that declares it.
+ * @param id The subject id.
+ * @returns The refusal, or null when the target can be staged.
+ */
+export function reserveRefusal(
+    reserved: ReadonlySet<string>,
+    target: string,
+    armId: string,
+    id: string,
+): string | null {
+    return reserved.has(target)
+        ? `arm ${armId} has colliding subject ${id}`
+        : null;
+}
+
+/** The subject documents declared by every arm. */
+export function subjectInputs(bundle: CampaignBundle): string[] {
+    const campaignDir = dirnameOfPath(bundle.campaignPath);
+    return bundle.campaign.subjects.flatMap((arm) => [
+        ...[...(arm.skills ?? []), ...(arm.plugins ?? [])].map((subject) =>
+            resolvePath(campaignDir, subject.path),
+        ),
+        ...(arm.instructions ?? []).map((instruction) =>
+            resolvePath(campaignDir, instruction.path),
+        ),
+    ]);
+}
+
+/** The suite-relative fixtures and checkers declared by every case. */
+export function caseInputs(bundle: CampaignBundle): string[] {
+    const suiteDir = dirnameOfPath(bundle.suitePath);
+    return bundle.suite.cases.flatMap((testCase) => [
+        ...(testCase.fixture === undefined
+            ? []
+            : [resolvePath(suiteDir, testCase.fixture)]),
+        ...(testCase.kind === "docs-task" && testCase.primaryCheck !== undefined
+            ? [resolvePath(suiteDir, testCase.primaryCheck.directory)]
+            : []),
+    ]);
 }

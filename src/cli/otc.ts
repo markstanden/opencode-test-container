@@ -18,6 +18,8 @@ import { loadCampaignBundle } from "../contracts/validate.ts";
 import { packageVersion } from "../contracts/version.ts";
 import {
     parseArgsWithDefaults,
+    requireCampaign,
+    requireRoot,
     UsageError,
     type CliOptions,
     type Command,
@@ -92,22 +94,6 @@ export function parseArgs(argv: readonly string[]): CliOptions {
     });
 }
 
-/** Require a campaign path for commands that read one. */
-function requireCampaign(options: CliOptions): string {
-    if (options.campaign === null) {
-        throw new UsageError("--campaign (or $OTC_CAMPAIGN) is required");
-    }
-    return options.campaign;
-}
-
-/** Require a root for commands that operate on staged state. */
-function requireRoot(options: CliOptions): string {
-    if (options.root === null) {
-        throw new UsageError("--root (or $OTC_ROOT) is required");
-    }
-    return options.root;
-}
-
 /** Print a failure block and return the exit code. */
 function fail(problems: string[], code = 2): number {
     for (const problem of problems) console.error(`otc: ${problem}`);
@@ -134,10 +120,9 @@ export function handlerFailure(error: unknown): number {
     return usage ? 2 : 1;
 }
 
-/** Dispatch one parsed command through its handler. */
+/** Dispatch one parsed lifecycle command through its handler. */
 async function dispatch(options: CliOptions): Promise<number> {
-    const handler = HANDLERS[options.command];
-    if (handler === undefined) return 0;
+    const handler = HANDLERS[options.command as DispatchableCommand];
     try {
         return await handler(options);
     } catch (error) {
@@ -365,9 +350,13 @@ function status(options: CliOptions): number {
     return status.state === "blocked" ? 1 : 0;
 }
 
+/** The lifecycle commands that dispatch through a handler. */
+type DispatchableCommand = Exclude<Command, "help" | "version">;
+
 /** The command dispatch table. */
-const HANDLERS: Partial<
-    Record<Command, (options: CliOptions) => number | Promise<number>>
+const HANDLERS: Record<
+    DispatchableCommand,
+    (options: CliOptions) => number | Promise<number>
 > = {
     validate,
     prepare,

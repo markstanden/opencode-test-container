@@ -85,14 +85,20 @@ import { judgeStateOf, type JudgeStateCode } from "./eligibility.ts";
 import { checkedAssessments } from "../evidence/assessments.ts";
 import { isAdverseOutcome, judgeShouldStop } from "./stop-policy.ts";
 import { withAdmission } from "./admission.ts";
-import {
-    loadPreparedManifest,
-    type PreparedCase,
-    type PreparedManifest,
-} from "./prepare.ts";
+import { loadPreparedManifest, type PreparedManifest } from "./prepare.ts";
 import { readPrimaryCheck } from "./primary.ts";
 import { trialDirectory } from "./run.ts";
-import { policyOf } from "./judge-pure.ts";
+import {
+    blocksSpend,
+    judgeCeiling,
+    judgeSlots,
+    lastFailure,
+    policyOf,
+    resolveCase,
+    resolveSandboxCase,
+    selectedAttempt,
+    tallyResult,
+} from "./judge-pure.ts";
 
 export { policyOf } from "./judge-pure.ts";
 import {
@@ -231,9 +237,12 @@ function namesOf(directory: string): string[] {
 }
 
 /** The recorded attempts for one slot. */
-interface RecordedAttempt {
+export interface RecordedAttempt {
+    /** The attempt directory name. */
     attemptId: string;
+    /** The attempt's recorded metadata. */
     meta: JudgeAttemptMeta;
+    /** The attempt facts carried by the selection record. */
     facts: SelectionAttempt;
 }
 
@@ -601,17 +610,6 @@ function judgeState(
     };
 }
 
-/** The judge budget ceiling that also respects the campaign's declared spend. */
-function judgeCeiling(
-    manifest: PreparedManifest,
-    policy: RecoveryPolicy | null,
-): number {
-    const campaign = manifest.campaign.budgets.judgeAttempts;
-    return policy === null
-        ? campaign
-        : Math.min(campaign, policy.totalJudgeAttempts);
-}
-
 /** Claim one initial judge dispatch. */
 function claimInitial(
     root: string,
@@ -933,33 +931,6 @@ async function dispatchAttempt(
     return { ok: true, attempt };
 }
 
-/** Resolve one slot's case, prepared payload and judge model. */
-function resolveCase(
-    manifest: PreparedManifest,
-    slot: Slot,
-):
-    | { testCase: DocsTaskCase; prepared: PreparedCase; judgeModel: string }
-    | { problem: string } {
-    const testCase = manifest.suite.cases.find(
-        (entry) => entry.caseId === slot.caseId,
-    );
-    const prepared = manifest.cases.find(
-        (entry) => entry.caseId === slot.caseId,
-    );
-    if (testCase === undefined || prepared === undefined) {
-        return { problem: `slot ${slot.slotId} has no staged case` };
-    }
-    if (testCase.kind !== "docs-task") {
-        return {
-            problem: `slot ${slot.slotId} is ${testCase.kind}; only docs-task cases are judged`,
-        };
-    }
-    const judge = manifest.campaign.assessment.judge;
-    return judge === undefined
-        ? { problem: "campaign declares no judge model" }
-        : { testCase, prepared, judgeModel: judge.model };
-}
-
 /** Record a checked selection and its ledger event. The caller holds the
  * admission lock, so selection, claim and attempt evidence publish as one
  * terminal state. */
@@ -1166,24 +1137,6 @@ function selectionRecordProblems(
         problems.push("selection attempts were judged from different packets");
     }
     return { problems, selection, attempts: recorded.attempts };
-}
-
-/** The selected attempt, or the reason it is absent. */
-function selectedAttempt(
-    attempts: RecordedAttempt[],
-    selection: SelectionRecord,
-): { problems: string[]; selected: RecordedAttempt | null } {
-    const selected = attempts.find(
-        (entry) => entry.attemptId === selection.selectedAttemptId,
-    );
-    return selected === undefined
-        ? {
-              problems: [
-                  `selection names an absent attempt ${String(selection.selectedAttemptId)}`,
-              ],
-              selected: null,
-          }
-        : { problems: [], selected };
 }
 
 /** The stored judgement's identity, hash and outcome shape. */
@@ -1530,9 +1483,9 @@ function recoveryFacts(
         failureClass: last.meta.failureClass,
         completionComplete: last.meta.complete,
         attemptIds: attempts.map((entry) => entry.attemptId),
-        judgedAttemptIds: attempts
-            .filter((entry) => entry.meta.judgementStatus === "judged")
-            .map((entry) => entry.attemptId),
+        judgedAttemptIds: attempts.flatMap((entry) =>
+            entry.meta.judgementStatus === "judged" ? [entry.attemptId] : [],
+        ),
         recoveryClaimsUsed: claimUsage(claimsRoot(root), "recovery").claimed,
         judgeClaimsUsed: claimUsage(claimsRoot(root), "judge").claimed,
         ledgerState: "open" as const,
@@ -1648,26 +1601,6 @@ function claimAttempt(options: {
         };
     }
     return claimRecoveryAttempt({ ...options, policy: options.policy });
-}
-
-/** The terminal refusal for a slot whose attempts are all unusable. */
-function lastFailure(
-    slot: Slot,
-    attempts: RecordedAttempt[],
-): {
-    status: "refused";
-    problems: string[];
-} {
-    const last = attempts.at(-1) as RecordedAttempt;
-    return {
-        status: "refused",
-        problems: [
-            `slot ${slot.slotId} judge attempt ${last.attemptId} was ${last.meta.judgementStatus}` +
-                (last.meta.failureClass === null
-                    ? ""
-                    : ` (${last.meta.failureClass})`),
-        ],
-    };
 }
 
 /** The packet a dispatch will use, writing it once on the first attempt. */
@@ -1909,23 +1842,15 @@ async function judgeSlot(options: {
 }
 
 /** One slot result added to the campaign tally. */
-interface JudgeTally {
+export interface JudgeTally {
+    /** Slots that ended with a usable judgement. */
     judged: string[];
+    /** Slots skipped because they were already judged. */
     skipped: string[];
+    /** Slots refused by eligibility, budget or packet checks. */
     refused: string[];
+    /** Every problem recorded for this invocation. */
     problems: string[];
-}
-
-/** Fold one slot result into the tally. */
-function tallyResult(
-    tally: JudgeTally,
-    slotId: string,
-    result: { status: SettlementStatus; problems: string[] },
-): void {
-    if (result.status === "judged") tally.judged.push(slotId);
-    else if (result.status === "skipped") tally.skipped.push(slotId);
-    else tally.refused.push(slotId);
-    tally.problems.push(...result.problems);
 }
 
 /** Throw for a judge selector that the prepared schedule does not contain. */
@@ -1942,38 +1867,6 @@ function refuseUnknownJudgedSlots(
     for (const slotId of slotIds) {
         if (!known.has(slotId)) throw new Error(`unknown slotId ${slotId}`);
     }
-}
-
-/** Resolve the selected slots, refusing an unknown selector. */
-function judgeSlots(
-    manifest: PreparedManifest,
-    slotIds: readonly string[] | undefined,
-): Slot[] {
-    if (slotIds === undefined) return manifest.campaign.schedule.slots;
-    return slotIds.map((slotId) => {
-        const found = manifest.campaign.schedule.slots.find(
-            (entry) => entry.slotId === slotId,
-        );
-        if (found === undefined) throw new Error(`unknown slotId ${slotId}`);
-        return found;
-    });
-}
-
-/** Eligibility states that must stop the whole judge invocation before spend. */
-const BLOCKING_STATES: ReadonlySet<JudgeStateCode> = new Set([
-    "not-declared",
-    "not-docs",
-    "assessment-missing",
-    "assessment-untrustworthy",
-    "assessment-invalid",
-    "assessment-unknown",
-    "selection-conflict",
-    "unsettled",
-]);
-
-/** Whether a decision blocks any paid dispatch in this invocation. */
-function blocksSpend(code: JudgeStateCode): boolean {
-    return BLOCKING_STATES.has(code);
 }
 
 /**
@@ -2131,7 +2024,7 @@ async function judgeInOrder(options: {
     execute: (plan: ContainerPlan) => Promise<CommandResult>;
     now: () => string;
 }): Promise<JudgeTally> {
-    const tally: JudgeTally = {
+    let tally: JudgeTally = {
         judged: [],
         skipped: [],
         refused: [],
@@ -2139,7 +2032,7 @@ async function judgeInOrder(options: {
     };
     for (const slot of options.slots) {
         const { result, adverse } = await judgeOne({ ...options, slot });
-        tallyResult(tally, slot.slotId, result);
+        tally = tallyResult(tally, slot.slotId, result);
         if (
             judgeShouldStop(options.manifest.campaign, {
                 problems: result.problems,
@@ -2205,31 +2098,6 @@ export interface JudgeSandboxPlanOptions {
      * intentionally retained for inspection.
      */
     workDirectory?: string;
-}
-
-/** Resolve the docs case and judge model for one sandbox plan. */
-function resolveSandboxCase(
-    manifest: PreparedManifest,
-    slotId: string,
-):
-    | { ok: true; slot: Slot; testCase: DocsTaskCase; judgeModel: string }
-    | { ok: false; problems: string[] } {
-    const slot = manifest.campaign.schedule.slots.find(
-        (entry) => entry.slotId === slotId,
-    );
-    const testCase = manifest.suite.cases.find(
-        (entry) => entry.caseId === slot?.caseId,
-    );
-    if (slot === undefined || testCase?.kind !== "docs-task") {
-        return { ok: false, problems: [`slot ${slotId} has no docs case`] };
-    }
-    const judgeModel = manifest.campaign.assessment.judge?.model;
-    return judgeModel === undefined
-        ? {
-              ok: false,
-              problems: ["the campaign declares no judge model"],
-          }
-        : { ok: true, slot, testCase, judgeModel };
 }
 
 /** The caller-owned or disposable directory a sandbox plan writes into. */

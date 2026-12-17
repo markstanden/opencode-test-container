@@ -24,7 +24,7 @@ import {
 } from "../adapters/podman/container.ts";
 import type { CommandResult } from "../adapters/process.ts";
 import type { PreparedCase } from "./prepare.ts";
-import { primaryRecordFor } from "./primary-record.ts";
+import { primaryRecordFor, statusOf } from "./primary-record.ts";
 export { primaryRecordFor } from "./primary-record.ts";
 export type {
     PrimaryRecordFacts,
@@ -71,13 +71,6 @@ export const CONTAINER_CHECKER = "/checker";
 export const CONTAINER_CHECKER_LIVE = "/live";
 /** The container-side pristine workspace. */
 export const CONTAINER_CHECKER_PRISTINE = "/pristine";
-
-/** Classify one completed checker process. */
-function statusOf(result: CommandResult): PrimaryCheckRecord["status"] {
-    if (result.timedOut) return "timeout";
-    if (result.error !== null || result.status === null) return "error";
-    return result.status === 0 ? "pass" : "fail";
-}
 
 /** Write the checker's minimal environment file. */
 function writeCheckerEnvironment(directory: string): string {

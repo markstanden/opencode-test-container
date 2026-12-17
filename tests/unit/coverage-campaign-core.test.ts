@@ -43,6 +43,7 @@ import {
     trialDirectory,
     type LaunchReceipt,
 } from "../../src/campaign/run.ts";
+import { selectedSlots } from "../../src/campaign/run-pure.ts";
 import {
     assessCampaign,
     assessmentPath,
@@ -4435,5 +4436,20 @@ describe("judge refusals and corrupted selections", () => {
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
+    });
+});
+
+describe("run pure slot selector", () => {
+    it("refuses an unknown slot selector directly", () => {
+        // Arrange
+        const loaded = loadCampaignBundle(join(SKILLS, "campaign.json"));
+        assert.equal(loaded.ok, true);
+        if (!loaded.ok) return;
+
+        // Act & Assert
+        assert.throws(
+            () => selectedSlots(normaliseCampaign(loaded.value), ["ghost"]),
+            /unknown slotId ghost/,
+        );
     });
 });

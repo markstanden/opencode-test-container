@@ -18,6 +18,13 @@ import { prepareCampaign } from "../../src/campaign/prepare.ts";
 import { freezeCampaign } from "../../src/campaign/freeze.ts";
 import { runCampaign } from "../../src/campaign/run.ts";
 import { judgeCampaign } from "../../src/campaign/judge.ts";
+import {
+    judgeSlots,
+    lastFailure,
+    resolveCase,
+} from "../../src/campaign/judge-pure.ts";
+import type { RecordedAttempt } from "../../src/campaign/judge.ts";
+import type { Slot } from "../../src/contracts/types.ts";
 import { assessCampaign } from "../../src/campaign/assess.ts";
 import { closeCampaign } from "../../src/campaign/close.ts";
 import { statusOf } from "../../src/campaign/status.ts";
@@ -532,3 +539,111 @@ function readLedgerState(root: string): string {
         ? "closed"
         : "open";
 }
+
+describe("judge pure selectors", () => {
+    it("refuses a non-docs case when resolving a judge slot", () => {
+        // Arrange
+        const dir = mkdtempSync(join(tmpdir(), "otc-elig-skill-"));
+        cpSync(SKILLS, dir, { recursive: true });
+        try {
+            const prepared = prepareCampaign(
+                join(dir, "campaign.json"),
+                join(dir, "root"),
+            );
+            assert.equal(prepared.ok, true);
+            if (!prepared.ok) return;
+            const slot = prepared.manifest.campaign.schedule.slots[0];
+            assert.ok(slot !== undefined);
+
+            // Act
+            const resolved = resolveCase(prepared.manifest, slot);
+
+            // Assert
+            assert.deepEqual(resolved, {
+                problem:
+                    "slot s1 is skill-trigger; only docs-task cases are judged",
+            });
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses a docs slot when no judge model is declared", () => {
+        // Arrange
+        const dir = mkdtempSync(join(tmpdir(), "otc-elig-docs-"));
+        cpSync(DOCS, dir, { recursive: true });
+        try {
+            const path = join(dir, "campaign.json");
+            const campaign = JSON.parse(readFileSync(path, "utf8")) as {
+                assessment: Record<string, unknown>;
+            };
+            delete campaign.assessment.judge;
+            writeFileSync(
+                path,
+                `${JSON.stringify(campaign, null, 2)}\n`,
+                "utf8",
+            );
+            const prepared = prepareCampaign(path, join(dir, "root"));
+            assert.equal(prepared.ok, true);
+            if (!prepared.ok) return;
+            const slot = prepared.manifest.campaign.schedule.slots[0];
+            assert.ok(slot !== undefined);
+
+            // Act
+            const resolved = resolveCase(prepared.manifest, slot);
+
+            // Assert
+            assert.deepEqual(resolved, {
+                problem: "campaign declares no judge model",
+            });
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("refuses an unknown slot id in the judge selector", () => {
+        // Arrange
+        const dir = mkdtempSync(join(tmpdir(), "otc-elig-select-"));
+        cpSync(DOCS, dir, { recursive: true });
+        try {
+            const prepared = prepareCampaign(
+                join(dir, "campaign.json"),
+                join(dir, "root"),
+            );
+            assert.equal(prepared.ok, true);
+            if (!prepared.ok) return;
+
+            // Act & Assert
+            assert.throws(
+                () => judgeSlots(prepared.manifest, ["ghost"]),
+                /unknown slotId ghost/,
+            );
+        } finally {
+            rmSync(dir, { recursive: true, force: true });
+        }
+    });
+
+    it("names the failure class when reporting a terminal refusal", () => {
+        // Arrange
+        const slot = { slotId: "s1" } as Slot;
+        const attempt = {
+            attemptId: "attempt-001",
+            meta: {
+                judgementStatus: "invalid-verdict",
+                failureClass: "json-syntax",
+            },
+            facts: {},
+        } as unknown as RecordedAttempt;
+
+        // Act
+        const result = lastFailure(slot, [attempt]);
+
+        // Assert
+        assert.deepEqual(result, {
+            status: "refused",
+            problems: [
+                "slot s1 judge attempt attempt-001 was invalid-verdict (json-syntax)",
+            ],
+        });
+    });
+});

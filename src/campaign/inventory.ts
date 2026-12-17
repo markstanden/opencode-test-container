@@ -15,10 +15,10 @@ import {
     symlinkSync,
     copyFileSync,
 } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { pathWithin } from "../evidence/paths.ts";
 import { compareCodeUnits } from "../contracts/ordering.ts";
-import { inventoryEntryDifferences } from "./inventory-pure.ts";
+import { entryPath, inventoryEntryDifferences } from "./inventory-pure.ts";
 
 export {
     changedInventoryPaths,
@@ -149,7 +149,7 @@ function symlinkEntry(
         return {
             ok: true,
             entry: {
-                path: relative(realRoot, path).split(sep).join("/"),
+                path: entryPath(realRoot, path),
                 sha256: fileSha256(real),
                 kind: "symlink",
                 link: target,
@@ -161,11 +161,6 @@ function symlinkEntry(
             problem: `${path}: ${error instanceof Error ? error.message : String(error)}`,
         };
     }
-}
-
-/** The relative, forward-slash path for one inventory entry. */
-function entryPath(realRoot: string, path: string): string {
-    return relative(realRoot, path).split(sep).join("/");
 }
 
 /** Inventory one regular file, or the refusal. */

@@ -26,7 +26,7 @@ import {
 } from "../campaign/judge.ts";
 import { trialDirectory } from "../campaign/run.ts";
 import { reportFor } from "./report-calculation.ts";
-import { markdownOf } from "./report-pure.ts";
+import { boundUsageHash, markdownOf, observedOf } from "./report-pure.ts";
 
 export { reportIdentity, reportIntact, reportMarkdown } from "./report-pure.ts";
 export { reportFor } from "./report-calculation.ts";
@@ -111,13 +111,6 @@ function readMeta(metaPath: string): Record<string, unknown> | null {
     }
 }
 
-/** The usage hash bound into metadata, or null. */
-function boundUsageHash(meta: Record<string, unknown> | null): string | null {
-    return meta !== null && typeof meta.usageSha256 === "string"
-        ? meta.usageSha256
-        : null;
-}
-
 /** Judge one usage sidecar against its bound identity. */
 function usageResult(
     path: string,
@@ -165,26 +158,6 @@ function parseUsage(bytes: Buffer): Record<string, unknown> | null {
     } catch {
         return null;
     }
-}
-
-/** The expected/observed pair for either evaluator. */
-function observedOf(assessment: StoredAssessment): {
-    expected: string;
-    observed: string;
-    counts: Record<string, number>;
-} {
-    if (assessment.kind === "skill-activation") {
-        return {
-            expected: assessment.expected,
-            observed: assessment.observed,
-            counts: assessment.counts as unknown as Record<string, number>,
-        };
-    }
-    return {
-        expected: assessment.expected,
-        observed: assessment.outcome,
-        counts: assessment.counts as unknown as Record<string, number>,
-    };
 }
 
 /** The selected judgement summary for one slot. */

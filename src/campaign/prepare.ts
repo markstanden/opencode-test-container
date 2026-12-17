@@ -31,7 +31,12 @@ import {
 } from "./inventory.ts";
 import { toolIdentity, type ToolIdentity } from "../contracts/version.ts";
 import { canonicalPath, pathWithin } from "../evidence/paths.ts";
-import { normaliseCampaign } from "./prepare-pure.ts";
+import {
+    caseInputs,
+    normaliseCampaign,
+    reserveRefusal,
+    subjectInputs,
+} from "./prepare-pure.ts";
 
 export {
     displayPath,
@@ -177,29 +182,12 @@ function skillProblem(directory: string): string | null {
     return null;
 }
 
-/** Reserve a staged target, refusing a collision. */
-function reserve(
-    reserved: Set<string>,
-    target: string,
-    armId: string,
-    id: string,
-    problems: string[],
-): boolean {
-    if (reserved.has(target)) {
-        problems.push(`arm ${armId} has colliding subject ${id}`);
-        return false;
-    }
-    reserved.add(target);
-    return true;
-}
-
 /** Stage one skill bundle. */
 function stageSkill(
     armId: string,
     skill: { id: string; path: string },
     bundleDir: string,
     destination: string,
-    reserved: Set<string>,
     problems: string[],
 ): StagedArm["skills"][number] | null {
     const checked = sourcePath(bundleDir, skill.path);
@@ -213,7 +201,6 @@ function stageSkill(
         return null;
     }
     const target = join(destination, "skills", skill.id);
-    if (!reserve(reserved, target, armId, skill.id, problems)) return null;
     const staged = stageTree(checked.path, target);
     if (!staged.ok) {
         problems.push(`arm ${armId} skill ${skill.id}: ${staged.problem}`);
@@ -243,7 +230,12 @@ function stagePlugin(
         return null;
     }
     const target = join(destination, "plugins", plugin.id);
-    if (!reserve(reserved, target, armId, plugin.id, problems)) return null;
+    const collision = reserveRefusal(reserved, target, armId, plugin.id);
+    if (collision !== null) {
+        problems.push(collision);
+        return null;
+    }
+    reserved.add(target);
     const include =
         plugin.include ??
         DEFAULT_PLUGIN_INCLUDE.filter((member) =>
@@ -284,9 +276,12 @@ function stageInstruction(
     const as = instruction.as ?? "AGENTS.md";
     const relativePath = `subjects/${armId}/instructions/${instruction.id}/${as}`;
     const target = join(root, "prepare", relativePath);
-    if (!reserve(reserved, target, armId, instruction.id, problems)) {
+    const collision = reserveRefusal(reserved, target, armId, instruction.id);
+    if (collision !== null) {
+        problems.push(collision);
         return null;
     }
+    reserved.add(target);
     mkdirSync(dirname(target), { recursive: true });
     copyFileSync(checked.path, target);
     return { id: instruction.id, path: relativePath, as };
@@ -310,7 +305,6 @@ function stageArm(
                 skill,
                 bundleDir,
                 destination,
-                reserved,
                 problems,
             );
             return one === null ? [] : [one];
@@ -475,32 +469,6 @@ function stageCase(
         workspace: stagedWorkspace.entries,
         ...(primaryCheck === undefined ? {} : { primaryCheck }),
     };
-}
-
-/** The subject documents declared by every arm. */
-function subjectInputs(bundle: CampaignBundle): string[] {
-    const campaignDir = dirname(bundle.campaignPath);
-    return bundle.campaign.subjects.flatMap((arm) => [
-        ...[...(arm.skills ?? []), ...(arm.plugins ?? [])].map((subject) =>
-            resolve(campaignDir, subject.path),
-        ),
-        ...(arm.instructions ?? []).map((instruction) =>
-            resolve(campaignDir, instruction.path),
-        ),
-    ]);
-}
-
-/** The suite-relative fixtures and checkers declared by every case. */
-function caseInputs(bundle: CampaignBundle): string[] {
-    const suiteDir = dirname(bundle.suitePath);
-    return bundle.suite.cases.flatMap((testCase) => [
-        ...(testCase.fixture === undefined
-            ? []
-            : [resolve(suiteDir, testCase.fixture)]),
-        ...(testCase.kind === "docs-task" && testCase.primaryCheck !== undefined
-            ? [resolve(suiteDir, testCase.primaryCheck.directory)]
-            : []),
-    ]);
 }
 
 /** Resolve one existing input, or nothing when it is already missing. */

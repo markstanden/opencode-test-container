@@ -1,5 +1,27 @@
 import type { LedgerEvent, LedgerRead } from "./ledger.ts";
 
+/** The finite ledger event names the lifecycle understands. */
+export const LEDGER_EVENTS = [
+    "trial-start",
+    "trial-end",
+    "primary-check",
+    "assessment",
+    "judge-attempt",
+    "judge-selection",
+    "close",
+] as const;
+
+/** One ledger event name. */
+export type LedgerEventName = (typeof LEDGER_EVENTS)[number];
+
+/** Whether a value names a known event. */
+export function isEventName(value: unknown): value is LedgerEventName {
+    return (
+        typeof value === "string" &&
+        (LEDGER_EVENTS as readonly string[]).includes(value)
+    );
+}
+
 /** Count the trial launches recorded in a ledger. */
 export function trialStarts(events: readonly LedgerEvent[]): LedgerEvent[] {
     return events.filter((event) => event.event === "trial-start");

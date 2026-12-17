@@ -259,3 +259,19 @@ export function parseArgsWithDefaults(
 
 /** A command-line usage refusal. */
 export class UsageError extends Error {}
+
+/** Require a campaign path for commands that read one. */
+export function requireCampaign(options: CliOptions): string {
+    if (options.campaign === null) {
+        throw new UsageError("--campaign (or $OTC_CAMPAIGN) is required");
+    }
+    return options.campaign;
+}
+
+/** Require a root for commands that operate on staged state. */
+export function requireRoot(options: CliOptions): string {
+    if (options.root === null) {
+        throw new UsageError("--root (or $OTC_ROOT) is required");
+    }
+    return options.root;
+}

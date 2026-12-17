@@ -5,6 +5,7 @@ import {
     containerArgv,
     mountSyntaxProblems,
     nestedMountProblems,
+    ownedContainerToClean,
 } from "./container-pure.ts";
 
 export {
@@ -84,25 +85,6 @@ export async function runContainer(
     const owned = ownedContainerToClean(plan, result);
     if (owned !== null) await cleanupContainer(owned, run);
     return result;
-}
-
-/**
- * The owned container name to clean after one finished dispatch, if any.
- * @param plan The executed plan.
- * @param result The bounded process result.
- * @returns The owned name only when a timeout, error, signal or non-zero exit
- *   may have left that container behind.
- */
-function ownedContainerToClean(
-    plan: ContainerPlan,
-    result: CommandResult,
-): string | null {
-    const failed =
-        result.timedOut ||
-        result.error !== null ||
-        result.signal !== null ||
-        result.status !== 0;
-    return plan.name !== undefined && failed ? plan.name : null;
 }
 
 /**

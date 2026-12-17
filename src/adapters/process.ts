@@ -1,4 +1,13 @@
 import { spawn } from "node:child_process";
+import {
+    clearTimers,
+    decode,
+    detachAbort,
+    newSession,
+    stdioFor,
+    type Capture,
+    type CommandSession,
+} from "./process-pure.ts";
 
 /** The bounded result of one child process. */
 export interface CommandResult {
@@ -46,17 +55,6 @@ export interface CommandOptions {
     signal?: AbortSignal;
 }
 
-/** The stdio triple for one child: stdin only when text is supplied. */
-function stdioFor(
-    options: CommandOptions,
-): ["ignore" | "pipe", "pipe", "pipe"] {
-    return [
-        options.stdinText === undefined ? (options.stdin ?? "ignore") : "pipe",
-        "pipe",
-        "pipe",
-    ];
-}
-
 /** Feed exact stdin text, tolerating a child that exits before reading. */
 function feedStdin(
     child: ReturnType<typeof spawn>,
@@ -89,79 +87,7 @@ function cancellationHook(
     return { handler };
 }
 
-/** One captured stream, with an exact byte bound. */
-interface Capture {
-    /** Complete chunks accepted so far. */
-    chunks: Buffer[];
-    /** Bytes accepted so far. */
-    bytes: number;
-    /** Whether the cap was exceeded. */
-    overflowed: boolean;
-}
-
-/** Decode complete bytes as UTF-8, never splitting a code point. */
-function decode(capture: Capture): string {
-    return new TextDecoder("utf-8").decode(Buffer.concat(capture.chunks));
-}
-
-/**
- * Run one child process without a shell, bounded in time and bytes. This is
- * the only place OTC spawns a process; adapters inject it so ordinary tests
- * never need Podman or OpenCode.
- *
- * The byte limit is per stream. A chunk that would cross it marks the capture
- * as overflowed and kills the child, so memory stays bounded and an
- * over-limit stream can never be mistaken for complete output.
- * @param command The executable.
- * @param args Its argv, verbatim.
- * @param options Working directory, environment, timeout and capture caps.
- * @returns The bounded result; a spawn failure is data, not an exception.
- */
-interface CommandSession {
-    readonly resolve: (result: CommandResult) => void;
-    readonly signal: AbortSignal | undefined;
-    settled: boolean;
-    timedOut: boolean;
-    overflowed: boolean;
-    readonly out: Capture;
-    readonly err: Capture;
-    timer: NodeJS.Timeout | null;
-    killTimer: NodeJS.Timeout | null;
-    onAbort: (() => void) | null;
-}
-
-/** A fresh session for one child process. */
-function newSession(
-    signal: AbortSignal | undefined,
-    resolve: (result: CommandResult) => void,
-): CommandSession {
-    return {
-        resolve,
-        signal,
-        settled: false,
-        timedOut: false,
-        overflowed: false,
-        out: { chunks: [], bytes: 0, overflowed: false },
-        err: { chunks: [], bytes: 0, overflowed: false },
-        timer: null,
-        killTimer: null,
-        onAbort: null,
-    };
-}
-
-/** Clear both timers the session owns. */
-function clearTimers(session: CommandSession): void {
-    if (session.timer !== null) clearTimeout(session.timer);
-    if (session.killTimer !== null) clearTimeout(session.killTimer);
-}
-
-/** Detach the cancellation listener, when one was attached. */
-function detachAbort(session: CommandSession): void {
-    if (session.onAbort !== null) {
-        session.signal?.removeEventListener("abort", session.onAbort);
-    }
-}
-
+// Why use adapter-surface here: settles the bounded process session once and clears its owned timers.
 /** Settle the session once, with the accumulated capture state. */
 function finish(session: CommandSession, result: Partial<CommandResult>): void {
     if (session.settled) return;

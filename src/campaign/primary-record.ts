@@ -5,6 +5,7 @@
  * module only turns observed facts and elapsed time into the record.
  */
 import type { PrimaryCheckRecord } from "./primary.ts";
+import type { CommandResult } from "../adapters/process.ts";
 
 /** The fixed facts a primary-check record is calculated from. */
 export type PrimaryRecordFacts = Pick<
@@ -44,4 +45,11 @@ export function primaryRecordFor(
         stdout: outcome.stdout.slice(0, 16_000),
         stderr: outcome.stderr.slice(0, 16_000),
     };
+}
+
+/** Classify one completed checker process. */
+export function statusOf(result: CommandResult): PrimaryCheckRecord["status"] {
+    if (result.timedOut) return "timeout";
+    if (result.error !== null || result.status === null) return "error";
+    return result.status === 0 ? "pass" : "fail";
 }
