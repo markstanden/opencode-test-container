@@ -79,7 +79,7 @@ test("gid falls back to 1000 when the process has no group id", () => {
 });
 
 // Why use ambient-environment here: the Process adapter owns signal registration; the test observes the live process listener set and removes its own listener.
-test("onSignal registers a listener and offSignal removes it", () => {
+test("onSignal registers a listener", () => {
     // Arrange
     const listener = (): void => undefined;
     const before = process.listenerCount("SIGINT");
@@ -89,8 +89,21 @@ test("onSignal registers a listener and offSignal removes it", () => {
 
     // Assert
     assert.equal(process.listenerCount("SIGINT"), before + 1);
+    process.removeListener("SIGINT", listener);
+});
+
+// Why use ambient-environment here: the Process adapter owns signal registration; the test removes the listener it registered on the live process.
+test("offSignal removes a registered listener", () => {
+    // Arrange
+    const listener = (): void => undefined;
+    process.once("SIGINT", listener);
+    const before = process.listenerCount("SIGINT");
+
+    // Act
     offSignal("SIGINT", listener);
-    assert.equal(process.listenerCount("SIGINT"), before);
+
+    // Assert
+    assert.equal(process.listenerCount("SIGINT"), before - 1);
 });
 
 // Why use ambient-environment here: the Process adapter owns the exit code; the test saves and restores the live process exit code.

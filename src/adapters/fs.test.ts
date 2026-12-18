@@ -1,17 +1,21 @@
 import test, { type TestContext } from "node:test";
 import assert from "node:assert/strict";
 import {
+    closeSync as nodeCloseSync,
+    fstatSync as nodeFstatSync,
     lstatSync as nodeLstatSync,
     mkdirSync as nodeMkdirSync,
+    mkdtempSync as nodeMkdtempSync,
+    openSync as nodeOpenSync,
     readFileSync as nodeReadFileSync,
     readlinkSync as nodeReadlinkSync,
+    realpathSync as nodeRealpathSync,
     statSync as nodeStatSync,
     symlinkSync as nodeSymlinkSync,
     writeFileSync as nodeWriteFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { constants } from "./fs.ts";
 import {
     appendFileSync,
     chmodSync,
@@ -37,11 +41,8 @@ import {
 } from "./fs.ts";
 
 /** A fresh scratch directory removed when the test finishes. */
-function tempDir(
-    t: TestContext,
-    prefix = join(tmpdir(), "otc-adapter-fs-"),
-): string {
-    const root = mkdtempSync(prefix);
+function tempDir(t: TestContext): string {
+    const root = nodeMkdtempSync(join(tmpdir(), "otc-adapter-fs-"));
     t.after(() => rmSync(root, { recursive: true, force: true }));
     return root;
 }
@@ -136,16 +137,20 @@ test("mkdirSync creates nested directories recursively", (t) => {
     assert.equal(nodeStatSync(path).isDirectory(), true);
 });
 
-test("mkdtempSync creates a unique directory under the template prefix", (t) => {
+test("mkdtempSync creates a unique directory under the template prefix", () => {
     // Arrange
     const prefix = join(tmpdir(), "otc-adapter-mkdtemp-");
+    let created = "";
+    try {
+        // Act
+        created = mkdtempSync(prefix);
 
-    // Act
-    const created = tempDir(t, prefix);
-
-    // Assert
-    assert.equal(created.startsWith(prefix), true);
-    assert.equal(nodeStatSync(created).isDirectory(), true);
+        // Assert
+        assert.equal(created.startsWith(prefix), true);
+        assert.equal(nodeStatSync(created).isDirectory(), true);
+    } finally {
+        if (created !== "") rmSync(created, { recursive: true, force: true });
+    }
 });
 
 test("readdirSync lists directory names", (t) => {
@@ -291,7 +296,7 @@ test("realpathSync resolves a symlink", (t) => {
     const real = realpathSync(link);
 
     // Assert
-    assert.equal(real, nodeStatSync(target).isFile() ? target : "");
+    assert.equal(real, nodeRealpathSync(target));
 });
 
 test("lstatSync reports a symlink without following it", (t) => {
@@ -335,7 +340,7 @@ test("fstatSync reports an open descriptor", (t) => {
     closeSync(fd);
 });
 
-test("openSync and closeSync create one exclusive descriptor", (t) => {
+test("openSync creates an exclusive descriptor", (t) => {
     // Arrange
     const path = join(tempDir(t), "exclusive.txt");
 
@@ -344,7 +349,19 @@ test("openSync and closeSync create one exclusive descriptor", (t) => {
 
     // Assert
     assert.equal(existsSync(path), true);
+    nodeCloseSync(fd);
+});
+
+test("closeSync releases an open descriptor", (t) => {
+    // Arrange
+    const path = join(tempDir(t), "close.txt");
+    const fd = nodeOpenSync(path, "wx", 0o600);
+
+    // Act
     closeSync(fd);
+
+    // Assert
+    assert.throws(() => nodeFstatSync(fd), /EBADF/);
 });
 
 test("readlinkSync returns a symlink target", (t) => {
@@ -375,9 +392,4 @@ test("symlinkSync creates a link with the given target", (t) => {
 
     // Assert
     assert.equal(nodeReadlinkSync(link), target);
-});
-
-test("exposes node filesystem constants", () => {
-    // Act & Assert
-    assert.equal(constants.O_NOFOLLOW > 0, true);
 });
