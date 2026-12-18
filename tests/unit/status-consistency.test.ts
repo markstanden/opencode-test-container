@@ -8,7 +8,7 @@ import { prepareCampaign } from "../../src/campaign/prepare.ts";
 import { freezeCampaign } from "../../src/campaign/freeze.ts";
 import { statusOf } from "../../src/campaign/status.ts";
 import { claimBudget, type BudgetClaim } from "../../src/campaign/budget.ts";
-import type { CommandResult } from "../../src/adapters/process.ts";
+import type { CommandResult } from "../../src/adapters/command.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = join(HERE, "..", "fixtures", "skill-basic");

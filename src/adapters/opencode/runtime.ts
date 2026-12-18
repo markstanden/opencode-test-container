@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "../fs.ts";
 import { join } from "node:path";
 import type { Arm, Campaign } from "../../contracts/types.ts";
 import { opencodeConfig } from "./runtime-pure.ts";

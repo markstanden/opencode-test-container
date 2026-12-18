@@ -16,9 +16,10 @@ import {
     readdirSync,
     rmSync,
     writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+} from "../adapters/fs.ts";
 import { join } from "node:path";
+import * as clock from "../adapters/clock.ts";
+import * as envHost from "../adapters/env.ts";
 import { sha256Bytes, sha256Of } from "../contracts/canonical.ts";
 import type { ToolIdentity } from "../contracts/version.ts";
 import type { Campaign, DocsTaskCase, Slot } from "../contracts/types.ts";
@@ -40,7 +41,7 @@ import { buildAttemptPlan } from "./plan.ts";
 import { compareCodeUnits } from "../contracts/ordering.ts";
 export { buildAttemptPlan } from "./plan.ts";
 export type { AttemptPlanValues } from "./plan.ts";
-import type { CommandResult } from "../adapters/process.ts";
+import type { CommandResult } from "../adapters/command.ts";
 import type { Usage } from "../adapters/opencode/events.ts";
 import {
     claimBudget,
@@ -319,7 +320,7 @@ function writeJudgeEnvironment(
 ):
     | { ok: true; envFile: string; names: string[] }
     | { ok: false; problems: string[] } {
-    const env = sessionEnv(process.env, {
+    const env = sessionEnv(envHost.all(), {
         configHome: "/config-home",
         dataHome: "/agent-home/.local/share",
         cacheHome: "/agent-home/.cache",
@@ -393,7 +394,7 @@ function planAttempt(options: {
     const environment = writeJudgeEnvironment(attemptDir, options.campaign);
     if (!environment.ok) return environment;
     const { envFile, names } = environment;
-    const printLogs = process.env.OTC_PRINT_LOGS === "1";
+    const printLogs = envHost.read("OTC_PRINT_LOGS") === "1";
     const plan = buildAttemptPlan({
         imageId: options.imageId,
         packet: options.packet,
@@ -1971,7 +1972,7 @@ export async function judgeCampaign(
         };
     }
     const execute = deps.runContainer ?? runContainer;
-    const now = deps.now ?? (() => new Date().toISOString());
+    const now = deps.now ?? clock.nowIso;
     const tally = await judgeInOrder({
         root,
         manifest,
@@ -2103,7 +2104,7 @@ export interface JudgeSandboxPlanOptions {
 /** The caller-owned or disposable directory a sandbox plan writes into. */
 function sandboxDirectory(options: JudgeSandboxPlanOptions): string {
     return options.workDirectory === undefined
-        ? mkdtempSync(join(tmpdir(), "otc-judge-plan-"))
+        ? mkdtempSync(join(envHost.tmpdir(), "otc-judge-plan-"))
         : join(options.workDirectory, "judge-plan");
 }
 

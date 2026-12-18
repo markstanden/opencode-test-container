@@ -4,7 +4,7 @@ import {
     buildImage,
     containerfileText,
 } from "../../src/adapters/podman/image.ts";
-import type { CommandResult } from "../../src/adapters/process.ts";
+import type { CommandResult } from "../../src/adapters/command.ts";
 
 /** One accepted command result. */
 const accepted: CommandResult = {

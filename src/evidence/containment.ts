@@ -24,7 +24,7 @@ import {
     readdirSync,
     realpathSync,
     type Stats,
-} from "node:fs";
+} from "../adapters/fs.ts";
 import { join, relative, sep } from "node:path";
 import { pathWithin } from "./paths.ts";
 import { isSafeRelativePath } from "../contracts/validate-pure.ts";

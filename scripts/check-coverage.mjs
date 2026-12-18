@@ -50,8 +50,17 @@ function runCoverage() {
                 ? ["--test-reporter=spec", "--test-reporter-destination=stdout"]
                 : []),
             "tests/**/*.test.ts",
+            "src/adapters/*.test.ts",
         ],
-        { cwd: ROOT, encoding: "utf8", stdio: "inherit" },
+        {
+            cwd: ROOT,
+            encoding: "utf8",
+            stdio: "inherit",
+            // Node 26.15 V8 coverage is imprecise for code loaded from the
+            // gate's NODE_COMPILE_CACHE (lacks nodejs/node#67120); disable it
+            // for the coverage process only.
+            env: { ...process.env, NODE_DISABLE_COMPILE_CACHE: "1" },
+        },
     );
     if (result.status !== 0) {
         try {
@@ -75,7 +84,11 @@ function sourceFiles() {
         for (const entry of readdirSync(directory).sort(compareCodeUnits)) {
             const path = join(directory, entry);
             if (statSync(path).isDirectory()) walk(path);
-            else if (entry.endsWith(".ts")) {
+            else if (
+                entry.endsWith(".ts") &&
+                !entry.endsWith(".test.ts") &&
+                !entry.endsWith(".spec.ts")
+            ) {
                 found.push(relative(root, path).split(sep).join("/"));
             }
         }

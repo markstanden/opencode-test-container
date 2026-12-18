@@ -6,8 +6,10 @@ import {
     rmSync,
     writeFileSync,
     linkSync,
-} from "node:fs";
+} from "../adapters/fs.ts";
 import { dirname, join } from "node:path";
+import * as clock from "../adapters/clock.ts";
+import * as processHost from "../adapters/process-host.ts";
 import { randomBytes } from "node:crypto";
 import { sha256Of } from "../contracts/canonical.ts";
 import { isRecord } from "../contracts/validate.ts";
@@ -237,7 +239,7 @@ function acquireBindingLock(
     slotId: string,
 ): { ok: true } | { ok: false; busy: true } | { ok: false; problem: string } {
     try {
-        writeFileSync(lock, `${process.pid}\n`, {
+        writeFileSync(lock, `${processHost.pid()}\n`, {
             encoding: "utf8",
             flag: "wx",
         });
@@ -511,7 +513,7 @@ export function assessCampaign(
         manifest,
         ledger,
         slots: selected,
-        now: options.now ?? (() => new Date().toISOString()),
+        now: options.now ?? clock.nowIso,
     });
 }
 

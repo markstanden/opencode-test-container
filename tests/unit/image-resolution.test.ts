@@ -4,7 +4,7 @@ import {
     parseOpencodeVersion,
     resolveImage,
 } from "../../src/adapters/podman/image.ts";
-import type { CommandResult } from "../../src/adapters/process.ts";
+import type { CommandResult } from "../../src/adapters/command.ts";
 
 const IMAGE = "localhost/otc-unit:latest";
 const IMAGE_ID = `sha256:${"c".repeat(64)}`;

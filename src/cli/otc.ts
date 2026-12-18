@@ -4,7 +4,7 @@
  * command validates at its boundary, prints actionable problems, and exits
  * 0 (ok), 1 (operational failure) or 2 (usage/validation refusal).
  */
-import { realpathSync } from "node:fs";
+import { realpathSync } from "../adapters/fs.ts";
 import { fileURLToPath } from "node:url";
 import { prepareCampaign, prepareSummary } from "../campaign/prepare.ts";
 import { deliveryCheck, freezeCampaign } from "../campaign/freeze.ts";
@@ -14,8 +14,11 @@ import { assessCampaign } from "../campaign/assess.ts";
 import { closeCampaign } from "../campaign/close.ts";
 import { statusOf } from "../campaign/status.ts";
 import { analyseCampaign } from "../reporting/report.ts";
-import { loadCampaignBundle } from "../contracts/validate.ts";
-import { packageVersion } from "../contracts/version.ts";
+import { loadCampaignBundle } from "../evidence/bundle.ts";
+import { packageVersion } from "../evidence/tool-identity.ts";
+import * as consoleHost from "../adapters/console.ts";
+import * as envHost from "../adapters/env.ts";
+import * as processHost from "../adapters/process-host.ts";
 import {
     parseArgsWithDefaults,
     requireCampaign,
@@ -89,22 +92,22 @@ Examples:
  */
 export function parseArgs(argv: readonly string[]): CliOptions {
     return parseArgsWithDefaults(argv, {
-        campaign: process.env.OTC_CAMPAIGN ?? null,
-        root: process.env.OTC_ROOT ?? null,
+        campaign: envHost.read("OTC_CAMPAIGN") ?? null,
+        root: envHost.read("OTC_ROOT") ?? null,
     });
 }
 
 /** Print a failure block and return the exit code. */
 function fail(problems: string[], code = 2): number {
-    for (const problem of problems) console.error(`otc: ${problem}`);
+    for (const problem of problems) consoleHost.error(`otc: ${problem}`);
     return code;
 }
 
 /** Print a parser refusal and return the usage exit code. */
 function usageFailure(error: unknown): number | null {
     if (!(error instanceof UsageError)) return null;
-    console.error(`otc: ${error.message}`);
-    console.error(USAGE);
+    consoleHost.error(`otc: ${error.message}`);
+    consoleHost.error(USAGE);
     return 2;
 }
 
@@ -116,7 +119,7 @@ export function handlerFailure(error: unknown): number {
     // evidence has been written.
     const usage =
         error instanceof UsageError || message.startsWith("unknown slotId");
-    console.error(`otc: ${message}`);
+    consoleHost.error(`otc: ${message}`);
     return usage ? 2 : 1;
 }
 
@@ -145,11 +148,11 @@ export async function main(argv: readonly string[]): Promise<number> {
         throw error;
     }
     if (options.help || options.command === "help") {
-        console.log(USAGE);
+        consoleHost.log(USAGE);
         return 0;
     }
     if (options.command === "version") {
-        console.log(packageVersion());
+        consoleHost.log(packageVersion());
         return 0;
     }
     if (options.command === "analyse" && options.out === null) {
@@ -171,7 +174,7 @@ function validate(options: CliOptions): number {
         arms: bundle.campaign.subjects.length,
         slots: bundle.campaign.schedule.slots.length,
     };
-    console.log(
+    consoleHost.log(
         options.json
             ? JSON.stringify({ ok: true, ...summary }, null, 2)
             : `valid: ${summary.campaignId} / ${summary.suiteId}; ${summary.cases} case(s), ${summary.arms} arm(s), ${summary.slots} slot(s)`,
@@ -186,7 +189,7 @@ function prepare(options: CliOptions): number {
         requireRoot(options),
     );
     if (!prepared.ok) return fail(prepared.problems);
-    console.log(prepareSummary(prepared.manifest));
+    consoleHost.log(prepareSummary(prepared.manifest));
     return 0;
 }
 
@@ -195,7 +198,7 @@ function checkDelivery(options: CliOptions): number {
     const root = requireRoot(options);
     const problems = deliveryCheck(root);
     if (problems.length > 0) return fail(problems, 1);
-    console.log(`delivery intact: ${root}`);
+    consoleHost.log(`delivery intact: ${root}`);
     return 0;
 }
 
@@ -203,7 +206,7 @@ function checkDelivery(options: CliOptions): number {
 async function freeze(options: CliOptions): Promise<number> {
     const frozen = await freezeCampaign(requireRoot(options));
     if (!frozen.ok) return fail(frozen.problems, 1);
-    console.log(
+    consoleHost.log(
         frozen.alreadyFrozen
             ? `already frozen: ${frozen.record.imageId}`
             : `frozen: ${frozen.record.imageId} (${frozen.record.opencodeVersion})`,
@@ -217,8 +220,8 @@ async function run(options: CliOptions): Promise<number> {
     // timeout; it never leaves the dispatch unowned.
     const controller = new AbortController();
     const cancel = (): void => controller.abort();
-    process.once("SIGINT", cancel);
-    process.once("SIGTERM", cancel);
+    processHost.onSignal("SIGINT", cancel);
+    processHost.onSignal("SIGTERM", cancel);
     let summary;
     try {
         summary = await runCampaign(requireRoot(options), {
@@ -228,11 +231,11 @@ async function run(options: CliOptions): Promise<number> {
             signal: controller.signal,
         });
     } finally {
-        process.removeListener("SIGINT", cancel);
-        process.removeListener("SIGTERM", cancel);
+        processHost.offSignal("SIGINT", cancel);
+        processHost.offSignal("SIGTERM", cancel);
     }
     if (options.json) {
-        console.log(JSON.stringify(summary, null, 2));
+        consoleHost.log(JSON.stringify(summary, null, 2));
     } else {
         printRunSummary(summary, options);
     }
@@ -245,15 +248,15 @@ export function printRunSummary(
     options: CliOptions,
 ): void {
     for (const slotId of summary.ran) {
-        console.log(`${options.dryRun ? "planned" : "ran"} ${slotId}`);
+        consoleHost.log(`${options.dryRun ? "planned" : "ran"} ${slotId}`);
     }
     for (const entry of summary.preview ?? []) {
-        console.log(
+        consoleHost.log(
             `${entry.admissible ? "admissible" : "refused"} ${entry.slotId}: ${entry.reason}`,
         );
     }
     for (const problem of summary.problems) {
-        console.error(`otc: ${problem}`);
+        consoleHost.error(`otc: ${problem}`);
     }
 }
 
@@ -263,13 +266,15 @@ function printJudgeSummary(
     options: CliOptions,
 ): void {
     for (const slotId of summary.judged) {
-        console.log(`${options.dryRun ? "would judge" : "judged"} ${slotId}`);
+        consoleHost.log(
+            `${options.dryRun ? "would judge" : "judged"} ${slotId}`,
+        );
     }
     for (const slotId of summary.skipped) {
-        console.log(`already judged ${slotId}`);
+        consoleHost.log(`already judged ${slotId}`);
     }
     for (const problem of summary.problems) {
-        console.error(`otc: ${problem}`);
+        consoleHost.error(`otc: ${problem}`);
     }
 }
 
@@ -279,7 +284,7 @@ async function judge(options: CliOptions): Promise<number> {
         ...(options.slots.length === 0 ? {} : { slotIds: options.slots }),
         dryRun: options.dryRun,
     });
-    if (options.json) console.log(JSON.stringify(summary, null, 2));
+    if (options.json) consoleHost.log(JSON.stringify(summary, null, 2));
     else printJudgeSummary(summary, options);
     return summary.ok ? 0 : 1;
 }
@@ -290,19 +295,19 @@ function assess(options: CliOptions): number {
         ...(options.slots.length === 0 ? {} : { slotIds: options.slots }),
     });
     if (options.json) {
-        console.log(JSON.stringify(summary, null, 2));
+        consoleHost.log(JSON.stringify(summary, null, 2));
     } else {
-        console.log(
+        consoleHost.log(
             `assessed ${summary.summary.assessed}: pass ${summary.summary.pass}, fail ${summary.summary.fail}, unknown ${summary.summary.unknown}, invalid ${summary.summary.invalid}, unrun ${summary.summary.unrun}`,
         );
         for (const skipped of summary.skipped) {
-            console.log(skipped);
+            consoleHost.log(skipped);
         }
         if (summary.stoppedAt !== null) {
-            console.log(`stopped after ${summary.stoppedAt} by policy`);
+            consoleHost.log(`stopped after ${summary.stoppedAt} by policy`);
         }
         for (const problem of summary.problems) {
-            console.error(`otc: ${problem}`);
+            consoleHost.error(`otc: ${problem}`);
         }
     }
     return summary.ok ? 0 : 1;
@@ -312,7 +317,7 @@ function assess(options: CliOptions): number {
 function close(options: CliOptions): number {
     const closed = closeCampaign(requireRoot(options));
     if (!closed.ok) return fail(closed.problems, 1);
-    console.log(
+    consoleHost.log(
         closed.alreadyClosed
             ? `already closed at ${closed.closedAt}`
             : `closed at ${closed.closedAt}`,
@@ -324,7 +329,7 @@ function close(options: CliOptions): number {
 function analyse(options: CliOptions): number {
     const analysed = analyseCampaign(requireRoot(options), options.out ?? "");
     if (!analysed.ok) return fail(analysed.problems, 1);
-    console.log(analysed.markdown);
+    consoleHost.log(analysed.markdown);
     return 0;
 }
 
@@ -332,10 +337,10 @@ function analyse(options: CliOptions): number {
 function status(options: CliOptions): number {
     const status = statusOf(requireRoot(options));
     if (options.json) {
-        console.log(JSON.stringify(status, null, 2));
+        consoleHost.log(JSON.stringify(status, null, 2));
         return status.state === "blocked" ? 1 : 0;
     }
-    console.log(
+    consoleHost.log(
         [
             `campaign ${status.campaignId ?? "unknown"} (${status.state})`,
             `slots ${status.counts.slots}; started ${status.counts.started}; assessed ${status.counts.assessed}`,
@@ -370,12 +375,13 @@ const HANDLERS: Record<
     status,
 };
 
+const processArguments = processHost.argv();
 const invokedDirectly =
-    process.argv[1] !== undefined &&
+    processArguments[1] !== undefined &&
     (() => {
         try {
             return (
-                realpathSync(process.argv[1]) ===
+                realpathSync(processArguments[1]) ===
                 realpathSync(fileURLToPath(import.meta.url))
             );
         } catch {
@@ -384,13 +390,13 @@ const invokedDirectly =
     })();
 if (invokedDirectly) {
     try {
-        process.exitCode = await main(process.argv.slice(2));
+        processHost.setExitCode(await main(processArguments.slice(2)));
     } catch (error: unknown) {
-        console.error(
+        consoleHost.error(
             error instanceof Error
                 ? (error.stack ?? String(error))
                 : String(error),
         );
-        process.exitCode = 1;
+        processHost.setExitCode(1);
     }
 }

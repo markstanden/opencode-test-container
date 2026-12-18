@@ -6,8 +6,8 @@
  * waited for a bounded number of attempts and then refused; the lock is never
  * removed by a caller that did not create it.
  */
-import { openSync } from "node:fs";
-import { sleepSync } from "./sleep.ts";
+import { openSync } from "../adapters/fs.ts";
+import { sleepSync } from "../contracts/sleep.ts";
 
 /** The opened descriptor, or the bounded refusal. */
 export type ExclusiveOpen =

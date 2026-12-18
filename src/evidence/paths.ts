@@ -2,7 +2,7 @@
  * Evidence path adapters: the one canonicalising read over the pure layout in
  * {@link ./paths-pure.ts}.
  */
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "../adapters/fs.ts";
 import { basename, dirname, join, resolve } from "node:path";
 
 export {

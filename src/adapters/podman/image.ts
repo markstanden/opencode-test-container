@@ -1,8 +1,9 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "../fs.ts";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { runCommand, type CommandResult } from "../process.ts";
+import { runCommand, type CommandResult } from "../command.ts";
 import { parseOpencodeVersion } from "./image-pure.ts";
+import * as processHost from "../process-host.ts";
 
 export { parseOpencodeVersion } from "./image-pure.ts";
 
@@ -28,11 +29,11 @@ export function containerDirectory(): string {
     for (const candidate of [
         resolve(here, "../../../container"),
         resolve(here, "../../container"),
-        resolve(process.cwd(), "container"),
+        resolve(processHost.cwd(), "container"),
     ]) {
         if (existsSync(join(candidate, "Containerfile"))) return candidate;
     }
-    return resolve(process.cwd(), "container");
+    return resolve(processHost.cwd(), "container");
 }
 
 /** Resolve a tag to a normalised immutable image id. */
@@ -149,9 +150,9 @@ export async function buildImage(
             "--build-arg",
             `OPENCODE_VERSION=${options.opencodeVersion}`,
             "--build-arg",
-            `HOST_UID=${process.getuid?.() ?? 1000}`,
+            `HOST_UID=${processHost.uid()}`,
             "--build-arg",
-            `HOST_GID=${process.getgid?.() ?? 1000}`,
+            `HOST_GID=${processHost.gid()}`,
             "-t",
             options.tag,
             containerDirectory(),

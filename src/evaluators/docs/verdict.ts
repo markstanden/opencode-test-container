@@ -7,7 +7,7 @@
  * when an attempt is dispatched; this module owns what its answer means.
  */
 import { decodeTrail, type Usage } from "../../adapters/opencode/events.ts";
-import type { CommandResult } from "../../adapters/process.ts";
+import type { CommandResult } from "../../adapters/command.ts";
 import {
     judgeFailureClass,
     parseAcJudgement,

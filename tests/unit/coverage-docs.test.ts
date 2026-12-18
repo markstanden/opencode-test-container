@@ -48,7 +48,7 @@ import type {
     DocsTaskCase,
     SkillTriggerCase,
 } from "../../src/contracts/types.ts";
-import type { CommandResult } from "../../src/adapters/process.ts";
+import type { CommandResult } from "../../src/adapters/command.ts";
 
 const ASSESSED_AT = "2026-01-01T00:00:00.000Z";
 const JOURNAL_KEY = "coverage-journal-key";

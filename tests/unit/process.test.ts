@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { runCommand } from "../../src/adapters/process.ts";
+import { runCommand } from "../../src/adapters/command.ts";
 
 /** Run a tiny node program that writes the given bytes. */
 function node(script: string, options: Parameters<typeof runCommand>[2] = {}) {
@@ -45,6 +45,19 @@ describe("bounded process capture", () => {
         // Assert
         assert.equal(result.overflowed, true);
         assert.equal(result.stdout.length <= 6, true);
+    });
+
+    it("ignores later chunks after a stream has overflowed", async () => {
+        // Arrange: one write larger than a 1-byte cap leaves buffered pipe
+        // chunks for the parent to read after the child is killed.
+        const script = "process.stdout.write('x'.repeat(2000000))";
+
+        // Act
+        const result = await node(script, { maxBuffer: 1 });
+
+        // Assert
+        assert.equal(result.overflowed, true);
+        assert.equal(result.stdout, "");
     });
 
     it("applies the byte cap to each stream independently", async () => {

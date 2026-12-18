@@ -7,7 +7,7 @@
  * stream cannot pass merely because a flag says it was valid. Evaluators and
  * other evidence consumers use this one vocabulary.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "../adapters/fs.ts";
 import { join } from "node:path";
 import {
     captureProblems,

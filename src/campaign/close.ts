@@ -11,7 +11,8 @@ import {
 import { judgeStateOf } from "./eligibility.ts";
 import type { RecoveryPolicy } from "../evaluators/docs/recovery.ts";
 import { readClaims } from "./budget.ts";
-import { existsSync } from "node:fs";
+import { existsSync } from "../adapters/fs.ts";
+import * as clock from "../adapters/clock.ts";
 import { join } from "node:path";
 import { withAdmission } from "./admission.ts";
 import { selectionPath } from "../evidence/paths.ts";
@@ -241,7 +242,7 @@ function closeAdmitted(
  */
 export function closeCampaign(
     root: string,
-    now: () => string = () => new Date().toISOString(),
+    now: () => string = clock.nowIso,
 ): CloseResult {
     const prepared = loadPreparedManifest(root);
     if (!prepared.ok) return { ok: false, problems: [prepared.problem] };

@@ -21,10 +21,11 @@ import {
     readFileSync,
     unlinkSync,
     writeFileSync,
-} from "node:fs";
+} from "../adapters/fs.ts";
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
-import { openExclusive } from "../contracts/lock.ts";
+import { openExclusive } from "./lock.ts";
+import * as processHost from "../adapters/process-host.ts";
 
 /** A completed critical section, or the refusal. */
 export type AdmissionResult<T> =
@@ -78,7 +79,7 @@ export function withAdmission<T>(
     const directory = join(root, "evidence");
     mkdirSync(directory, { recursive: true });
     const path = join(directory, "ADMISSION.lock");
-    const token = `${process.pid}:${randomBytes(6).toString("hex")}`;
+    const token = `${processHost.pid()}:${randomBytes(6).toString("hex")}`;
     const refusal = acquireLock(path, token);
     if (refusal !== null) {
         return { ok: false, problem: refusal };
@@ -106,7 +107,7 @@ function acquireLock(path: string, token: string): string | null {
     try {
         writeFileSync(
             opened.fd,
-            `${JSON.stringify({ pid: process.pid, token })}\n`,
+            `${JSON.stringify({ pid: processHost.pid(), token })}\n`,
         );
     } finally {
         closeSync(opened.fd);

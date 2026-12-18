@@ -7,7 +7,7 @@
  * evidence readers. The campaign layer supplies only the root, slot identity,
  * case definition and the campaign's own identifiers for the leak check.
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "../../adapters/fs.ts";
 import { join } from "node:path";
 import type { DocsTaskCase, Slot } from "../../contracts/types.ts";
 import {

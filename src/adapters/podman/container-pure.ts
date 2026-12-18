@@ -1,5 +1,5 @@
 import { isAbsolutePath } from "../../contracts/paths-pure.ts";
-import type { CommandResult } from "../process.ts";
+import type { CommandResult } from "../command.ts";
 import { type ContainerPlan, type Mount } from "./plan.ts";
 
 /** Check one mount's path syntax: absolute paths, no comma, no NUL. */

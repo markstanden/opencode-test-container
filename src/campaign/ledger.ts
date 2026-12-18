@@ -1,5 +1,11 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import {
+    appendFileSync,
+    existsSync,
+    mkdirSync,
+    readFileSync,
+} from "../adapters/fs.ts";
 import { dirname } from "node:path";
+import * as clock from "../adapters/clock.ts";
 import { isRecord } from "../contracts/validate.ts";
 import { ledgerPath } from "../evidence/paths.ts";
 import { isEventName } from "./ledger-pure.ts";
@@ -141,7 +147,7 @@ export function appendLedgerEvent(
         string,
         unknown
     >,
-    at = new Date().toISOString(),
+    at = clock.nowIso(),
 ): LedgerEvent {
     const path = ledgerPath(root);
     mkdirSync(dirname(path), { recursive: true });

@@ -16,7 +16,7 @@ import {
     packageVersion,
     toolIdentity,
     toolIdentityProblems,
-} from "../../src/contracts/version.ts";
+} from "../../src/evidence/tool-identity.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = join(HERE, "..", "..");

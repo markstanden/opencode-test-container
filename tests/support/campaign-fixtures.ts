@@ -18,7 +18,7 @@ import {
     type PreparedManifest,
 } from "../../src/campaign/prepare.ts";
 import { main } from "../../src/cli/otc.ts";
-import type { CommandResult } from "../../src/adapters/process.ts";
+import type { CommandResult } from "../../src/adapters/command.ts";
 
 export const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -83,7 +83,7 @@ export async function frozenFixture(
     options.afterPrepare?.(root);
     const frozen = await freezeCampaign(
         root,
-        fakeImage as typeof import("../../src/adapters/process.ts").runCommand,
+        fakeImage as typeof import("../../src/adapters/command.ts").runCommand,
         AT,
     );
     if (!frozen.ok) throw new Error(frozen.problems.join("; "));

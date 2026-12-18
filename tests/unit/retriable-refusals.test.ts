@@ -19,7 +19,7 @@ import { assessCampaign } from "../../src/campaign/assess.ts";
 import { closeCampaign } from "../../src/campaign/close.ts";
 import { readClaims } from "../../src/campaign/budget.ts";
 import { readLedger } from "../../src/campaign/ledger.ts";
-import type { CommandResult } from "../../src/adapters/process.ts";
+import type { CommandResult } from "../../src/adapters/command.ts";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";
 import { docsCallEvent, writeJournal } from "../support/docs-trial.ts";
 

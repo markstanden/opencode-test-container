@@ -10,7 +10,7 @@ import {
     runContainer,
     type ContainerPlan,
 } from "../../src/adapters/podman/container.ts";
-import type { CommandResult } from "../../src/adapters/process.ts";
+import type { CommandResult } from "../../src/adapters/command.ts";
 
 const IMAGE_ID = `sha256:${"a".repeat(64)}`;
 

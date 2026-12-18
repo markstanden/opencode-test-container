@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync } from "../adapters/fs.ts";
 import { join } from "node:path";
 import type { LifecycleState } from "../contracts/types.ts";
 import { loadPreparedManifest } from "./prepare.ts";
@@ -18,7 +18,7 @@ import {
     toolIdentity,
     toolIdentityProblems,
     type ToolIdentity,
-} from "../contracts/version.ts";
+} from "../evidence/tool-identity.ts";
 import { readClaims, type BudgetClaim, type BudgetKind } from "./budget.ts";
 import { trialDirectory } from "./run.ts";
 import type { PreparedManifest } from "./prepare.ts";

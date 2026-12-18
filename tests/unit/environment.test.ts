@@ -38,7 +38,7 @@ import {
     environmentNameProblem,
     environmentValueProblem,
 } from "../../src/contracts/env.ts";
-import { runCommand, type CommandResult } from "../../src/adapters/process.ts";
+import { runCommand, type CommandResult } from "../../src/adapters/command.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = join(HERE, "..", "fixtures", "skill-basic");
@@ -250,7 +250,7 @@ describe("container ownership and mount syntax", () => {
         const run = async (
             command: string,
             args: readonly string[],
-            _options?: import("../../src/adapters/process.ts").CommandOptions,
+            _options?: import("../../src/adapters/command.ts").CommandOptions,
         ): Promise<CommandResult> => {
             calls.push([command, ...args]);
             return {

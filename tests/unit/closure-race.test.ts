@@ -15,7 +15,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { prepareCampaign } from "../../src/campaign/prepare.ts";
 import { freezeCampaign } from "../../src/campaign/freeze.ts";
-import { runCommand, type CommandResult } from "../../src/adapters/process.ts";
+import { runCommand, type CommandResult } from "../../src/adapters/command.ts";
 import { readLedger } from "../../src/campaign/ledger.ts";
 import { closeCampaign } from "../../src/campaign/close.ts";
 import { admissionLockStatus } from "../../src/campaign/admission.ts";

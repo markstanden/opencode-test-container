@@ -25,12 +25,10 @@ import {
 import { freezeCampaign, deliveryCheck } from "../../src/campaign/freeze.ts";
 import { runCampaign } from "../../src/campaign/run.ts";
 import { assessDocsTrial } from "../../src/evaluators/docs/assess.ts";
-import { runCommand, type CommandResult } from "../../src/adapters/process.ts";
+import { runCommand, type CommandResult } from "../../src/adapters/command.ts";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";
-import {
-    EVALUATOR_VERSION,
-    toolIdentity,
-} from "../../src/contracts/version.ts";
+import { EVALUATOR_VERSION } from "../../src/contracts/version.ts";
+import { toolIdentity } from "../../src/evidence/tool-identity.ts";
 import type { DocsTaskCase } from "../../src/contracts/types.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));

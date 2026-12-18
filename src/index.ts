@@ -7,13 +7,9 @@
  */
 
 export { canonicalJson, sha256Bytes, sha256Of } from "./contracts/canonical.ts";
-export {
-    EVALUATOR_VERSION,
-    PACKAGE_NAME,
-    packageVersion,
-    toolIdentity,
-} from "./contracts/version.ts";
-export type { ToolIdentity } from "./contracts/version.ts";
+export { EVALUATOR_VERSION, PACKAGE_NAME } from "./contracts/version.ts";
+export { packageVersion, toolIdentity } from "./evidence/tool-identity.ts";
+export type { ToolIdentity } from "./evidence/tool-identity.ts";
 export type {
     Arm,
     AssessmentKind,
@@ -35,11 +31,11 @@ export {
     ID_PATTERN,
     isId,
     isSafeRelativePath,
-    loadCampaignBundle,
     validateBundle,
     validateCampaign,
     validateSuite,
 } from "./contracts/validate.ts";
+export { loadCampaignBundle } from "./evidence/bundle.ts";
 export {
     DEFAULT_PLUGIN_INCLUDE,
     loadPreparedManifest,

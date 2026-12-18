@@ -14,7 +14,7 @@ import {
     realpathSync,
     symlinkSync,
     copyFileSync,
-} from "node:fs";
+} from "../adapters/fs.ts";
 import { dirname, join, resolve } from "node:path";
 import { pathWithin } from "../evidence/paths.ts";
 import { compareCodeUnits } from "../contracts/ordering.ts";

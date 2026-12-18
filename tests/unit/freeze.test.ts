@@ -18,8 +18,8 @@ import {
     prepareCampaign,
 } from "../../src/campaign/prepare.ts";
 import { deliveryCheck, freezeCampaign } from "../../src/campaign/freeze.ts";
-import { runCommand, type CommandResult } from "../../src/adapters/process.ts";
-import { loadCampaignBundle } from "../../src/contracts/validate.ts";
+import { runCommand, type CommandResult } from "../../src/adapters/command.ts";
+import { loadCampaignBundle } from "../../src/evidence/bundle.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = join(HERE, "..", "fixtures", "skill-basic");
