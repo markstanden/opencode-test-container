@@ -13,7 +13,7 @@ import {
 import { prepareCampaign } from "../../src/campaign/prepare.ts";
 import { freezeCampaign } from "../../src/campaign/freeze.ts";
 import { primaryRecordFor } from "../../src/campaign/primary.ts";
-import type { CommandResult } from "../../src/adapters/process.ts";
+import type { CommandResult } from "../../src/adapters/command.ts";
 
 const HERE = import.meta.dirname;
 const FIXTURE = join(HERE, "..", "fixtures", "skill-basic");

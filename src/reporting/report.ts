@@ -6,8 +6,9 @@ import {
     renameSync,
     rmSync,
     writeFileSync,
-} from "node:fs";
+} from "../adapters/fs.ts";
 import { join } from "node:path";
+import * as clock from "../adapters/clock.ts";
 import { randomBytes } from "node:crypto";
 import { sha256Bytes } from "../contracts/canonical.ts";
 import { canonicalPath, pathWithin } from "../evidence/paths.ts";
@@ -320,7 +321,7 @@ function reportAssessments(
 export function analyseCampaign(
     root: string,
     outDir: string,
-    now: () => string = () => new Date().toISOString(),
+    now: () => string = clock.nowIso,
 ): ReportResult {
     const state = reportState(root);
     if (!state.ok) return { ok: false, problems: state.problems };

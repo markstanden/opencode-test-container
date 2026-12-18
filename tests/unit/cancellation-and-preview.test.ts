@@ -21,7 +21,7 @@ import {
 } from "../../src/campaign/run.ts";
 import { readClaims } from "../../src/campaign/budget.ts";
 import { readLedger } from "../../src/campaign/ledger.ts";
-import type { CommandResult } from "../../src/adapters/process.ts";
+import type { CommandResult } from "../../src/adapters/command.ts";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));

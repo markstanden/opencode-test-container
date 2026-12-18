@@ -8,7 +8,7 @@ import { prepareCampaign } from "../../src/campaign/prepare.ts";
 import { freezeCampaign } from "../../src/campaign/freeze.ts";
 import { runCampaign, trialDirectory } from "../../src/campaign/run.ts";
 import { assessCampaign, assessmentPath } from "../../src/campaign/assess.ts";
-import { runCommand, type CommandResult } from "../../src/adapters/process.ts";
+import { runCommand, type CommandResult } from "../../src/adapters/command.ts";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));

@@ -15,7 +15,7 @@ import {
 } from "../../src/evaluators/docs/packet.ts";
 import { classifyAttempt } from "../../src/evaluators/docs/verdict.ts";
 import { decodeTrail } from "../../src/adapters/opencode/events.ts";
-import type { CommandResult } from "../../src/adapters/process.ts";
+import type { CommandResult } from "../../src/adapters/command.ts";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";
 import {
     docsCallEvent,

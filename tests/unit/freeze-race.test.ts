@@ -16,7 +16,7 @@ import {
     frozenPath,
     loadFrozen,
 } from "../../src/campaign/freeze.ts";
-import type { CommandResult } from "../../src/adapters/process.ts";
+import type { CommandResult } from "../../src/adapters/command.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = join(HERE, "..", "fixtures", "skill-basic");

@@ -17,7 +17,7 @@ import {
 } from "../../src/campaign/prepare.ts";
 import { freezeCampaign, loadFrozen } from "../../src/campaign/freeze.ts";
 import { planTrial, runCampaign } from "../../src/campaign/run.ts";
-import type { CommandResult } from "../../src/adapters/process.ts";
+import type { CommandResult } from "../../src/adapters/command.ts";
 import type { SuiteCase } from "../../src/contracts/types.ts";
 
 const IMAGE_ID = `sha256:${"a".repeat(64)}`;

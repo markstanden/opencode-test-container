@@ -7,7 +7,7 @@
  * Hashes are of raw files; the workspace is a sorted path/kind/link/content
  * identity so a retargeted link differs even when its bytes match.
  */
-import { existsSync } from "node:fs";
+import { existsSync } from "../adapters/fs.ts";
 import { join } from "node:path";
 import { sha256Of } from "../contracts/canonical.ts";
 import { fileSha256, inventory } from "../campaign/inventory.ts";

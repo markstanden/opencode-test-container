@@ -21,7 +21,7 @@ import { freezeCampaign } from "../../src/campaign/freeze.ts";
 import { runCampaign } from "../../src/campaign/run.ts";
 import { assessCampaign } from "../../src/campaign/assess.ts";
 import { judgeCampaign } from "../../src/campaign/judge.ts";
-import { runCommand, type CommandResult } from "../../src/adapters/process.ts";
+import { runCommand, type CommandResult } from "../../src/adapters/command.ts";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";
 import { docsCallEvent, writeJournal } from "../support/docs-trial.ts";
 

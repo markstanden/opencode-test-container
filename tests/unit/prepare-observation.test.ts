@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sha256Bytes, sha256Of } from "../../src/contracts/canonical.ts";
-import { loadCampaignBundle } from "../../src/contracts/validate.ts";
+import { loadCampaignBundle } from "../../src/evidence/bundle.ts";
 import { prepareCampaign } from "../../src/campaign/prepare.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));

@@ -15,13 +15,13 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { freezeCampaign, loadFrozen } from "../../src/campaign/freeze.ts";
 import { prepareCampaign } from "../../src/campaign/prepare.ts";
-import { loadCampaignBundle } from "../../src/contracts/validate.ts";
+import { loadCampaignBundle } from "../../src/evidence/bundle.ts";
 import { runCampaign } from "../../src/campaign/run.ts";
 import { assessCampaign } from "../../src/campaign/assess.ts";
 import { closeCampaign } from "../../src/campaign/close.ts";
 import { analyseCampaign } from "../../src/reporting/report.ts";
 import { statusOf } from "../../src/campaign/status.ts";
-import { runCommand, type CommandResult } from "../../src/adapters/process.ts";
+import { runCommand, type CommandResult } from "../../src/adapters/command.ts";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));

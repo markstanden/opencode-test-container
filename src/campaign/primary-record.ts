@@ -5,7 +5,7 @@
  * module only turns observed facts and elapsed time into the record.
  */
 import type { PrimaryCheckRecord } from "./primary.ts";
-import type { CommandResult } from "../adapters/process.ts";
+import type { CommandResult } from "../adapters/command.ts";
 
 /** The fixed facts a primary-check record is calculated from. */
 export type PrimaryRecordFacts = Pick<

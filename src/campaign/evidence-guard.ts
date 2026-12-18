@@ -3,7 +3,7 @@
 // A reservation is a lock marker, never evidence. Clearing one must remove
 // only `.reservation` and must refuse when any other entry exists. An existing
 // attempt directory is immutable: a second claim never overwrites its bytes.
-import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync } from "../adapters/fs.ts";
 import { join } from "node:path";
 
 /** The outcome of a guarded evidence operation. */

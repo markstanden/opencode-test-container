@@ -7,7 +7,7 @@ import {
     rmSync,
     writeFileSync,
     copyFileSync,
-} from "node:fs";
+} from "../adapters/fs.ts";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { sha256Bytes, sha256Of } from "../contracts/canonical.ts";
 import type {
@@ -18,18 +18,15 @@ import type {
     Suite,
     SuiteCase,
 } from "../contracts/types.ts";
-import {
-    isRecord,
-    loadCampaignBundle,
-    readJson,
-} from "../contracts/validate.ts";
+import { isRecord } from "../contracts/validate.ts";
+import { loadCampaignBundle, readJson } from "../evidence/bundle.ts";
 import {
     inventory,
     inventoryDifferences,
     stageTree,
     type Inventory,
 } from "./inventory.ts";
-import { toolIdentity, type ToolIdentity } from "../contracts/version.ts";
+import { toolIdentity, type ToolIdentity } from "../evidence/tool-identity.ts";
 import { canonicalPath, pathWithin } from "../evidence/paths.ts";
 import {
     caseInputs,

@@ -10,9 +10,10 @@ import {
     readFileSync,
     rmSync,
     writeFileSync,
-} from "node:fs";
-import { tmpdir } from "node:os";
+} from "../adapters/fs.ts";
 import { dirname, join } from "node:path";
+import * as clock from "../adapters/clock.ts";
+import * as envHost from "../adapters/env.ts";
 import { sha256Bytes } from "../contracts/canonical.ts";
 import type { ToolIdentity } from "../contracts/version.ts";
 import type { Arm, Campaign, Slot, SuiteCase } from "../contracts/types.ts";
@@ -49,7 +50,7 @@ import {
 import { buildTrialPlan } from "./plan.ts";
 export { buildTrialPlan } from "./plan.ts";
 export type { TrialPlanValues } from "./plan.ts";
-import type { CommandResult } from "../adapters/process.ts";
+import type { CommandResult } from "../adapters/command.ts";
 import { deliveryCheck, loadFrozen, type FrozenRecord } from "./freeze.ts";
 import { stageTree } from "./inventory.ts";
 import { containedEntry } from "../evidence/containment.ts";
@@ -238,7 +239,7 @@ function writeTrialEnvironment(
 ):
     | { ok: true; envFile: string; names: string[] }
     | { ok: false; problems: string[] } {
-    const env = sessionEnv(process.env, {
+    const env = sessionEnv(envHost.all(), {
         configHome: CONTAINER_CONFIG_HOME,
         dataHome: "/agent-home/.local/share",
         cacheHome: "/agent-home/.cache",
@@ -371,7 +372,7 @@ export function planTrial(options: {
             problems: [`prompt for ${testCase.caseId} is missing`],
         };
     }
-    const printLogs = process.env.OTC_PRINT_LOGS === "1";
+    const printLogs = envHost.read("OTC_PRINT_LOGS") === "1";
     const argv = [
         "opencode",
         ...opencodeRunArgs({
@@ -586,7 +587,7 @@ async function executeSlot(options: {
         },
         startedAt,
     );
-    const started = Date.now();
+    const started = clock.nowMs();
     let result: CommandResult;
     try {
         result = await execute(planned.plan);
@@ -620,7 +621,7 @@ async function executeSlot(options: {
         timedOut: result.timedOut,
         error: result.error,
         overflowed: result.overflowed === true,
-        durationMs: Date.now() - started,
+        durationMs: clock.nowMs() - started,
         captureValid: integrity.length === 0,
         captureProblems: integrity,
         textParts: trail.textParts,
@@ -1000,7 +1001,7 @@ export function withOwnedTempDirectory<T>(
     prefix: string,
     action: (directory: string) => T,
 ): T {
-    const directory = mkdtempSync(join(tmpdir(), prefix));
+    const directory = mkdtempSync(join(envHost.tmpdir(), prefix));
     try {
         return action(directory);
     } finally {
@@ -1303,7 +1304,7 @@ export async function runCampaign(
         selected: selectedSlots(state.manifest.campaign, options.slotIds),
         already: new Set(startedSlots(state.ledger.events)),
         execute: deps.runContainer ?? runContainer,
-        now: deps.now ?? (() => new Date().toISOString()),
+        now: deps.now ?? clock.nowIso,
         signal: options.signal,
         passthrough: options.passthrough,
     };

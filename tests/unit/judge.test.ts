@@ -29,8 +29,8 @@ import {
     readJudgeAttempts,
 } from "../../src/campaign/judge.ts";
 import { readClaims } from "../../src/campaign/budget.ts";
-import { toolIdentity } from "../../src/contracts/version.ts";
-import { runCommand, type CommandResult } from "../../src/adapters/process.ts";
+import { toolIdentity } from "../../src/evidence/tool-identity.ts";
+import { runCommand, type CommandResult } from "../../src/adapters/command.ts";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));

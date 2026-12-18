@@ -18,9 +18,10 @@ import {
     readdirSync,
     unlinkSync,
     writeFileSync,
-} from "node:fs";
+} from "../adapters/fs.ts";
 import { dirname, join } from "node:path";
-import { openExclusive } from "../contracts/lock.ts";
+import { openExclusive } from "./lock.ts";
+import * as clock from "../adapters/clock.ts";
 import { compareCodeUnits } from "../contracts/ordering.ts";
 import {
     claimBytes,
@@ -190,7 +191,7 @@ function createClaim(
     identity: ClaimIdentity,
 ): BudgetClaim | undefined {
     const path = join(dir, claimFileName(kind, index));
-    const at = identity.at ?? new Date().toISOString();
+    const at = identity.at ?? clock.nowIso();
     const claim: BudgetClaim = {
         kind,
         index,
@@ -352,7 +353,7 @@ export function advanceClaim(
         };
         writeFileSync(
             updated.path,
-            claimBytes(updated, new Date().toISOString()),
+            claimBytes(updated, clock.nowIso()),
             "utf8",
         );
         return updated;

@@ -50,6 +50,7 @@ function runCoverage() {
                 ? ["--test-reporter=spec", "--test-reporter-destination=stdout"]
                 : []),
             "tests/**/*.test.ts",
+            "src/adapters/*.test.ts",
         ],
         { cwd: ROOT, encoding: "utf8", stdio: "inherit" },
     );
@@ -75,7 +76,11 @@ function sourceFiles() {
         for (const entry of readdirSync(directory).sort(compareCodeUnits)) {
             const path = join(directory, entry);
             if (statSync(path).isDirectory()) walk(path);
-            else if (entry.endsWith(".ts")) {
+            else if (
+                entry.endsWith(".ts") &&
+                !entry.endsWith(".test.ts") &&
+                !entry.endsWith(".spec.ts")
+            ) {
                 found.push(relative(root, path).split(sep).join("/"));
             }
         }

@@ -11,11 +11,11 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
-import { loadCampaignBundle } from "../../src/contracts/validate.ts";
+import { loadCampaignBundle } from "../../src/evidence/bundle.ts";
 import { prepareCampaign } from "../../src/campaign/prepare.ts";
 import { freezeCampaign } from "../../src/campaign/freeze.ts";
 import { runCampaign } from "../../src/campaign/run.ts";
-import type { CommandResult } from "../../src/adapters/process.ts";
+import type { CommandResult } from "../../src/adapters/command.ts";
 
 const repoRoot = resolve(import.meta.dirname, "../..");
 const IMAGE_ID = `sha256:${"a".repeat(64)}`;

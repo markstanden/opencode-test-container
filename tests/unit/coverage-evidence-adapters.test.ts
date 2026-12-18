@@ -32,7 +32,7 @@ import {
     opencodeRunArgs,
     writeJudgeConfigHome,
 } from "../../src/adapters/opencode/runtime.ts";
-import { runCommand, type CommandResult } from "../../src/adapters/process.ts";
+import { runCommand, type CommandResult } from "../../src/adapters/command.ts";
 import {
     assessmentProblems,
     assessmentShape,

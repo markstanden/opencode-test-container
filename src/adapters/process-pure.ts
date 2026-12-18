@@ -1,11 +1,11 @@
 /**
  * Pure process-session calculations.
  *
- * Spawning, stream wiring, timers and cancellation stay in `process.ts`; this
+ * Spawning, stream wiring, timers and cancellation stay in `command.ts`; this
  * module owns the immutable shape helpers and session-state transitions the
- * adapter composes around them.
+ * command runner composes around them.
  */
-import type { CommandOptions, CommandResult } from "./process.ts";
+import type { CommandOptions, CommandResult } from "./command.ts";
 
 /** The stdio triple for one child: stdin only when text is supplied. */
 export function stdioFor(
@@ -49,10 +49,10 @@ export interface CommandSession {
     readonly out: Capture;
     /** Captured standard error. */
     readonly err: Capture;
-    /** The timeout timer, when armed. */
-    timer: NodeJS.Timeout | null;
-    /** The SIGKILL grace timer, when armed. */
-    killTimer: NodeJS.Timeout | null;
+    /** Cancels the timeout timer, when armed. */
+    cancelTimer: (() => void) | null;
+    /** Cancels the SIGKILL grace timer, when armed. */
+    cancelKillTimer: (() => void) | null;
     /** The detachable cancellation listener, when attached. */
     onAbort: (() => void) | null;
 }
@@ -70,16 +70,16 @@ export function newSession(
         overflowed: false,
         out: { chunks: [], bytes: 0, overflowed: false },
         err: { chunks: [], bytes: 0, overflowed: false },
-        timer: null,
-        killTimer: null,
+        cancelTimer: null,
+        cancelKillTimer: null,
         onAbort: null,
     };
 }
 
 /** Clear both timers the session owns. */
 export function clearTimers(session: CommandSession): void {
-    if (session.timer !== null) clearTimeout(session.timer);
-    if (session.killTimer !== null) clearTimeout(session.killTimer);
+    if (session.cancelTimer !== null) session.cancelTimer();
+    if (session.cancelKillTimer !== null) session.cancelKillTimer();
 }
 
 /** Detach the cancellation listener, when one was attached. */

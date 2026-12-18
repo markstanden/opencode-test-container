@@ -5,21 +5,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
     isAssessmentKind,
-    loadCampaignBundle,
-    readJson,
     validateBundle,
     validateCampaign,
     validateSuite,
     type Parsed,
 } from "../../src/contracts/validate.ts";
+import { loadCampaignBundle, readJson } from "../../src/evidence/bundle.ts";
 import { compareCodeUnits } from "../../src/contracts/ordering.ts";
 import {
-    artifactSha256,
     EVALUATOR_VERSION,
     PACKAGE_NAME,
+} from "../../src/contracts/version.ts";
+import {
+    artifactSha256,
     toolIdentityProblems,
     type ToolIdentity,
-} from "../../src/contracts/version.ts";
+} from "../../src/evidence/tool-identity.ts";
 
 /** The combined problems of a rejected document, or an empty string. */
 function problemsText(parsed: Parsed<unknown>): string {

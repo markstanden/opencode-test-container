@@ -19,7 +19,7 @@ import {
 import type { DocsTaskCase, Slot } from "../../src/contracts/types.ts";
 import type { PreparedManifest } from "../../src/campaign/prepare.ts";
 import { containerArgv } from "../../src/adapters/podman/container.ts";
-import type { CommandResult } from "../../src/adapters/process.ts";
+import type { CommandResult } from "../../src/adapters/command.ts";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));

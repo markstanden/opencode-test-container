@@ -13,8 +13,9 @@ import {
     readFileSync,
     rmSync,
     writeFileSync,
-} from "node:fs";
+} from "../adapters/fs.ts";
 import { join } from "node:path";
+import * as clock from "../adapters/clock.ts";
 import { sha256Bytes } from "../contracts/canonical.ts";
 import type { DocsTaskCase } from "../contracts/types.ts";
 import {
@@ -22,7 +23,7 @@ import {
     runContainer,
     type ContainerPlan,
 } from "../adapters/podman/container.ts";
-import type { CommandResult } from "../adapters/process.ts";
+import type { CommandResult } from "../adapters/command.ts";
 import type { PreparedCase } from "./prepare.ts";
 import { primaryRecordFor, statusOf } from "./primary-record.ts";
 export { primaryRecordFor } from "./primary-record.ts";
@@ -235,9 +236,9 @@ export async function executePrimaryCheck(options: {
     }
     const checkerDir = join(options.root, "prepare", prepared.directory);
     const scriptPath = join(checkerDir, prepared.script);
-    const now = options.now ?? (() => new Date().toISOString());
+    const now = options.now ?? clock.nowIso;
     const startedAt = now();
-    const started = Date.now();
+    const started = clock.nowMs();
     const base = {
         schemaVersion: 1 as const,
         id: prepared.id,
@@ -253,7 +254,7 @@ export async function executePrimaryCheck(options: {
         startedAt,
     };
     const finish = (patch: PrimaryPatch) =>
-        finishPrimary(options.trialDir, base, Date.now() - started, patch);
+        finishPrimary(options.trialDir, base, clock.nowMs() - started, patch);
     if (!existsSync(scriptPath)) {
         return finish({
             status: "error",

@@ -1,5 +1,5 @@
-import { existsSync } from "node:fs";
-import { runCommand, type CommandResult } from "../process.ts";
+import { existsSync } from "../fs.ts";
+import { runCommand, type CommandResult } from "../command.ts";
 import { type ContainerPlan, type Mount } from "./plan.ts";
 import {
     containerArgv,

@@ -1,4 +1,12 @@
-import { spawn } from "node:child_process";
+/**
+ * The bounded child-command runner.
+ *
+ * Spawning comes from the Subprocess port and timeout scheduling from the
+ * Timer port; this module owns the session wiring, byte caps, cancellation
+ * and result shape that compose them.
+ */
+import { nodeSubprocess, type ChildProcess } from "./subprocess.ts";
+import { nodeTimer } from "./timer.ts";
 import {
     clearTimers,
     decode,
@@ -56,10 +64,7 @@ export interface CommandOptions {
 }
 
 /** Feed exact stdin text, tolerating a child that exits before reading. */
-function feedStdin(
-    child: ReturnType<typeof spawn>,
-    text: string | undefined,
-): void {
+function feedStdin(child: ChildProcess, text: string | undefined): void {
     if (text === undefined) return;
     child.stdin?.on("error", () => undefined);
     child.stdin?.end(text);
@@ -72,22 +77,21 @@ function feedStdin(
  * @returns The handler to detach.
  */
 function cancellationHook(
-    child: ReturnType<typeof spawn>,
+    child: ChildProcess,
     signal: AbortSignal | undefined,
 ): { handler: (() => void) | null } {
     if (signal === undefined) return { handler: null };
     const handler = (): void => {
         child.kill("SIGTERM");
-        setTimeout(() => {
+        nodeTimer.after(2_000, () => {
             child.kill("SIGKILL");
-        }, 2_000);
+        });
     };
     if (signal.aborted) handler();
     else signal.addEventListener("abort", handler, { once: true });
     return { handler };
 }
 
-// Why use adapter-surface here: settles the bounded process session once and clears its owned timers.
 /** Settle the session once, with the accumulated capture state. */
 function finish(session: CommandSession, result: Partial<CommandResult>): void {
     if (session.settled) return;
@@ -114,7 +118,7 @@ function appendCapture(
     capture: Capture,
     chunk: Buffer,
     maxBuffer: number,
-    child: ReturnType<typeof spawn>,
+    child: ChildProcess,
 ): void {
     if (capture.overflowed) return;
     if (capture.bytes + chunk.byteLength > maxBuffer) {
@@ -130,22 +134,22 @@ function appendCapture(
 /** Arm the timeout and the bounded SIGTERM-to-SIGKILL grace. */
 function armTimeout(
     session: CommandSession,
-    child: ReturnType<typeof spawn>,
+    child: ChildProcess,
     timeoutMs: number,
 ): void {
-    session.timer = setTimeout(() => {
+    session.cancelTimer = nodeTimer.after(timeoutMs, () => {
         session.timedOut = true;
         child.kill("SIGTERM");
-        session.killTimer = setTimeout(() => {
+        session.cancelKillTimer = nodeTimer.after(2_000, () => {
             if (!session.settled) child.kill("SIGKILL");
-        }, 2_000);
-    }, timeoutMs);
+        });
+    });
 }
 
 /** Wire streams, cancellation, timeout and terminal events to the session. */
 function wireChild(
     session: CommandSession,
-    child: ReturnType<typeof spawn>,
+    child: ChildProcess,
     options: CommandOptions,
     maxBuffer: number,
 ): void {
@@ -172,12 +176,16 @@ function startSession(
 ): void {
     const session = newSession(options.signal, resolve);
     const maxBuffer = options.maxBuffer ?? 64 * 1024 * 1024;
-    let child: ReturnType<typeof spawn>;
+    let child: ChildProcess;
     try {
-        child = spawn(command, [...args], {
-            cwd: options.cwd,
-            env: options.env,
-            stdio: stdioFor(options),
+        child = nodeSubprocess.spawn({
+            command,
+            args,
+            options: {
+                cwd: options.cwd,
+                env: options.env,
+                stdio: stdioFor(options),
+            },
         });
     } catch (error) {
         finish(session, {

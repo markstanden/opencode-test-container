@@ -4,13 +4,16 @@ import {
     readFileSync,
     rmSync,
     writeFileSync,
-} from "node:fs";
+} from "../adapters/fs.ts";
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { sha256Bytes, sha256Of } from "../contracts/canonical.ts";
-import { isRecord, readJson } from "../contracts/validate.ts";
+import { isRecord } from "../contracts/validate.ts";
+import { readJson } from "../evidence/bundle.ts";
+import * as clock from "../adapters/clock.ts";
+import * as processHost from "../adapters/process-host.ts";
 import { resolveImage, type ResolvedImage } from "../adapters/podman/image.ts";
-import { runCommand } from "../adapters/process.ts";
+import { runCommand } from "../adapters/command.ts";
 import {
     loadPreparedManifest,
     manifestSha256,
@@ -21,7 +24,7 @@ import {
     toolIdentity,
     toolIdentityProblems,
     type ToolIdentity,
-} from "../contracts/version.ts";
+} from "../evidence/tool-identity.ts";
 import { freezeIdentity, frozenPath } from "./freeze-pure.ts";
 
 /** The immutable freeze receipt. */
@@ -296,7 +299,7 @@ function publishFrozen(
     | { kind: "exists" }
     | { kind: "refused"; problem: string } {
     const target = frozenPath(root);
-    const temporary = `${target}.tmp-${process.pid}-${randomBytes(6).toString("hex")}`;
+    const temporary = `${target}.tmp-${processHost.pid()}-${randomBytes(6).toString("hex")}`;
     try {
         writeFileSync(temporary, `${JSON.stringify(record, null, 2)}\n`, {
             encoding: "utf8",
@@ -446,7 +449,7 @@ function convergeFreeze(
 export async function freezeCampaign(
     root: string,
     run: typeof runCommand = runCommand,
-    now: () => string = () => new Date().toISOString(),
+    now: () => string = clock.nowIso,
 ): Promise<FreezeResult> {
     const preflight = freezePreflight(root);
     if (!preflight.ok) return preflight;

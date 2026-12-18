@@ -42,7 +42,7 @@ import {
     main,
     parseArgs,
 } from "../../src/cli/otc.ts";
-import type { CommandResult } from "../../src/adapters/process.ts";
+import type { CommandResult } from "../../src/adapters/command.ts";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";
 import {
     docsCallEvent,

@@ -2,7 +2,7 @@ import {
     captureProblems,
     type DecodedTrail,
 } from "../adapters/opencode/events.ts";
-import type { CommandResult } from "../adapters/process.ts";
+import type { CommandResult } from "../adapters/command.ts";
 import type { Arm, Campaign, Slot } from "../contracts/types.ts";
 import { sha256Of } from "../contracts/canonical.ts";
 import type { PreparedManifest, StagedArm } from "./prepare.ts";

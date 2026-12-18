@@ -72,9 +72,9 @@ import {
 import { appendLedgerEvent, readLedger } from "../../src/campaign/ledger.ts";
 import { closeCampaign } from "../../src/campaign/close.ts";
 import { sha256Bytes, sha256Of } from "../../src/contracts/canonical.ts";
-import { loadCampaignBundle } from "../../src/contracts/validate.ts";
-import { toolIdentity } from "../../src/contracts/version.ts";
-import { runCommand, type CommandResult } from "../../src/adapters/process.ts";
+import { loadCampaignBundle } from "../../src/evidence/bundle.ts";
+import { toolIdentity } from "../../src/evidence/tool-identity.ts";
+import { runCommand, type CommandResult } from "../../src/adapters/command.ts";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));

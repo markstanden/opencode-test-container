@@ -11,7 +11,7 @@
  * missing/duplicate ledger binding; they cannot defeat an operator who can
  * coherently rewrite every trusted record on this machine.
  */
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "../adapters/fs.ts";
 import { join } from "node:path";
 import { isRecord } from "../contracts/validate.ts";
 import { assessmentPath } from "../evidence/paths.ts";

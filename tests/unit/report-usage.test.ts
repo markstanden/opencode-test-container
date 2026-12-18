@@ -11,7 +11,7 @@ import { assessCampaign } from "../../src/campaign/assess.ts";
 import { closeCampaign } from "../../src/campaign/close.ts";
 import { judgeCampaign } from "../../src/campaign/judge.ts";
 import { analyseCampaign } from "../../src/reporting/report.ts";
-import type { CommandResult } from "../../src/adapters/process.ts";
+import type { CommandResult } from "../../src/adapters/command.ts";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";
 import {
     docsCallEvent,

@@ -27,7 +27,7 @@ import {
     releaseClaim,
 } from "../../src/campaign/budget.ts";
 import { appendLedgerEvent } from "../../src/campaign/ledger.ts";
-import { runCommand, type CommandResult } from "../../src/adapters/process.ts";
+import { runCommand, type CommandResult } from "../../src/adapters/command.ts";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
