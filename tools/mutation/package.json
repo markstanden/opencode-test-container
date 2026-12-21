@@ -10,8 +10,9 @@
         "mutation:dry": "cd ../.. && node tools/mutation/node_modules/@stryker-mutator/core/bin/stryker.js run tools/mutation/stryker.config.mjs --dryRunOnly",
         "mutation": "cd ../.. && node tools/mutation/node_modules/@stryker-mutator/core/bin/stryker.js run tools/mutation/stryker.config.mjs",
         "mutation:force": "cd ../.. && node tools/mutation/node_modules/@stryker-mutator/core/bin/stryker.js run tools/mutation/stryker.config.mjs --force",
-        "mutation:summary": "cd ../.. && node tools/mutation/mutation-summary.mts .mutation-testing/stryker.json coverage/lcov.info .mutation-testing/summary",
-        "mutation:trial": "cd ../.. && node tools/mutation/node_modules/@stryker-mutator/core/bin/stryker.js run tools/mutation/stryker-trial.config.mjs"
+        "mutation:coverage": "cd ../.. && mkdir -p .mutation-testing && npm run test:coverage && cp coverage/lcov.info .mutation-testing/lcov.info",
+        "mutation:trial": "cd ../.. && node tools/mutation/node_modules/@stryker-mutator/core/bin/stryker.js run tools/mutation/stryker-trial.config.mjs",
+        "test": "node --test '*.test.mjs'"
     },
     "devDependencies": {
         "@stryker-mutator/core": "10.1.1",

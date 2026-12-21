@@ -1,0 +1,12 @@
+{
+    "schemaVersion": 1,
+    "image": "ghcr.io/markstanden/mutation-harness-node:0a46267771cc@sha256:1a94eb097d9fad3b4ebe4ecc0bd401eda75b21cc10d5d128dbb4856af1f22b89",
+    "coverage": {
+        "command": "npm run build && node scripts/check-coverage.mjs"
+    },
+    "stryker": {
+        "cwd": ".",
+        "command": "tools/mutation/node_modules/.bin/stryker run tools/mutation/stryker.config.mjs",
+        "report": ".mutation-testing/stryker.json"
+    }
+}
