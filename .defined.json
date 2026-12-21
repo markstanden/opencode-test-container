@@ -2,7 +2,18 @@
     "version": "a3a634b8ff64",
     "seed": ["editorconfig", "agentsBlock", "workflow"],
     "scope": {
-        "include": ["src/**", "tests/**/*.test.ts", "tools/mutation/*.test.mjs"]
+        "include": [
+            "src/**",
+            "tests/**/*.test.ts",
+            "tools/mutation/*.test.mjs",
+            "**/*.md",
+            "**/*.json",
+            "**/*.jsonl",
+            "**/*.yml",
+            "**/*.yaml",
+            "**/*.txt",
+            "**/*.properties"
+        ]
     },
     "coverage": {
         "node": {
