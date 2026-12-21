@@ -1,6 +1,20 @@
 {
-    "version": "2277dc9ee39d",
+    "version": "a3a634b8ff64",
     "seed": ["editorconfig", "agentsBlock", "workflow"],
+    "scope": {
+        "include": [
+            "src/**",
+            "tests/**/*.test.ts",
+            "tools/mutation/*.test.mjs",
+            "**/*.md",
+            "**/*.json",
+            "**/*.jsonl",
+            "**/*.yml",
+            "**/*.yaml",
+            "**/*.txt",
+            "**/*.properties"
+        ]
+    },
     "coverage": {
         "node": {
             "command": "npm run build && node scripts/check-coverage.mjs",

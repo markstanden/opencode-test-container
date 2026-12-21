@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { baseConfig } from "./stryker-config.mjs";
+import { baseConfig, scope } from "./stryker-config.mjs";
 
 const repoRoot = resolve(import.meta.dirname, "../..");
 const readJson = (relativePath) =>
@@ -54,6 +54,12 @@ if (harness.coverage?.command !== defined.coverage?.node?.command) {
     problems.push(
         `coverage=${harness.coverage?.command} defined=${defined.coverage?.node?.command}`,
     );
+}
+const missingExcludedTests = Object.keys(scope.excludedTests).filter(
+    (path) => !existsSync(resolve(repoRoot, path)),
+);
+if (missingExcludedTests.length > 0) {
+    problems.push(`missingExcludedTests=${missingExcludedTests.join(",")}`);
 }
 if (problems.length > 0) {
     console.error(`mutation harness config invalid: ${problems.join("; ")}`);

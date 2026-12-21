@@ -92,7 +92,9 @@ in sync with `.defined.json`'s `coverage.node.command`, which writes
 `coverage/lcov.info`, and checked by `verify-config.mjs`), and `stryker` with
 `cwd: "."`, the local StrykerJS command and
 `report: ".mutation-testing/stryker.json"` (omitting `forceArgs`/`dryArgs` uses
-the engine defaults `["--force"]` and `["--dryRunOnly"]`). Omitting `image`
+the engine defaults `["--force"]` and `["--dryRunOnly"]`). `verify-config.mjs`
+also rejects an `excludedTests` entry whose file no longer exists. Omitting
+`image`
 rides the latest published default image with a stderr notice; a written pin
 must be digest-pinned.
 
@@ -124,7 +126,7 @@ Test selection is computed in `stryker.config.mjs` from `git ls-files -co
 written as a glob would be silently lost. A computed list keeps every new test
 in scope by default while making each deliberate exclusion visible.
 
-Six spawn/signal tests are excluded because `forceBail` (the TAP `bail`) kills
+Five spawn/signal tests are excluded because `forceBail` (the TAP `bail`) kills
 a test process on the first failing mutant, while each of these spawns children
 behind a start barrier, releases a barrier after the failing assertion, or
 signals its own process; the children outlive the parent and spin, or the tap
@@ -133,7 +135,6 @@ runner aborts:
 - `tests/unit/assessment-identity.test.ts`
 - `tests/unit/closure-race.test.ts`
 - `tests/unit/reservations.test.ts`
-- `tests/docs-analysis/campaign-launch-boundary.test.ts`
 - `tests/docs-analysis/judge-recovery-policy.test.ts`
 - `tests/unit/coverage-campaign-signal.test.ts`
 

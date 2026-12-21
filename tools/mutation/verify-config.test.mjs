@@ -83,6 +83,8 @@ function writeFixture({
         JSON.stringify(harness),
     );
     writeFileSync(join(root, ".defined.json"), JSON.stringify(defined));
+    mkdirSync(join(root, "tests", "unit"), { recursive: true });
+    writeFileSync(join(root, "tests", "unit", "present.test.ts"), "");
     return root;
 }
 
@@ -243,6 +245,38 @@ const CASES = [
             status: 1,
             stream: "stderr",
             fragment: "coverage=",
+        },
+    },
+    {
+        behaviour: "rejects an excluded test path that does not exist",
+        mutate: () => ({
+            scope: {
+                ...baseScope(),
+                excludedTests: {
+                    "tests/unit/missing.test.ts": "stale exclusion",
+                },
+            },
+        }),
+        expected: {
+            status: 1,
+            stream: "stderr",
+            fragment: "missingExcludedTests=tests/unit/missing.test.ts",
+        },
+    },
+    {
+        behaviour: "accepts an excluded test path that exists",
+        mutate: () => ({
+            scope: {
+                ...baseScope(),
+                excludedTests: {
+                    "tests/unit/present.test.ts": "existing exclusion",
+                },
+            },
+        }),
+        expected: {
+            status: 0,
+            stream: "stdout",
+            fragment: "mutation harness config ok",
         },
     },
 ];
