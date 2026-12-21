@@ -135,6 +135,15 @@ companions and are re-exported where callers already depend on them. New pure
 companions are listed in `purity.pureModules` so the gate enforces their
 boundary too.
 
+The gate's content scope is declared in `.defined.json` `scope.include` as
+`src/**`, `tests/**/*.test.ts` and `tools/mutation/*.test.mjs`: the package
+source, the test files and the mutation-tool tests. Examples, rehearsals,
+scripts, test support helpers and the non-test mutation tooling are not package
+runtime and stay outside the purity policy; they remain in Sonar analysis and
+the node checks. The scope is a deliberate narrowing reported by
+`defined audit` as `audit/config-weakening`; widen it only with the purity
+declarations the widened files need.
+
 ## Evidence, lifecycle and execution seams
 
 ```

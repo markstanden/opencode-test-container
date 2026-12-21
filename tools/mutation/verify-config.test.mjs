@@ -245,6 +245,22 @@ const CASES = [
             fragment: "coverage=",
         },
     },
+    {
+        behaviour: "rejects an excluded test path that does not exist",
+        mutate: () => ({
+            scope: {
+                ...baseScope(),
+                excludedTests: {
+                    "tests/unit/missing.test.ts": "stale exclusion",
+                },
+            },
+        }),
+        expected: {
+            status: 1,
+            stream: "stderr",
+            fragment: "missingExcludedTests=tests/unit/missing.test.ts",
+        },
+    },
 ];
 
 // Why not use property here: the fixed mutate-selector contract has one case
