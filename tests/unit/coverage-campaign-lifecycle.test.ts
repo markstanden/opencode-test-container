@@ -966,6 +966,37 @@ describe("closure refusal boundaries", () => {
 });
 
 describe("status observation boundaries", () => {
+    it("reports the assess action when every slot started without assessments", async () => {
+        // Arrange
+        const made = await frozenFixture(DOCS);
+        const ran = await runCampaign(
+            made.root,
+            {},
+            { runContainer: trialContainer(), now: AT },
+        );
+        assert.equal(ran.ok, true, ran.problems.join("; "));
+
+        try {
+            // Act
+            const status = statusOf(made.root);
+
+            // Assert
+            assert.deepEqual(
+                status.nextActions.filter((action) =>
+                    action.command.includes("otc assess"),
+                ),
+                [
+                    {
+                        command: `otc assess --root ${JSON.stringify(made.root)}`,
+                        reason: "every started slot has evidence; deterministic assessment is pending",
+                    },
+                ],
+            );
+        } finally {
+            rmSync(made.dir, { recursive: true, force: true });
+        }
+    });
+
     it("reports a prepared campaign as prepared with a freeze action", () => {
         // Arrange
         const fixture = preparedFixture(DOCS);
