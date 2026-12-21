@@ -99,16 +99,11 @@ function sourceFiles() {
 
 /**
  * Source files deliberately outside the measured population, with the reason.
- * Type-only modules and re-export facades are erased or measured through the
- * modules they name; every other source file must be imported by the suite.
+ * Type-only modules are erased at runtime; every other source file must be
+ * imported by the suite.
  */
 const SOURCE_EXCLUSIONS = new Map([
-    ["index.ts", "public re-export facade; each module is measured directly"],
     ["contracts/types.ts", "type-only module, erased at runtime"],
-    [
-        "evaluators/docs/index.ts",
-        "re-export facade measured through its named modules",
-    ],
 ]);
 
 runCoverage();

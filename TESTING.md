@@ -44,9 +44,9 @@ the checkout's build output.
 
 `npm run test:coverage` runs `scripts/check-coverage.mjs`. The script generates
 `coverage/lcov.info` for Sonar and fails if a TypeScript source file was never
-imported by the suite (type-only modules and re-export facades are documented
-exclusions). The floors themselves live only in `.defined.json`: the `defined`
-gate reads the same lcov and enforces the aggregate and per-file minimums.
+imported by the suite (the type-only module is the documented exclusion). The
+floors themselves live only in `.defined.json`: the `defined` gate reads the
+same lcov and enforces the aggregate and per-file minimums.
 
 The historical recorded-evidence analysis suite, its mini replay parity test
 and the frozen prod014 readers were retired on 2026-12-11; the campaign
