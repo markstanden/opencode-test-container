@@ -1,12 +1,35 @@
 {
-    "schemaVersion": 1,
-    "image": "ghcr.io/markstanden/mutation-harness-node:0a46267771cc@sha256:1a94eb097d9fad3b4ebe4ecc0bd401eda75b21cc10d5d128dbb4856af1f22b89",
+    "schemaVersion": 2,
+    "image": "ghcr.io/markstanden/mutation-harness-node:v0.2.0@sha256:4534f6dd79e9814c4341e36e8a7cf086747fda3a18b302a00948b482c53c12e4",
     "coverage": {
         "command": "npm run build && node scripts/check-coverage.mjs"
     },
     "stryker": {
         "cwd": ".",
-        "command": "tools/mutation/node_modules/.bin/stryker run tools/mutation/stryker.config.mjs",
-        "report": ".mutation-testing/stryker.json"
+        "runner": "tap",
+        "testGlobs": ["tests/**/*.test.ts"],
+        "mutate": [
+            "src/**/*.ts",
+            "!src/contracts/types.ts",
+            "!src/index.ts",
+            "!src/evaluators/docs/index.ts"
+        ],
+        "excludedTests": {
+            "tests/unit/assessment-identity.test.ts": "spawns race-assess children and cleans its mkdtemp roots in after(); forceBail skips after(), so each kill leaks a temp root and can orphan a child waiting on the start file",
+            "tests/unit/closure-race.test.ts": "spawns children behind a start-file barrier; a failing mutant or timeout kills the parent before the child is reaped, leaving a spinner",
+            "tests/unit/reservations.test.ts": "spawns claimBudget children behind a start-file barrier; the same forceBail/timeout leak leaves spinners",
+            "tests/docs-analysis/judge-recovery-policy.test.ts": "spawns claimRecoveryBudget BARRIER workers; a failure before the barrier is released strands them",
+            "tests/unit/coverage-campaign-signal.test.ts": "emits SIGINT into the test process; the tap runner's own signal hook calls process.exit(128 + signalNumber) with no number and aborts the run (RangeError: code NaN). The handler is exercised in the normal suite; excluding one test, not the 68 lifecycle tests beside it"
+        },
+        "timeoutMS": 10000,
+        "timeoutFactor": 0.1,
+        "dryRunTimeoutMinutes": 10,
+        "thresholds": {
+            "high": 100,
+            "low": 0,
+            "break": null
+        },
+        "incremental": true,
+        "ignorePatterns": [".mutation-testing"]
     }
 }
