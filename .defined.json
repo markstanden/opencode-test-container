@@ -28,12 +28,7 @@
                 "function": 99
             },
             "source": ["src/**/*.ts"],
-            "exclude": [
-                "**/*.test.ts",
-                "src/contracts/types.ts",
-                "src/evaluators/docs/index.ts",
-                "src/index.ts"
-            ]
+            "exclude": ["**/*.test.ts", "src/contracts/types.ts"]
         }
     },
     "node": {
