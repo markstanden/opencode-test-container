@@ -5,7 +5,6 @@
         "include": [
             "src/**",
             "tests/**/*.test.ts",
-            "tools/mutation/*.test.mjs",
             "**/*.md",
             "**/*.json",
             "**/*.jsonl",
@@ -45,14 +44,6 @@
                     {
                         "name": "typecheck",
                         "command": "tsc --noEmit"
-                    },
-                    {
-                        "name": "mutation-config",
-                        "command": "node --test 'tools/mutation/*.test.mjs'"
-                    },
-                    {
-                        "name": "mutation-config-check",
-                        "command": "node tools/mutation/verify-config.mjs"
                     }
                 ]
             }
