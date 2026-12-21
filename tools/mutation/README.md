@@ -172,9 +172,7 @@ Artefacts (all gitignored) under `.mutation-testing/`:
 by the engine's `baseline` step from the same report, lcov and run log. It
 carries the grouped per-module table, totals, strict/covered scores, dry-run
 net time, timeout fan-out and NotCovering tests; raw reports stay gitignored.
-Never hand-edit it. This migration's baseline comes from the existing
-2026-12-15 full report and must be regenerated after an operator-approved full
-audit on the current head (the report predates the adapter-pure split).
+Never hand-edit it.
 
 ## Container run
 
