@@ -37,6 +37,8 @@
         "trial": {
             "extends": "default",
             "stryker": {
+                "cwd": ".",
+                "runner": "tap",
                 "testGlobs": [
                     "tests/cli/cli.test.ts",
                     "tests/docs-analysis/ac-campaign.test.ts",
@@ -104,14 +106,23 @@
                     "tests/unit/usage.test.ts",
                     "tests/unit/workspace-answer.test.ts"
                 ],
-                "timeoutFactor": 0,
-                "incremental": false,
                 "mutate": [
                     "src/**/*.ts",
                     "!src/contracts/types.ts",
                     "!src/index.ts",
                     "!src/evaluators/docs/index.ts"
-                ]
+                ],
+                "excludedTests": {},
+                "timeoutMS": 10000,
+                "timeoutFactor": 0,
+                "dryRunTimeoutMinutes": 10,
+                "thresholds": {
+                    "high": 100,
+                    "low": 0,
+                    "break": null
+                },
+                "incremental": false,
+                "ignorePatterns": [".mutation-testing"]
             }
         }
     }

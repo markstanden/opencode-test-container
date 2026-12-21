@@ -81,19 +81,26 @@ generates the StrykerJS config, lists tap test files from `git ls-files -co
 latest published default image with a stderr notice; a written pin must be
 digest-pinned.
 
-`setups.trial` extends `default` as the frozen comparison arm: `timeoutFactor:
-0`, the frozen explicit test list and mutate scope, and `incremental: false`.
-It runs with `--setup trial` and keeps its artefacts isolated under
+`setups.trial` extends `default` as the frozen comparison arm and restates
+every campaign pin explicitly so changes to `default` cannot move it:
+`timeoutFactor: 0`, `timeoutMS: 10000`, `dryRunTimeoutMinutes: 10`, the same
+thresholds and ignore pattern, `excludedTests: {}`, the frozen 65-file test
+list and old mutate scope, and `incremental: false`. It runs with
+`--setup trial` and keeps its artefacts isolated under
 `.mutation-testing/trial/`; never mix it into the estate baseline.
 
 ## Scope and exclusions
 
-The audit mutates every `src/**/*.ts` file except:
+`setups.default` mutates every `src/**/*.ts` file except:
 
-| Exclusion                | Reason                                 | Cost                   |
-| ------------------------ | -------------------------------------- | ---------------------- |
-| `**/*.test.ts`           | Test files, not product code to mutate | None: no runtime logic |
-| `src/contracts/types.ts` | Type-only module, erased at runtime    | None: no runtime logic |
+| Exclusion                | Reason                                 | Cost                         |
+| ------------------------ | -------------------------------------- | ---------------------------- |
+| `**/*.test.ts`           | Test files, not product code to mutate | None: test code, not product |
+| `src/contracts/types.ts` | Type-only module, erased at runtime    | None: no runtime logic       |
+
+`setups.trial` keeps its frozen old selectors: it includes `src/adapters/*.test.ts`
+and excludes `src/index.ts` and `src/evaluators/docs/index.ts`; that arm never
+feeds the estate baseline.
 
 Test selection is computed from `git ls-files -co --exclude-standard
 "tests/**/*.test.ts"`, minus the named `excludedTests` map in
