@@ -135,15 +135,25 @@ companions and are re-exported where callers already depend on them. New pure
 companions are listed in `purity.pureModules` so the gate enforces their
 boundary too.
 
-The gate's content scope is declared in `.defined.json` `scope.include` as
-the package source (`src/**`), the test files (`tests/**/*.test.ts` and
-`tools/mutation/*.test.mjs`) and the non-JavaScript artifacts the gate checks
-(Markdown, JSON, JSONL, YAML, text and properties). Examples, rehearsals,
-scripts, test support helpers and the non-test mutation tooling are not package
-runtime and stay outside the purity policy; they remain in Sonar analysis and
-the declared node checks. The scope is a deliberate narrowing reported by
-`defined audit` as `audit/config-weakening`; widen it only with the purity
-declarations the widened JavaScript or TypeScript files need.
+The gate's content scope is the whole repository: `.defined.json` declares no
+`scope.include` narrowing. The purity frontier covers `src/**`, `examples/**`,
+`rehearsals/**`, `scripts/**`, `tests/fixtures/**`, `tests/support/**` and
+`tests/property-seed.ts`; effect-free modules are listed in
+`purity.pureModules` and every file reaching an ambient effect carries its
+narrow `purity.effects.allow` entry. Non-JavaScript artifacts remain in the
+content scope the gate checks (Markdown, JSON, JSONL, YAML, text and
+properties). Test files (`*.test.*`, `*.spec.*`) are exempt by the gate.
+Widening the scope with new declarations is the policy; do not narrow the
+content scope to avoid a finding. The base-commit ratchet ignores new
+`purity.effects.allow` capabilities for paths already tracked at the base
+revision. The adopting branch reported 164 pre-existing
+`defined/effect-adapter` findings in those newly covered files; most are
+branch-ratchet artefacts because the pinned gate predates an upstream ratchet
+fix. The durable post-merge debt is 3 findings: two avoidable dynamic imports in
+`rehearsals/smoke/main.mts` and one in `rehearsals/smoke/support.mts`, left to a
+follow-up cleanup plan. A dated `legacyCodebase` migration stages them (owner
+`mark`; ticket `defined-audit-rehearsals` and due 2027-03-31 remain for
+operator confirmation); new effects still meet the target from day one.
 
 ## Evidence, lifecycle and execution seams
 

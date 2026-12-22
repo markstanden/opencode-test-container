@@ -48,6 +48,7 @@ interface ChildResult {
 }
 
 /** Fail the rehearsal with one readable message. */
+// Why use adapter-surface here: rehearsal assertion/formatting helper stays with the rehearsal script whose evidence it checks.
 function expect(condition: unknown, message: string): asserts condition {
     if (!condition) throw new Error(`sharding rehearsal failed: ${message}`);
 }

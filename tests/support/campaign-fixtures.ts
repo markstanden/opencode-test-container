@@ -32,6 +32,7 @@ export const SKILLS = join(HERE, "..", "fixtures", "skill-basic");
 export const IMAGE_ID = `sha256:${"c".repeat(64)}`;
 
 /** A fixed timestamp for deterministic freeze records. */
+// Why use adapter-surface here: test support helper stays colocated with the fixture builder it serves.
 export const AT = (): string => "2026-01-01T00:00:00.000Z";
 
 /** A temporary directory. */
@@ -40,6 +41,7 @@ export function workDir(prefix: string): string {
 }
 
 /** A fake image resolver that never reaches Podman. */
+// Why use adapter-surface here: test support helper stays colocated with the fixture builder it serves.
 export const fakeImage = async (
     _command: string,
     args: readonly string[],

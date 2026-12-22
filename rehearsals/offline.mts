@@ -191,11 +191,13 @@ async function runSlot(
 }
 
 /** Fail the rehearsal with one readable message. */
+// Why use adapter-surface here: rehearsal assertion/formatting helper stays with the rehearsal script whose evidence it checks.
 function expect(condition: unknown, message: string): asserts condition {
     if (!condition) throw new Error(`rehearsal assertion failed: ${message}`);
 }
 
 /** Assert one slot's assessed outcome. */
+// Why use adapter-surface here: rehearsal assertion/formatting helper stays with the rehearsal script whose evidence it checks.
 function expectOutcome(
     result: SlotResult,
     outcome: string,

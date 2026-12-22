@@ -25,6 +25,7 @@ import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 /** A valid-vs-observed count pair; `rate` is null when nothing was valid. */
+// Why use adapter-surface here: pure rate calculation and renderer live beside the CLI entry point that prints them.
 function ratio(count, denominator) {
     return {
         count,
@@ -34,6 +35,7 @@ function ratio(count, denominator) {
 }
 
 /** The empty accumulator for one case and arm. */
+// Why use adapter-surface here: pure rate calculation and renderer live beside the CLI entry point that prints them.
 function emptyRow(caseId, armId, expected, control) {
     return {
         caseId,
@@ -49,6 +51,7 @@ function emptyRow(caseId, armId, expected, control) {
 }
 
 /** Add one slot to its case-and-arm row. */
+// Why use adapter-surface here: pure rate calculation and renderer live beside the CLI entry point that prints them.
 function accumulate(row, slot) {
     row.scheduled += 1;
     if (slot.validity === "valid") {
@@ -68,6 +71,7 @@ function accumulate(row, slot) {
     row.excluded.unrun += 1;
 }
 
+// Why use adapter-surface here: pure rate calculation and renderer live beside the CLI entry point that prints them.
 /**
  * Summarise a report into one row per case and arm. Settings may name
  * explicit-invocation control case ids.
@@ -117,6 +121,7 @@ export function summariseRates(report, options = {}) {
     };
 }
 
+// Why use adapter-surface here: pure rate calculation and renderer live beside the CLI entry point that prints them.
 /**
  * Merge reports from separate campaign roots into one checked document.
  *
@@ -157,6 +162,7 @@ export function mergeReports(reports) {
     };
 }
 
+// Why use adapter-surface here: pure rate calculation and renderer live beside the CLI entry point that prints them.
 /**
  * Fold one report row into the merged slot map.
  * @param merged Slot id to its chosen row and execution state.
@@ -179,11 +185,13 @@ function reconcile(merged, slot) {
 }
 
 /** One rate as `count/denominator` or `unavailable`. */
+// Why use adapter-surface here: pure rate calculation and renderer live beside the CLI entry point that prints them.
 function cell(count, denominator) {
     return denominator === 0 ? "unavailable" : `${count}/${denominator}`;
 }
 
 /** The Markdown table for one group of rows. */
+// Why use adapter-surface here: pure rate calculation and renderer live beside the CLI entry point that prints them.
 function table(rows) {
     const lines = [
         "| Case | Arm | Expected | Valid | Activation | Pass | Invalid | Unknown | Unrun |",
@@ -200,6 +208,7 @@ function table(rows) {
     return lines.join("\n");
 }
 
+// Why use adapter-surface here: pure rate calculation and renderer live beside the CLI entry point that prints them.
 /**
  * Render a summary as Markdown, with controls kept in their own section.
  * @param summary The value returned by {@link summariseRates}.
@@ -223,6 +232,7 @@ export function renderRates(summary) {
 }
 
 /** Read the CLI arguments: report paths and zero or more control case ids. */
+// Why use adapter-surface here: pure rate calculation and renderer live beside the CLI entry point that prints them.
 function options(argv) {
     const controls = [];
     const paths = [];

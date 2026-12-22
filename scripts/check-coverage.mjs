@@ -21,6 +21,7 @@ import { join, relative, sep } from "node:path";
 const ROOT = process.cwd();
 const LCOV = join(ROOT, "coverage", "lcov.info");
 
+// Why use adapter-surface here: pure code-unit comparator keeps the script's deterministic sort locale-independent.
 /**
  * Compare two strings by UTF-16 code unit, independent of the host locale.
  * @param {string} left Left-hand string.

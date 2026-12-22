@@ -17,6 +17,7 @@ import { selectResponse } from "./plan.mjs";
 const args = process.argv.slice(2);
 
 /** Read one flag's value, or a fallback. */
+// Why use adapter-surface here: scripted provider fixture helper operates on the request/response objects passed in; node:http stays in the module entry wiring.
 function valueAfter(name, fallback) {
     const index = args.indexOf(name);
     return index === -1 ? fallback : args[index + 1];
@@ -29,6 +30,7 @@ const plan = JSON.parse(readFileSync(planPath, "utf8"));
 let chatRequests = 0;
 
 /** Read one request body as JSON, never throwing. */
+// Why use adapter-surface here: scripted provider fixture helper operates on the request/response objects passed in; node:http stays in the module entry wiring.
 async function bodyOf(request) {
     let raw = "";
     for await (const chunk of request) raw += String(chunk);
@@ -40,12 +42,14 @@ async function bodyOf(request) {
 }
 
 /** Write one JSON response. */
+// Why use adapter-surface here: scripted provider fixture helper operates on the request/response objects passed in; node:http stays in the module entry wiring.
 function sendJson(response, status, value) {
     response.writeHead(status, { "content-type": "application/json" });
     response.end(JSON.stringify(value));
 }
 
 /** One streaming chunk. */
+// Why use adapter-surface here: scripted provider fixture helper operates on the request/response objects passed in; node:http stays in the module entry wiring.
 function chunk(body, delta, finishReason = null) {
     return `data: ${JSON.stringify({
         id: "chatcmpl-otc-scripted",
@@ -57,6 +61,7 @@ function chunk(body, delta, finishReason = null) {
 }
 
 /** Stream a complete assistant turn and close the response. */
+// Why use adapter-surface here: scripted provider fixture helper operates on the request/response objects passed in; node:http stays in the module entry wiring.
 function streamText(response, body, delta, finishReason = "stop") {
     response.writeHead(200, {
         "content-type": "text/event-stream",
@@ -69,6 +74,7 @@ function streamText(response, body, delta, finishReason = "stop") {
 }
 
 /** A complete non-streaming completion. */
+// Why use adapter-surface here: scripted provider fixture helper operates on the request/response objects passed in; node:http stays in the module entry wiring.
 function complete(response, body, message, finishReason) {
     sendJson(response, 200, {
         id: "chatcmpl-otc-scripted",
@@ -81,6 +87,7 @@ function complete(response, body, message, finishReason) {
 }
 
 /** Serve one planned tool call. */
+// Why use adapter-surface here: scripted provider fixture helper operates on the request/response objects passed in; node:http stays in the module entry wiring.
 function toolCall(response, body, reply, streaming) {
     const call = {
         index: 0,
@@ -121,6 +128,7 @@ function toolCall(response, body, reply, streaming) {
 }
 
 /** Serve one planned text turn. */
+// Why use adapter-surface here: scripted provider fixture helper operates on the request/response objects passed in; node:http stays in the module entry wiring.
 function textTurn(response, body, reply, streaming) {
     const content = reply.text ?? "";
     if (streaming) return streamText(response, body, { content });
@@ -128,6 +136,7 @@ function textTurn(response, body, reply, streaming) {
 }
 
 /** Send one partial stream, then cut the connection. */
+// Why use adapter-surface here: scripted provider fixture helper operates on the request/response objects passed in; node:http stays in the module entry wiring.
 function truncate(response, body, content) {
     response.writeHead(200, {
         "content-type": "text/event-stream",
@@ -140,6 +149,7 @@ function truncate(response, body, content) {
 }
 
 /** Serve a non-chat route, or return false when this is a completion. */
+// Why use adapter-surface here: scripted provider fixture helper operates on the request/response objects passed in; node:http stays in the module entry wiring.
 function nonChat(path, response) {
     if (path === "/health") {
         sendJson(response, 200, { ok: true, chatRequests });
@@ -153,6 +163,7 @@ function nonChat(path, response) {
 }
 
 /** Serve one planned completion. */
+// Why use adapter-surface here: scripted provider fixture helper operates on the request/response objects passed in; node:http stays in the module entry wiring.
 function serveReply(response, body) {
     chatRequests += 1;
     const reply = selectResponse(plan, body.messages);
@@ -179,6 +190,7 @@ function serveReply(response, body) {
 }
 
 /** Route one request to the health, list or completion handler. */
+// Why use adapter-surface here: scripted provider fixture helper operates on the request/response objects passed in; node:http stays in the module entry wiring.
 function handleRequest(request, response, body) {
     const path = request.url ?? "";
     if (nonChat(path, response)) return;

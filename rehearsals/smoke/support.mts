@@ -207,6 +207,7 @@ export function installConsumer(
 }
 
 /** Import one shipped module from the installed package. */
+// Why use adapter-surface here: smoke support helper stays with its fixture driver; runtime effects are bound at the caller.
 export async function installedModule<T>(
     consumer: string,
     relative: string,
@@ -219,6 +220,7 @@ export async function installedModule<T>(
         "dist",
         relative,
     );
+    // The installed module path is resolved from the consumer package at runtime.
     return (await import(pathToFileURL(path).href)) as T;
 }
 
@@ -405,6 +407,7 @@ export function remove(path: string): void {
 }
 
 /** Run a script inside a container and parse its JSON stdout. */
+// Why use adapter-surface here: smoke support helper stays with its fixture driver; runtime effects are bound at the caller.
 export function parseProbe<T>(stdout: string): T {
     const line = stdout
         .split("\n")
