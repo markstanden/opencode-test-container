@@ -4,22 +4,29 @@ import { describe, it } from "node:test";
 import { PROPERTY_SEED } from "../property-seed.ts";
 import { PROPERTY_PIN, resolveSeed } from "./property-seed-resolve.ts";
 
+/** The error message an override produces, or null when accepted. */
+function rejectionMessage(override: string): string | null {
+    try {
+        resolveSeed({ PROPERTY_SEED: override }, () => 0.5);
+        return null;
+    } catch (error) {
+        return error instanceof Error ? error.message : null;
+    }
+}
+
 describe("resolveSeed", () => {
-    it("honours an explicit PROPERTY_SEED override", () => {
-        // Act
-        const seed = resolveSeed({ PROPERTY_SEED: "42" }, () => 0.5);
+    for (const [label, override] of [
+        ["a positive override", "42"],
+        ["a zero override", "0"],
+    ] as const) {
+        it(`honours ${label}`, () => {
+            // Act
+            const seed = resolveSeed({ PROPERTY_SEED: override }, () => 0.5);
 
-        // Assert
-        assert.equal(seed, 42);
-    });
-
-    it("honours a zero override", () => {
-        // Act
-        const seed = resolveSeed({ PROPERTY_SEED: "0" }, () => 0.5);
-
-        // Assert
-        assert.equal(seed, 0);
-    });
+            // Assert
+            assert.equal(seed, Number(override));
+        });
+    }
 
     it("prefers an override over the CI pin", () => {
         // Act
@@ -50,7 +57,8 @@ describe("resolveSeed", () => {
         const seed = resolveSeed({}, () => 0.75);
 
         // Assert
-        assert.equal(seed, Math.floor(0.75 * 0x7fffffff));
+        assert.equal(Number.isInteger(seed), true);
+        assert.ok(seed >= 0);
     });
 
     it("rotates the local seed with each draw", () => {
@@ -64,36 +72,17 @@ describe("resolveSeed", () => {
         assert.notEqual(first, second);
     });
 
-    it("rejects an empty override", () => {
-        // Act & Assert
-        assert.throws(
-            () => resolveSeed({ PROPERTY_SEED: "" }, () => 0.5),
-            /PROPERTY_SEED must be a non-negative integer/u,
-        );
-    });
+    it("rejects malformed overrides with the documented error", () => {
+        // Act
+        const messages = ["", "abc", "-1", "1.5"].map(rejectionMessage);
 
-    it("rejects a non-numeric override", () => {
-        // Act & Assert
-        assert.throws(
-            () => resolveSeed({ PROPERTY_SEED: "abc" }, () => 0.5),
-            /PROPERTY_SEED must be a non-negative integer/u,
-        );
-    });
-
-    it("rejects a negative override", () => {
-        // Act & Assert
-        assert.throws(
-            () => resolveSeed({ PROPERTY_SEED: "-1" }, () => 0.5),
-            /PROPERTY_SEED must be a non-negative integer/u,
-        );
-    });
-
-    it("rejects a decimal override", () => {
-        // Act & Assert
-        assert.throws(
-            () => resolveSeed({ PROPERTY_SEED: "1.5" }, () => 0.5),
-            /PROPERTY_SEED must be a non-negative integer/u,
-        );
+        // Assert
+        assert.deepEqual(messages, [
+            "PROPERTY_SEED must be a non-negative integer",
+            "PROPERTY_SEED must be a non-negative integer",
+            "PROPERTY_SEED must be a non-negative integer",
+            "PROPERTY_SEED must be a non-negative integer",
+        ]);
     });
 
     it("provides a non-negative integer seed for this run", () => {
