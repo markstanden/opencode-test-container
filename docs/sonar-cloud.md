@@ -15,8 +15,10 @@ Wired 2026-11-23. Supersedes the 2026-11-19 note that this repository was
   `.github` are all analysed, including the workflow security rules. The only
   exclusion is `tests/fixtures/**`, which is captured campaign evidence rather
   than code (reviewed 2026-12-22; re-review when the captured schema changes).
-  There are no coverage exclusions: rehearsal harnesses and scripts stay
-  measured rather than hidden.
+  There are no coverage exclusions: rehearsal harnesses and scripts stay in
+  analysis and the coverage population rather than being excluded. The package
+  LCOV report still measures only `src/**`, so their executable lines count as
+  uncovered until the harnesses move behind tested modules.
 - The workflow runs on pushes to `main`, every pull request and
   `workflow_dispatch`: `ubuntu-26.04`, Node 26, `npm ci --ignore-scripts`,
   `npm run test:coverage`, then `SonarSource/sonarqube-scan-action` pinned at
