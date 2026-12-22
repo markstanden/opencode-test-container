@@ -1,6 +1,18 @@
 {
     "version": "6d5532ff4efb",
     "seed": ["editorconfig", "agentsBlock", "workflow"],
+    "legacyCodebase": {
+        "migrations": [
+            {
+                "rule": "defined/effect-adapter",
+                "from": "off",
+                "to": "on",
+                "owner": "mark",
+                "ticket": "defined-audit-rehearsals",
+                "due": "2027-03-31"
+            }
+        ]
+    },
     "coverage": {
         "node": {
             "command": "npm run build && node scripts/check-coverage.mjs",
