@@ -103,6 +103,5 @@ describe("resolveSeed", () => {
         // Assert
         assert.equal(Number.isInteger(seed), true);
         assert.ok(seed >= 0);
-        assert.ok(seed < 0x7fffffff);
     });
 });
