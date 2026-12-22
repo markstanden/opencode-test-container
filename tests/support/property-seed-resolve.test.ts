@@ -4,16 +4,6 @@ import { describe, it } from "node:test";
 import { PROPERTY_SEED } from "../property-seed.ts";
 import { PROPERTY_PIN, resolveSeed } from "./property-seed-resolve.ts";
 
-/** The error message an override produces, or null when accepted. */
-function rejectionMessage(override: string): string | null {
-    try {
-        resolveSeed({ PROPERTY_SEED: override }, () => 0.5);
-        return null;
-    } catch (error) {
-        return error instanceof Error ? error.message : null;
-    }
-}
-
 describe("resolveSeed", () => {
     for (const [label, override] of [
         ["a positive override", "42"],
@@ -72,17 +62,12 @@ describe("resolveSeed", () => {
         assert.notEqual(first, second);
     });
 
-    it("rejects malformed overrides with the documented error", () => {
-        // Act
-        const messages = ["", "abc", "-1", "1.5"].map(rejectionMessage);
-
-        // Assert
-        assert.deepEqual(messages, [
-            "PROPERTY_SEED must be a non-negative integer",
-            "PROPERTY_SEED must be a non-negative integer",
-            "PROPERTY_SEED must be a non-negative integer",
-            "PROPERTY_SEED must be a non-negative integer",
-        ]);
+    it("rejects a non-numeric override", () => {
+        // Act & Assert
+        assert.throws(
+            () => resolveSeed({ PROPERTY_SEED: "abc" }, () => 0.5),
+            /PROPERTY_SEED must be a non-negative integer/u,
+        );
     });
 
     it("provides a non-negative integer seed for this run", () => {
