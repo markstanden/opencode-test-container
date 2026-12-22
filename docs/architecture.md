@@ -135,15 +135,16 @@ companions and are re-exported where callers already depend on them. New pure
 companions are listed in `purity.pureModules` so the gate enforces their
 boundary too.
 
-The gate's content scope is declared in `.defined.json` `scope.include` as
-the package source (`src/**`), the test files (`tests/**/*.test.ts` and
-`tools/mutation/*.test.mjs`) and the non-JavaScript artifacts the gate checks
-(Markdown, JSON, JSONL, YAML, text and properties). Examples, rehearsals,
-scripts, test support helpers and the non-test mutation tooling are not package
-runtime and stay outside the purity policy; they remain in Sonar analysis and
-the declared node checks. The scope is a deliberate narrowing reported by
-`defined audit` as `audit/config-weakening`; widen it only with the purity
-declarations the widened JavaScript or TypeScript files need.
+The gate's content scope is the whole repository: `.defined.json` declares no
+`scope.include` narrowing. The purity frontier covers `src/**`, `examples/**`,
+`rehearsals/**`, `scripts/**`, `tests/fixtures/**`, `tests/support/**` and
+`tests/property-seed.ts`; effect-free modules are listed in
+`purity.pureModules` and every file reaching an ambient effect carries its
+narrow `purity.effects.allow` entry. Non-JavaScript artifacts remain in the
+content scope the gate checks (Markdown, JSON, JSONL, YAML, text and
+properties). Test files (`*.test.*`, `*.spec.*`) are exempt by the gate.
+Widening the scope with new declarations is the policy; do not narrow the
+content scope to avoid a finding.
 
 ## Evidence, lifecycle and execution seams
 

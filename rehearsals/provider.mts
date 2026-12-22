@@ -41,6 +41,7 @@ export interface ScriptedProvider {
 }
 
 /** Read one request body as JSON, never throwing. */
+// Why use adapter-surface here: loopback provider fixture helper writes to the ServerResponse passed in; socket and timer bindings live in startProvider.
 async function bodyOf(
     request: import("node:http").IncomingMessage,
 ): Promise<Record<string, unknown>> {
@@ -59,12 +60,14 @@ async function bodyOf(
 }
 
 /** Write one JSON response. */
+// Why use adapter-surface here: loopback provider fixture helper writes to the ServerResponse passed in; socket and timer bindings live in startProvider.
 function json(response: ServerResponse, status: number, value: unknown): void {
     response.writeHead(status, { "content-type": "application/json" });
     response.end(JSON.stringify(value));
 }
 
 /** The tool-call delta for one scripted call. */
+// Why use adapter-surface here: loopback provider fixture helper writes to the ServerResponse passed in; socket and timer bindings live in startProvider.
 function toolDelta(tool: string, args: unknown, id: string) {
     return {
         index: 0,
@@ -75,6 +78,7 @@ function toolDelta(tool: string, args: unknown, id: string) {
 }
 
 /** Stream one completion as OpenAI SSE chunks. */
+// Why use adapter-surface here: loopback provider fixture helper writes to the ServerResponse passed in; socket and timer bindings live in startProvider.
 function stream(
     response: ServerResponse,
     model: unknown,
@@ -110,6 +114,7 @@ function stream(
 }
 
 /** Hold a response open so a live dispatch can be cancelled. */
+// Why use adapter-surface here: loopback provider fixture helper writes to the ServerResponse passed in; socket and timer bindings live in startProvider.
 function stall(response: ServerResponse, body: Record<string, unknown>): void {
     response.writeHead(200, {
         "content-type": "text/event-stream",
@@ -121,6 +126,7 @@ function stall(response: ServerResponse, body: Record<string, unknown>): void {
 }
 
 /** Send one partial stream, then cut the connection. */
+// Why use adapter-surface here: loopback provider fixture helper writes to the ServerResponse passed in; socket and timer bindings live in startProvider.
 function truncate(
     response: ServerResponse,
     body: Record<string, unknown>,
@@ -149,6 +155,7 @@ function truncate(
 }
 
 /** Serve one scripted response. */
+// Why use adapter-surface here: loopback provider fixture helper writes to the ServerResponse passed in; socket and timer bindings live in startProvider.
 function serve(
     response: ServerResponse,
     body: Record<string, unknown>,
@@ -179,6 +186,7 @@ function serve(
 }
 
 /** Serve one complete text completion, streaming when asked. */
+// Why use adapter-surface here: loopback provider fixture helper writes to the ServerResponse passed in; socket and timer bindings live in startProvider.
 function serveText(
     response: ServerResponse,
     body: Record<string, unknown>,
@@ -210,6 +218,7 @@ function serveText(
 }
 
 /** Serve one tool-call completion, streaming when asked. */
+// Why use adapter-surface here: loopback provider fixture helper writes to the ServerResponse passed in; socket and timer bindings live in startProvider.
 function serveTool(
     response: ServerResponse,
     body: Record<string, unknown>,
@@ -333,6 +342,7 @@ export async function startProvider(
 }
 
 /** The provider overlay redirecting a model route to the loopback port. */
+// Why use adapter-surface here: loopback provider fixture helper writes to the ServerResponse passed in; socket and timer bindings live in startProvider.
 export function overlayFor(
     providerId: string,
     port: number,

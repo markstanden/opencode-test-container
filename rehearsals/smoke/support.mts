@@ -18,10 +18,11 @@ import {
     writeFileSync,
 } from "node:fs";
 import { createHash } from "node:crypto";
+import { createRequire } from "node:module";
 import { createServer as createNetServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { compareCodeUnits } from "../../src/contracts/ordering.ts";
 
 export const HERE = dirname(fileURLToPath(import.meta.url));
@@ -207,6 +208,7 @@ export function installConsumer(
 }
 
 /** Import one shipped module from the installed package. */
+// Why use adapter-surface here: smoke support helper stays with its fixture driver; runtime effects are bound at the caller.
 export async function installedModule<T>(
     consumer: string,
     relative: string,
@@ -219,7 +221,7 @@ export async function installedModule<T>(
         "dist",
         relative,
     );
-    return (await import(pathToFileURL(path).href)) as T;
+    return createRequire(import.meta.url)(path) as T;
 }
 
 /** A unique tag for this run. */
@@ -405,6 +407,7 @@ export function remove(path: string): void {
 }
 
 /** Run a script inside a container and parse its JSON stdout. */
+// Why use adapter-surface here: smoke support helper stays with its fixture driver; runtime effects are bound at the caller.
 export function parseProbe<T>(stdout: string): T {
     const line = stdout
         .split("\n")

@@ -22,6 +22,7 @@ export function consumerDocuments(): string[] {
 }
 
 /** Remove inline code spans, matched by an opening and closing backtick run. */
+// Why use adapter-surface here: test support helper stays colocated with the fixture builder it serves.
 function stripInlineCode(text: string): string {
     let kept = "";
     let index = 0;
@@ -39,6 +40,7 @@ function stripInlineCode(text: string): string {
 }
 
 /** Strip fenced blocks and inline code so examples are not read as links. */
+// Why use adapter-surface here: test support helper stays colocated with the fixture builder it serves.
 function proseOf(markdown: string): string {
     const lines = markdown.split("\n");
     const kept: string[] = [];
@@ -54,6 +56,7 @@ function proseOf(markdown: string): string {
 }
 
 /** Relative link destinations in one Markdown document. */
+// Why use adapter-surface here: test support helper stays colocated with the fixture builder it serves.
 export function relativeLinks(markdown: string): string[] {
     const links: string[] = [];
     for (const match of proseOf(markdown).matchAll(

@@ -1,19 +1,6 @@
 {
     "version": "6d5532ff4efb",
     "seed": ["editorconfig", "agentsBlock", "workflow"],
-    "scope": {
-        "include": [
-            "src/**",
-            "tests/**/*.test.ts",
-            "**/*.md",
-            "**/*.json",
-            "**/*.jsonl",
-            "**/*.yml",
-            "**/*.yaml",
-            "**/*.txt",
-            "**/*.properties"
-        ]
-    },
     "coverage": {
         "node": {
             "command": "npm run build && node scripts/check-coverage.mjs",
@@ -79,7 +66,14 @@
             "src/evidence/paths-pure.ts",
             "src/evidence/source-identity-pure.ts",
             "src/reporting/report-calculation.ts",
-            "src/reporting/report-pure.ts"
+            "src/reporting/report-pure.ts",
+            "examples/provider/plan.mjs",
+            "examples/provider/plan.d.mts",
+            "examples/reporting/rates.d.mts",
+            "rehearsals/root-pure.mts",
+            "examples/skills/fixtures/checkout/src/checkout.ts",
+            "rehearsals/smoke/fixtures/plugin/otc-probe/index.js",
+            "tests/support/property-seed-resolve.ts"
         ],
         "layers": [
             { "rank": 0, "selectors": ["src/contracts/**"] },
@@ -99,7 +93,15 @@
             { "rank": 3, "selectors": ["src/index.ts"] }
         ],
         "effects": {
-            "scope": ["src/**"],
+            "scope": [
+                "src/**",
+                "examples/**",
+                "rehearsals/**",
+                "scripts/**",
+                "tests/fixtures/**",
+                "tests/support/**",
+                "tests/property-seed.ts"
+            ],
             "allow": {
                 "src/adapters/clock.ts": ["clock"],
                 "src/adapters/console.ts": ["console"],
@@ -107,7 +109,99 @@
                 "src/adapters/fs.ts": ["fs"],
                 "src/adapters/process-host.ts": ["process"],
                 "src/adapters/subprocess.ts": ["subprocess"],
-                "src/adapters/timer.ts": ["timer"]
+                "src/adapters/timer.ts": ["timer"],
+                "examples/provider/server.mjs": [
+                    "fs",
+                    "process",
+                    "console",
+                    "network"
+                ],
+                "examples/reporting/rates.mjs": ["fs", "process", "console"],
+                "rehearsals/fixtures/fresh-docs/checkers/fail.mjs": [
+                    "process",
+                    "console"
+                ],
+                "rehearsals/fixtures/fresh-docs/checkers/pass.mjs": ["process"],
+                "rehearsals/fresh-docs.mts": [
+                    "fs",
+                    "subprocess",
+                    "network",
+                    "env",
+                    "process",
+                    "console"
+                ],
+                "rehearsals/installed.mts": [
+                    "fs",
+                    "subprocess",
+                    "env",
+                    "process",
+                    "console"
+                ],
+                "rehearsals/offline.mts": [
+                    "fs",
+                    "subprocess",
+                    "network",
+                    "env",
+                    "process",
+                    "console"
+                ],
+                "rehearsals/provider.mts": ["timer", "network"],
+                "rehearsals/root.mts": ["fs", "env", "process"],
+                "rehearsals/sharding.mts": [
+                    "fs",
+                    "subprocess",
+                    "network",
+                    "env",
+                    "process",
+                    "console",
+                    "clock",
+                    "fetch",
+                    "timer"
+                ],
+                "rehearsals/smoke/fixtures/docs/checker/probe.mjs": [
+                    "fs",
+                    "env",
+                    "console",
+                    "timer",
+                    "network"
+                ],
+                "rehearsals/smoke/main.mts": [
+                    "fs",
+                    "subprocess",
+                    "network",
+                    "env",
+                    "process",
+                    "console",
+                    "clock",
+                    "timer",
+                    "fetch"
+                ],
+                "rehearsals/smoke/support.mts": [
+                    "fs",
+                    "subprocess",
+                    "network",
+                    "env",
+                    "process",
+                    "clock",
+                    "timer"
+                ],
+                "scripts/check-coverage.mjs": [
+                    "fs",
+                    "subprocess",
+                    "env",
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/docs-campaign/checkers/fail.mjs": [
+                    "process",
+                    "console"
+                ],
+                "tests/fixtures/docs-campaign/checkers/pass.mjs": ["process"],
+                "tests/property-seed.ts": ["env", "console", "random"],
+                "tests/support/campaign-fixtures.ts": ["fs", "env", "console"],
+                "tests/support/docs-trial.ts": ["fs"],
+                "tests/support/markdown-documents.ts": ["fs"],
+                "tests/support/package-stage.ts": ["fs", "env"]
             }
         }
     }

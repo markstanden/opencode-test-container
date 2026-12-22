@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";
 
 /** The mount source for one container target. */
+// Why use adapter-surface here: test support helper stays colocated with the fixture builder it serves.
 export function mountSource(plan: ContainerPlan, target: string): string {
     const mount = plan.mounts.find((entry) => entry.target === target);
     if (mount === undefined) {
@@ -20,6 +21,7 @@ export function mountSource(plan: ContainerPlan, target: string): string {
 }
 
 /** One completed text event. */
+// Why use adapter-surface here: test support helper stays colocated with the fixture builder it serves.
 export function textEvent(text: string, session = "ses_test"): string {
     return JSON.stringify({
         type: "text",
@@ -30,6 +32,7 @@ export function textEvent(text: string, session = "ses_test"): string {
 }
 
 /** The docs add call, as an OpenCode tool event. */
+// Why use adapter-surface here: test support helper stays colocated with the fixture builder it serves.
 export function docsCallEvent(session = "ses_test"): string {
     return JSON.stringify({
         type: "tool_use",
@@ -84,6 +87,7 @@ export function writeJournal(plan: ContainerPlan, session = "ses_test"): void {
 }
 
 /** The judgement a slot's documented state supports. */
+// Why use adapter-surface here: test support helper stays colocated with the fixture builder it serves.
 export function validJudgement(slotId: string, outcome?: string): string {
     return JSON.stringify({
         documentationOutcome:

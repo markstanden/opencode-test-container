@@ -1,11 +1,8 @@
 import { mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { isAbsolute, join, resolve, sep } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
 
-/** Whether `root` is a strict descendant of `base`, never `base` itself. */
-function inside(root: string, base: string): boolean {
-    return root.startsWith(`${base}${sep}`);
-}
+import { inside } from "./root-pure.mts";
 
 /**
  * Resolve the rehearsal root from an optional CLI argument.

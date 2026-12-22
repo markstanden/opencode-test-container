@@ -14,7 +14,7 @@ Wired 2026-11-23. Supersedes the 2026-11-19 note that this repository was
   declares neither; `src`, `tests`, `rehearsals`, `examples`, `scripts` and
   `.github` are all analysed, including the workflow security rules. The only
   exclusion is `tests/fixtures/**`, which is captured campaign evidence rather
-  than code.
+  than code (reviewed 2026-12-22; re-review when the captured schema changes).
 - The workflow runs on pushes to `main`, every pull request and
   `workflow_dispatch`: `ubuntu-26.04`, Node 26, `npm ci --ignore-scripts`,
   `npm run test:coverage`, then `SonarSource/sonarqube-scan-action` pinned at
