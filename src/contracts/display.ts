@@ -1,9 +1,10 @@
 /**
  * Render an unknown value for a human-readable report or problem line.
  *
- * Strings, numbers, booleans, null and undefined keep their `String(...)`
- * form. Objects and arrays are rendered as compact JSON so an unexpected
- * value cannot collapse to `[object Object]` and hide what was recorded.
+ * Strings, numbers (including non-finite values), bigints, booleans, symbols,
+ * null and undefined keep their `String(...)` form. Objects and arrays are
+ * rendered as compact JSON so an unexpected value cannot collapse to
+ * `[object Object]` and hide what was recorded.
  * @param value The value to render.
  * @returns A printable, single-line form of the value.
  */

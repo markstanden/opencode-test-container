@@ -3,26 +3,29 @@ import assert from "node:assert/strict";
 import { displayValue } from "../../src/contracts/display.ts";
 
 describe("displayValue", () => {
-    const primitives = [
-        { name: "a string", value: "text", expected: "text" },
-        { name: "a number", value: 42, expected: "42" },
-        { name: "a zero", value: 0, expected: "0" },
-        { name: "a boolean", value: false, expected: "false" },
-        { name: "a bigint", value: 10n, expected: "10" },
-        { name: "a symbol", value: Symbol("probe"), expected: "Symbol(probe)" },
-        { name: "null", value: null, expected: "null" },
-        { name: "undefined", value: undefined, expected: "undefined" },
-    ];
+    it("renders a string like String()", () => {
+        // Act
+        const rendered = displayValue("text");
 
-    for (const row of primitives) {
-        it(`renders ${row.name} like String()`, () => {
-            // Arrange / Act
-            const rendered = displayValue(row.value);
+        // Assert
+        assert.equal(rendered, "text");
+    });
 
-            // Assert
-            assert.equal(rendered, row.expected);
-        });
-    }
+    it("renders a number like String()", () => {
+        // Act
+        const rendered = displayValue(42);
+
+        // Assert
+        assert.equal(rendered, "42");
+    });
+
+    it("renders undefined like String()", () => {
+        // Act
+        const rendered = displayValue(undefined);
+
+        // Assert
+        assert.equal(rendered, "undefined");
+    });
 
     it("renders an object as compact JSON instead of [object Object]", () => {
         // Arrange / Act

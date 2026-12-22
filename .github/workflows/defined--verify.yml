@@ -95,16 +95,23 @@ jobs:
                   # main tip on a push. Passed through env, never interpolated
                   # into run:, so zizmor's template-injection audit stays quiet.
                   DEFINED_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+                  # Repository variable: the consumer's .NET 11 test-runner choice.
+                  DOTNET_TEST_RUNNER: ${{ vars.DOTNET_TEST_RUNNER }}
               shell: bash
               run: |
                   set -euo pipefail
 
                   REPO_ROOT="$(git -C "${GITHUB_WORKSPACE}" rev-parse --show-toplevel)"
+                  DOTNET_RUNNER_ENV=()
+                  if [[ -n "${DOTNET_TEST_RUNNER:-}" ]]; then
+                    DOTNET_RUNNER_ENV=(-e "DOTNET_TEST_RUNNER=${DOTNET_TEST_RUNNER}")
+                  fi
 
                   docker run --rm \
                     --user "$(id -u):$(id -g)" \
                     -v "${REPO_ROOT}:/repo:ro" \
                     -e "NUGET_PACKAGES=/home/node/.nuget/packages" \
                     -e "DEFINED_BASE_REF=${DEFINED_BASE_REF}" \
+                    "${DOTNET_RUNNER_ENV[@]}" \
                     --workdir /repo \
                     "${IMAGE}" verify
