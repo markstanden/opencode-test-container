@@ -7,8 +7,8 @@ import { displayValue } from "../../src/contracts/display.ts";
 import { PROPERTY_SEED } from "../property-seed.ts";
 
 /**
- * The documented primitive domain: strings, numbers, bigints, booleans,
- * symbols, null and undefined.
+ * The documented primitive domain: strings, numbers (including non-finite
+ * values), bigints, booleans, symbols, null and undefined.
  */
 const primitiveArbitrary = fc.oneof(
     fc.string(),
@@ -116,6 +116,16 @@ const MUTATIONS: MutationCase[] = [
         because: "control: null renders as null",
         expected: true,
         judge: () => hasPrimitiveStringForm(null, displayValue(null)),
+    },
+    {
+        because: "control: zero renders as 0",
+        expected: true,
+        judge: () => hasPrimitiveStringForm(0, displayValue(0)),
+    },
+    {
+        because: "control: undefined renders as undefined",
+        expected: true,
+        judge: () => hasPrimitiveStringForm(undefined, displayValue(undefined)),
     },
     {
         because:
