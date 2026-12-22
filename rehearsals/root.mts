@@ -1,8 +1,12 @@
 import { mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { isAbsolute, join, resolve } from "node:path";
+import { isAbsolute, join, resolve, sep } from "node:path";
 
-import { inside } from "./root-pure.mts";
+// Why use adapter-surface here: pure path-containment helper stays beside the confined-root entry point it serves.
+/** Whether `root` is a strict descendant of `base`, never `base` itself. */
+function inside(root: string, base: string): boolean {
+    return root.startsWith(`${base}${sep}`);
+}
 
 /**
  * Resolve the rehearsal root from an optional CLI argument.

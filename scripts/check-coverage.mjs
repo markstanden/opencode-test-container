@@ -18,10 +18,21 @@ import {
 } from "node:fs";
 import { join, relative, sep } from "node:path";
 
-import { compareCodeUnits } from "../src/contracts/ordering.ts";
-
 const ROOT = process.cwd();
 const LCOV = join(ROOT, "coverage", "lcov.info");
+
+// Why use adapter-surface here: pure code-unit comparator keeps the script's deterministic sort locale-independent.
+/**
+ * Compare two strings by UTF-16 code unit, independent of the host locale.
+ * @param {string} left Left-hand string.
+ * @param {string} right Right-hand string.
+ * @returns {number} Negative, zero, or positive.
+ */
+function compareCodeUnits(left, right) {
+    if (left < right) return -1;
+    if (left > right) return 1;
+    return 0;
+}
 
 /** Run the suite with coverage over the whole source tree. */
 function runCoverage() {

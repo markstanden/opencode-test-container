@@ -70,7 +70,6 @@
             "examples/provider/plan.mjs",
             "examples/provider/plan.d.mts",
             "examples/reporting/rates.d.mts",
-            "rehearsals/root-pure.mts",
             "examples/skills/fixtures/checkout/src/checkout.ts",
             "rehearsals/smoke/fixtures/plugin/otc-probe/index.js",
             "tests/support/property-seed-resolve.ts"

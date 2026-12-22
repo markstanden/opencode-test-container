@@ -15,10 +15,8 @@ Wired 2026-11-23. Supersedes the 2026-11-19 note that this repository was
   `.github` are all analysed, including the workflow security rules. The only
   exclusion is `tests/fixtures/**`, which is captured campaign evidence rather
   than code (reviewed 2026-12-22; re-review when the captured schema changes).
-  `sonar.coverage.exclusions` covers the rehearsal harnesses and build scripts
-  as reviewed debt (reviewed 2026-12-22, ticket `defined-audit-rehearsals`,
-  remove by 2027-03-31 after moving tested helpers into `src` and covering the
-  thin entrypoints).
+  There are no coverage exclusions: rehearsal harnesses and scripts stay
+  measured rather than hidden.
 - The workflow runs on pushes to `main`, every pull request and
   `workflow_dispatch`: `ubuntu-26.04`, Node 26, `npm ci --ignore-scripts`,
   `npm run test:coverage`, then `SonarSource/sonarqube-scan-action` pinned at

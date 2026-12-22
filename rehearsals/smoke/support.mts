@@ -18,11 +18,10 @@ import {
     writeFileSync,
 } from "node:fs";
 import { createHash } from "node:crypto";
-import { createRequire } from "node:module";
 import { createServer as createNetServer } from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { compareCodeUnits } from "../../src/contracts/ordering.ts";
 
 export const HERE = dirname(fileURLToPath(import.meta.url));
@@ -221,7 +220,8 @@ export async function installedModule<T>(
         "dist",
         relative,
     );
-    return createRequire(import.meta.url)(path) as T;
+    // Why use dynamic-import here: the installed module path is resolved from the consumer package at runtime.
+    return (await import(pathToFileURL(path).href)) as T;
 }
 
 /** A unique tag for this run. */

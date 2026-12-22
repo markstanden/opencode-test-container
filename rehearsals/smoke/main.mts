@@ -13,10 +13,8 @@ import {
     cpSync,
     existsSync,
     mkdirSync,
-    mkdtempSync,
     readFileSync,
     rmSync,
-    symlinkSync,
     writeFileSync,
 } from "node:fs";
 import { spawn } from "node:child_process";
@@ -597,7 +595,10 @@ async function trialPlan(): Promise<Record<string, unknown>> {
     const slot = manifest.campaign.schedule.slots[0]!;
     const testCase = manifest.suite.cases[0]!;
     const arm = manifest.subjects[0]!;
-    const trialDir = mkdtempSync(join(work, "probe-trial-"));
+    // Why use dynamic-import here: the probe trial creates its temp directory lazily inside the scenario.
+    const trialDir = (await import("node:fs")).mkdtempSync(
+        join(work, "probe-trial-"),
+    );
     const planned = installed.planTrial({
         root: skillsRoot,
         manifest,
@@ -693,6 +694,8 @@ async function s05(): Promise<string> {
     );
     // The host-side evidence boundary must refuse an escaping workspace link.
     const escape = join(String(workspace!.source), "escape");
+    // Why use dynamic-import here: the escaping-link probe loads fs lazily for this check.
+    const { symlinkSync } = await import("node:fs");
     symlinkSync(hostDir, escape);
     const read = installed.readContainedFile(
         String(workspace!.source),
