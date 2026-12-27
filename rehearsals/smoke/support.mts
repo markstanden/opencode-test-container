@@ -220,7 +220,7 @@ export async function installedModule<T>(
         "dist",
         relative,
     );
-    // The installed module path is resolved from the consumer package at runtime.
+    // Why use dynamic-import here: the installed package path is known only at runtime.
     return (await import(pathToFileURL(path).href)) as T;
 }
 

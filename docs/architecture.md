@@ -149,11 +149,13 @@ content scope to avoid a finding. The base-commit ratchet ignores new
 revision. The adopting branch reported 164 pre-existing
 `defined/effect-adapter` findings in those newly covered files; most are
 branch-ratchet artefacts because the pinned gate predates an upstream ratchet
-fix. The durable post-merge debt is 3 findings: two avoidable dynamic imports in
-`rehearsals/smoke/main.mts` and one in `rehearsals/smoke/support.mts`, left to a
-follow-up cleanup plan. A dated `legacyCodebase` migration stages them (owner
-`mark`; ticket `defined-audit-rehearsals` and due 2027-03-31 remain for
-operator confirmation); new effects still meet the target from day one.
+fix. The durable post-merge debt is one finding: the runtime install-path loader
+in `rehearsals/smoke/support.mts`, which carries a `Why use dynamic-import here:`
+seam note for a path known only at runtime. The two avoidable dynamic imports in
+`rehearsals/smoke/main.mts` are now static. A dated `legacyCodebase` migration
+stages the remaining finding (owner `mark`; ticket `defined-audit-rehearsals`
+and due 2027-03-31 remain for operator confirmation); new effects still meet the
+target from day one.
 
 ## Evidence, lifecycle and execution seams
 
