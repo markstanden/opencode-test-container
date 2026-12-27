@@ -1,8 +1,5 @@
 import type { Arm, Campaign } from "../../contracts/types.ts";
-import {
-    environmentNameProblem,
-    environmentValueProblem,
-} from "../../contracts/env.ts";
+import { environmentNameProblem, environmentValueProblem } from "../../contracts/env.ts";
 
 /** One plugin entry handed to OpenCode. */
 export interface PluginEntry {
@@ -38,9 +35,7 @@ export function opencodeConfig(campaign: Campaign, arm: Arm): OpencodeConfig {
     if (arm.plugins !== undefined && arm.plugins.length > 0) {
         config.plugins = arm.plugins.map((plugin) => ({
             package: `/subjects/plugins/${plugin.id}`,
-            ...(plugin.options === undefined
-                ? {}
-                : { options: plugin.options }),
+            ...(plugin.options === undefined ? {} : { options: plugin.options }),
         }));
     }
     if (campaign.permissions !== undefined) {
@@ -172,10 +167,7 @@ export function environmentFileProblems(
  * @param names The names to write.
  * @returns Newline-joined `NAME=value` entries with a trailing newline.
  */
-export function environmentFileText(
-    env: NodeJS.ProcessEnv,
-    names: readonly string[],
-): string {
+export function environmentFileText(env: NodeJS.ProcessEnv, names: readonly string[]): string {
     return `${names
         .filter((name) => env[name] !== undefined)
         .map((name) => `${name}=${env[name] ?? ""}`)

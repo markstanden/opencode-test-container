@@ -27,8 +27,7 @@ describe("schedule", () => {
     /** The role that leads one confirmation pair. */
     const firstRole = (repetition: number, scenario: string) =>
         schedule.confirmation.find(
-            (slot) =>
-                slot.repetition === repetition && slot.scenario === scenario,
+            (slot) => slot.repetition === repetition && slot.scenario === scenario,
         )?.role;
 
     // Why use multi-statement-act here: reproducibility is one comparison — the
@@ -104,19 +103,13 @@ describe("schedule", () => {
     ] as const) {
         it(`puts the ${expected} role first for ${scenario} at repetition ${repetition}`, () => {
             // Act & Assert
-            assert.equal(
-                firstRole(repetition, scenario),
-                expected,
-                `${scenario} r${repetition}`,
-            );
+            assert.equal(firstRole(repetition, scenario), expected, `${scenario} r${repetition}`);
         });
     }
 
     it("keeps slot order strictly increasing so execution order is the schedule", () => {
         // Act
-        const slots = [...schedule.screening, ...schedule.confirmation].map(
-            (slot) => slot.slot,
-        );
+        const slots = [...schedule.screening, ...schedule.confirmation].map((slot) => slot.slot);
 
         // Assert
         assert.deepEqual(
@@ -127,9 +120,7 @@ describe("schedule", () => {
 
     it("gives every slot a unique stamp", () => {
         // Act
-        const stamps = [...schedule.screening, ...schedule.confirmation].map(
-            (slot) => slot.stamp,
-        );
+        const stamps = [...schedule.screening, ...schedule.confirmation].map((slot) => slot.stamp);
 
         // Assert
         assert.equal(new Set(stamps).size, stamps.length);
@@ -197,10 +188,7 @@ describe("docChanges", () => {
 
     it("classifies a created document", () => {
         // Act
-        const state = docChanges(before, [
-            ...before,
-            { path: "new/note.md", contents: "new" },
-        ]);
+        const state = docChanges(before, [...before, { path: "new/note.md", contents: "new" }]);
 
         // Assert
         assert.equal(state.documentsChanged, true);

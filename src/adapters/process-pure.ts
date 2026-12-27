@@ -8,14 +8,8 @@
 import type { CommandOptions, CommandResult } from "./command.ts";
 
 /** The stdio triple for one child: stdin only when text is supplied. */
-export function stdioFor(
-    options: CommandOptions,
-): ["ignore" | "pipe", "pipe", "pipe"] {
-    return [
-        options.stdinText === undefined ? (options.stdin ?? "ignore") : "pipe",
-        "pipe",
-        "pipe",
-    ];
+export function stdioFor(options: CommandOptions): ["ignore" | "pipe", "pipe", "pipe"] {
+    return [options.stdinText === undefined ? (options.stdin ?? "ignore") : "pipe", "pipe", "pipe"];
 }
 
 /** One captured stream, with an exact byte bound. */

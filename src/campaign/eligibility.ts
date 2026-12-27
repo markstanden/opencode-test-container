@@ -78,8 +78,7 @@ export interface JudgeFacts {
 /** Whether an attempt ended without a usable verdict. */
 function terminalFailure(attempt: AttemptFacts): boolean {
     return (
-        attempt.judgementStatus === "invalid-verdict" ||
-        attempt.judgementStatus === "judge-error"
+        attempt.judgementStatus === "invalid-verdict" || attempt.judgementStatus === "judge-error"
     );
 }
 
@@ -131,10 +130,7 @@ function assessmentState(
 /** The selection and attempt states, once the assessment is eligible. */
 function judgementState(facts: JudgeFacts, slotId: string): JudgeState {
     if (facts.selection.ok) {
-        return state(
-            "judged",
-            `slot ${slotId} already has a checked judgement`,
-        );
+        return state("judged", `slot ${slotId} already has a checked judgement`);
     }
     if (facts.selectionPresent) {
         return state(
@@ -143,9 +139,7 @@ function judgementState(facts: JudgeFacts, slotId: string): JudgeState {
             { satisfied: false },
         );
     }
-    if (
-        facts.attempts.some((attempt) => attempt.judgementStatus === "judged")
-    ) {
+    if (facts.attempts.some((attempt) => attempt.judgementStatus === "judged")) {
         // The attempt is usable, so the judge may repair the missing selection
         // by recording it. Closure may not: an earlier failed attempt must not
         // hide a later verdict whose selection is absent.
@@ -170,11 +164,10 @@ function judgementState(facts: JudgeFacts, slotId: string): JudgeState {
                 .join(", ")})`,
         );
     }
-    return state(
-        "pending",
-        `slot ${slotId} is eligible for an arm-blind judge`,
-        { dispatchable: true, satisfied: false },
-    );
+    return state("pending", `slot ${slotId} is eligible for an arm-blind judge`, {
+        dispatchable: true,
+        satisfied: false,
+    });
 }
 
 /**
@@ -184,9 +177,7 @@ function judgementState(facts: JudgeFacts, slotId: string): JudgeState {
  */
 export function judgeStateOf(facts: JudgeFacts): JudgeState {
     const { manifest, slot } = facts;
-    const testCase = manifest.suite.cases.find(
-        (entry) => entry.caseId === slot.caseId,
-    );
+    const testCase = manifest.suite.cases.find((entry) => entry.caseId === slot.caseId);
     if (manifest.campaign.assessment.judge === undefined) {
         return state(
             "not-declared",
@@ -202,8 +193,5 @@ export function judgeStateOf(facts: JudgeFacts): JudgeState {
     if (!facts.trialRecorded) {
         return state("unrun", `slot ${slot.slotId} has no recorded trial`);
     }
-    return (
-        assessmentState(slot.slotId, facts.assessment) ??
-        judgementState(facts, slot.slotId)
-    );
+    return assessmentState(slot.slotId, facts.assessment) ?? judgementState(facts, slot.slotId);
 }

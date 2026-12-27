@@ -1,13 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-    cpSync,
-    existsSync,
-    mkdtempSync,
-    readFileSync,
-    rmSync,
-    writeFileSync,
-} from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -65,27 +58,14 @@ describe("prepare observes each original document once", () => {
             });
 
             // Assert
-            assert.equal(
-                prepared.ok,
-                true,
-                prepared.ok ? "" : prepared.problems.join("; "),
-            );
+            assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
             assert.equal(changed.counts.get(campaignPath), 1);
             assert.equal(changed.counts.get(suitePath), 1);
             if (!prepared.ok) return;
+            assert.equal(prepared.manifest.campaignSha256, sha256Bytes(campaignBytes));
+            assert.equal(prepared.manifest.suiteSha256, sha256Bytes(suiteBytes));
             assert.equal(
-                prepared.manifest.campaignSha256,
-                sha256Bytes(campaignBytes),
-            );
-            assert.equal(
-                prepared.manifest.suiteSha256,
-                sha256Bytes(suiteBytes),
-            );
-            assert.equal(
-                readFileSync(
-                    join(dir, "root", "prepare", "campaign.json"),
-                    "utf8",
-                ),
+                readFileSync(join(dir, "root", "prepare", "campaign.json"), "utf8"),
                 campaignBytes.toString("utf8"),
             );
         } finally {
@@ -107,16 +87,9 @@ describe("prepare observes each original document once", () => {
             const accepted = prepareCampaign(campaignPath, join(dir, "root"));
 
             // Assert
-            assert.equal(
-                accepted.ok,
-                true,
-                accepted.ok ? "" : accepted.problems.join("; "),
-            );
+            assert.equal(accepted.ok, true, accepted.ok ? "" : accepted.problems.join("; "));
             if (!accepted.ok) return;
-            assert.equal(
-                accepted.manifest.suiteSha256,
-                sha256Bytes(suiteBytes),
-            );
+            assert.equal(accepted.manifest.suiteSha256, sha256Bytes(suiteBytes));
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -137,10 +110,7 @@ describe("prepare observes each original document once", () => {
 
             // Assert: refusal happens before the root is created.
             assert.equal(refused.ok, false);
-            assert.match(
-                refused.ok ? "" : refused.problems.join("; "),
-                /suite sha256 mismatch/,
-            );
+            assert.match(refused.ok ? "" : refused.problems.join("; "), /suite sha256 mismatch/);
             assert.equal(existsSync(refusedRoot), false);
         } finally {
             rmSync(dir, { recursive: true, force: true });
@@ -163,10 +133,7 @@ describe("prepare observes each original document once", () => {
             assert.equal(spaced.ok, true);
             if (!spaced.ok) return;
             assert.notEqual(spaced.value.suiteSha256, plain.value.suiteSha256);
-            assert.equal(
-                sha256Of(spaced.value.suite),
-                sha256Of(plain.value.suite),
-            );
+            assert.equal(sha256Of(spaced.value.suite), sha256Of(plain.value.suite));
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -208,26 +175,16 @@ describe("prepare observes each original document once", () => {
             });
 
             // Assert: the first observation is the only one used.
-            assert.equal(
-                prepared.ok,
-                true,
-                prepared.ok ? "" : prepared.problems.join("; "),
-            );
+            assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
             assert.equal(campaignReads, 1);
             assert.equal(suiteReads, 1);
             if (!prepared.ok) return;
             assert.equal(prepared.manifest.campaignId, "skill-basic-local");
             assert.equal(prepared.manifest.suiteId, "skill-basic");
             assert.equal(prepared.manifest.campaignSha256, sha256Bytes(bytesA));
+            assert.equal(prepared.manifest.suiteSha256, sha256Bytes(suiteBytesA));
             assert.equal(
-                prepared.manifest.suiteSha256,
-                sha256Bytes(suiteBytesA),
-            );
-            assert.equal(
-                readFileSync(
-                    join(dir, "root", "prepare", "campaign.json"),
-                    "utf8",
-                ),
+                readFileSync(join(dir, "root", "prepare", "campaign.json"), "utf8"),
                 bytesA.toString("utf8"),
             );
         } finally {

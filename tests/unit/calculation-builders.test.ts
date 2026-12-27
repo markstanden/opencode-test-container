@@ -20,10 +20,7 @@ const FIXTURE = join(HERE, "..", "fixtures", "skill-basic");
 const IMAGE_ID = `sha256:${"a".repeat(64)}`;
 
 /** A fake image resolver. */
-const fakeImage = async (
-    _command: string,
-    args: readonly string[],
-): Promise<CommandResult> => ({
+const fakeImage = async (_command: string, args: readonly string[]): Promise<CommandResult> => ({
     status: 0,
     signal: null,
     stdout: args.includes("inspect") ? `${IMAGE_ID}\n` : "opencode v2.2.6\n",
@@ -177,11 +174,7 @@ describe("freeze calculation", () => {
         cpSync(FIXTURE, dir, { recursive: true });
         const root = join(dir, "root");
         const prepared = prepareCampaign(join(dir, "campaign.json"), root);
-        assert.equal(
-            prepared.ok,
-            true,
-            prepared.ok ? "" : prepared.problems.join("; "),
-        );
+        assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
         return root;
     };
 
@@ -271,8 +264,7 @@ describe("primary record calculation", () => {
         assert.equal(first.stderr.length, 16_000);
         assert.deepEqual(
             (["pass", "timeout", "error"] as const).map(
-                (status) =>
-                    primaryRecordFor(facts, 1, { ...outcome, status }).status,
+                (status) => primaryRecordFor(facts, 1, { ...outcome, status }).status,
             ),
             ["pass", "timeout", "error"],
         );

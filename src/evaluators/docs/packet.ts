@@ -10,10 +10,7 @@
 import { existsSync, readFileSync } from "../../adapters/fs.ts";
 import { join } from "node:path";
 import type { DocsTaskCase, Slot } from "../../contracts/types.ts";
-import {
-    readContainedDocuments,
-    readContainedFile,
-} from "../../evidence/containment.ts";
+import { readContainedDocuments, readContainedFile } from "../../evidence/containment.ts";
 import { trialDirectory } from "../../evidence/paths.ts";
 import { changedInventoryPaths, inventory } from "../../campaign/inventory.ts";
 import { readPrimaryCheck } from "../../campaign/primary.ts";
@@ -39,17 +36,14 @@ export interface BlindnessIdentity {
 }
 
 /** One side's lake observation, or the refusal. */
-export type LakeRead =
-    { ok: true; documents: LakeDocument[] } | { ok: false; problem: string };
+export type LakeRead = { ok: true; documents: LakeDocument[] } | { ok: false; problem: string };
 
 /** A contained lake reader; injectable by tests that count observations. */
 export type LakeReader = (workspace: string, lakeRoot: string) => LakeRead;
 
 /** Read every Markdown document under one contained workspace lake. */
 export function lakeDocuments(workspace: string, lakeRoot: string): LakeRead {
-    const read = readContainedDocuments(workspace, lakeRoot, (name) =>
-        name.endsWith(".md"),
-    );
+    const read = readContainedDocuments(workspace, lakeRoot, (name) => name.endsWith(".md"));
     if (!read.ok) return read;
     const prefix = lakeRoot === "" ? "" : `${lakeRoot}/`;
     return {
@@ -79,9 +73,7 @@ function changedPaths(
     }
     return {
         ok: true,
-        paths: changedInventoryPaths(before.entries, after.entries, [
-            "answer.md",
-        ]),
+        paths: changedInventoryPaths(before.entries, after.entries, ["answer.md"]),
     };
 }
 
@@ -127,9 +119,7 @@ export function docStateFor(
         lakeRoot,
         readLakes,
     );
-    return observed.ok
-        ? { ok: true, state: stateOfChange(observed.value.change) }
-        : observed;
+    return observed.ok ? { ok: true, state: stateOfChange(observed.value.change) } : observed;
 }
 
 /**
@@ -146,20 +136,13 @@ export function buildPacket(options: {
     slot: Slot;
     testCase: DocsTaskCase;
     lakeReader?: LakeReader;
-}):
-    | { ok: true; packet: string; state: DocState }
-    | { ok: false; problems: string[] } {
+}): { ok: true; packet: string; state: DocState } | { ok: false; problems: string[] } {
     const { root, slot, testCase } = options;
     const readLakes = options.lakeReader ?? lakeDocuments;
     const trialDir = trialDirectory(root, slot.slotId);
     const lakeRoot = testCase.lakeRoot ?? "docs";
     const pristine = join(root, "prepare", "workspaces", testCase.caseId);
-    const observed = observeLakes(
-        pristine,
-        join(trialDir, "workspace"),
-        lakeRoot,
-        readLakes,
-    );
+    const observed = observeLakes(pristine, join(trialDir, "workspace"), lakeRoot, readLakes);
     if (!observed.ok) return observed;
     const changed = changedPaths(pristine, join(trialDir, "workspace"));
     if (!changed.ok) return changed;
@@ -169,9 +152,7 @@ export function buildPacket(options: {
     }
     const operations = creditedOperationLines(trialDir);
     const packet = buildAcPrompt({
-        taskPrompt: textOf(
-            join(root, "prepare", "prompts", `${testCase.caseId}.txt`),
-        ),
+        taskPrompt: textOf(join(root, "prepare", "prompts", `${testCase.caseId}.txt`)),
         standingPermission: textOf(join(pristine, "AGENTS.md")),
         scenarioTruth: testCase.truth ?? "",
         beforeDocs: observed.value.before,

@@ -81,23 +81,15 @@ function testCase(
 }
 
 /** Write a trial evidence directory. */
-function trial(
-    events: string[],
-    options: { captureValid?: boolean; exit?: number } = {},
-): string {
+function trial(events: string[], options: { captureValid?: boolean; exit?: number } = {}): string {
     const directory = mkdtempSync(join(tmpdir(), "otc-skill-"));
     mkdirSync(directory, { recursive: true });
-    writeFileSync(
-        join(directory, "events.jsonl"),
-        `${events.join("\n")}\n`,
-        "utf8",
-    );
+    writeFileSync(join(directory, "events.jsonl"), `${events.join("\n")}\n`, "utf8");
     writeFileSync(
         join(directory, "meta.json"),
         `${JSON.stringify({
             captureValid: options.captureValid ?? true,
-            captureProblems:
-                options.captureValid === false ? ["truncated"] : [],
+            captureProblems: options.captureValid === false ? ["truncated"] : [],
             exit: options.exit ?? 0,
             timedOut: false,
         })}\n`,
@@ -167,11 +159,7 @@ describe("event decoding", () => {
 
         // Assert
         assert.equal(trail.parseFailures, 1);
-        assert.ok(
-            captureProblems(trail).some((problem) =>
-                problem.includes("readable JSON"),
-            ),
-        );
+        assert.ok(captureProblems(trail).some((problem) => problem.includes("readable JSON")));
     });
 
     it("records target, other and failed skill calls separately", () => {
@@ -203,10 +191,7 @@ describe("event decoding", () => {
         // Assert
         const calls = skillCalls(trail);
         assert.equal(calls.length, 3);
-        assert.equal(
-            calls.filter((call) => call.requestedId === "otel-helper").length,
-            2,
-        );
+        assert.equal(calls.filter((call) => call.requestedId === "otel-helper").length, 2);
         assert.equal(calls.filter((call) => call.loaded).length, 2);
     });
 
@@ -240,10 +225,7 @@ describe("event decoding", () => {
 
 describe("skill assessment", () => {
     const cleanups: string[] = [];
-    const make = (
-        events: string[],
-        options?: { captureValid?: boolean; exit?: number },
-    ) => {
+    const make = (events: string[], options?: { captureValid?: boolean; exit?: number }) => {
         const directory = trial(events, options);
         cleanups.push(directory);
         return directory;

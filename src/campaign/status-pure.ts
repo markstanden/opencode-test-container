@@ -69,10 +69,7 @@ export function countJudgement(
 }
 
 /** The judge action when completed slots are awaiting a checked judgement. */
-export function judgeAction(
-    root: string,
-    judgement: StatusReport["judgement"],
-): NextAction[] {
+export function judgeAction(root: string, judgement: StatusReport["judgement"]): NextAction[] {
     return judgement !== null && judgement.pending > 0
         ? [
               {
@@ -139,10 +136,7 @@ export function nextActionsOf(options: {
 }
 
 /** The empty blocked document for a root that cannot be read. */
-export function blockedDocument(
-    root: string,
-    problems: string[],
-): StatusReport {
+export function blockedDocument(root: string, problems: string[]): StatusReport {
     return {
         schemaVersion: 1,
         state: "blocked",

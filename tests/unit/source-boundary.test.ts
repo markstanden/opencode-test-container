@@ -42,9 +42,7 @@ describe("source boundary", () => {
 
         // Act
         const offenders = files.filter((path) =>
-            /opencode-docs-plugin|\.\.\/opencode-docs-plugin/.test(
-                readFileSync(path, "utf8"),
-            ),
+            /opencode-docs-plugin|\.\.\/opencode-docs-plugin/.test(readFileSync(path, "utf8")),
         );
 
         // Assert

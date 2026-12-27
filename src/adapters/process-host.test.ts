@@ -1,15 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {
-    argv,
-    cwd,
-    gid,
-    offSignal,
-    onSignal,
-    pid,
-    setExitCode,
-    uid,
-} from "./process-host.ts";
+import { argv, cwd, gid, offSignal, onSignal, pid, setExitCode, uid } from "./process-host.ts";
 
 // Why use ambient-environment here: the Process adapter exposes the running process id; the test pins it to the same process query.
 test("pid returns the running process id", () => {

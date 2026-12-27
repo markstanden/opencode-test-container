@@ -19,9 +19,7 @@
         },
         {
             "match": "Add a console log around the payment call",
-            "responses": [
-                { "text": "Added a console log around the payment call." }
-            ]
+            "responses": [{ "text": "Added a console log around the payment call." }]
         }
     ],
     "fallback": { "text": "No scripted response matched this prompt." }

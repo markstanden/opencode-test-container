@@ -36,10 +36,7 @@ const FIXTURE = join(HERE, "..", "fixtures", "docs-campaign");
 const IMAGE_ID = `sha256:${"b".repeat(64)}`;
 
 /** A fake process adapter that resolves image identity and CLI version. */
-const fakeImage = async (
-    command: string,
-    args: readonly string[],
-): Promise<CommandResult> => {
+const fakeImage = async (command: string, args: readonly string[]): Promise<CommandResult> => {
     assert.equal(command, "podman");
     if (args.includes("inspect")) {
         return {
@@ -126,11 +123,7 @@ function assessedTrial(primary: Record<string, unknown> | null): string {
         "utf8",
     );
     writeFileSync(join(directory, "tools.jsonl"), "", "utf8");
-    writeFileSync(
-        join(directory, "journal", "docs-operations.jsonl"),
-        "",
-        "utf8",
-    );
+    writeFileSync(join(directory, "journal", "docs-operations.jsonl"), "", "utf8");
     writeFileSync(join(directory, "journal-key.txt"), "key", "utf8");
     writeFileSync(
         join(directory, "meta.json"),
@@ -192,20 +185,9 @@ describe("product primary check", () => {
         root = join(dir, "root");
         preparedChecks = join(root, "prepare", "primary-checks");
         const prepared = prepareCampaign(fixture.campaignPath, root);
-        assert.equal(
-            prepared.ok,
-            true,
-            prepared.ok ? "" : prepared.problems.join("; "),
-        );
-        const frozen = await freezeCampaign(
-            root,
-            fakeImage as typeof runCommand,
-        );
-        assert.equal(
-            frozen.ok,
-            true,
-            frozen.ok ? "" : frozen.problems.join("; "),
-        );
+        assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
+        const frozen = await freezeCampaign(root, fakeImage as typeof runCommand);
+        assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
     });
 
     after(() => {
@@ -244,10 +226,7 @@ describe("product primary check", () => {
 
         // Assert
         assert.match(manifest.primaryChecksSha256 ?? "", /^[0-9a-f]{64}$/);
-        assert.equal(
-            manifest.tool?.name,
-            "@markstanden/opencode-test-container",
-        );
+        assert.equal(manifest.tool?.name, "@markstanden/opencode-test-container");
         assert.equal(manifest.tool?.version, toolIdentity().version);
         assert.equal(manifest.tool?.evaluatorVersion, EVALUATOR_VERSION);
         assert.deepEqual(problems, []);
@@ -279,10 +258,7 @@ describe("product primary check", () => {
         const localRoot = join(fixture.dir, "root");
         const prepared = prepareCampaign(fixture.campaignPath, localRoot);
         assert.equal(prepared.ok, true);
-        const frozen = await freezeCampaign(
-            localRoot,
-            fakeImage as typeof runCommand,
-        );
+        const frozen = await freezeCampaign(localRoot, fakeImage as typeof runCommand);
         assert.equal(frozen.ok, true);
         const current = toolIdentity();
 
@@ -314,12 +290,7 @@ describe("product primary check", () => {
             true,
             summary.problems.join("; "),
         );
-        assert.equal(
-            existsSync(
-                join(localRoot, "evidence", "trials", "primary-failure"),
-            ),
-            false,
-        );
+        assert.equal(existsSync(join(localRoot, "evidence", "trials", "primary-failure")), false);
         rmSync(fixture.dir, { recursive: true, force: true });
     });
 
@@ -329,10 +300,7 @@ describe("product primary check", () => {
         const localRoot = join(fixture.dir, "root");
         const prepared = prepareCampaign(fixture.campaignPath, localRoot);
         assert.equal(prepared.ok, true);
-        const frozen = await freezeCampaign(
-            localRoot,
-            fakeImage as typeof runCommand,
-        );
+        const frozen = await freezeCampaign(localRoot, fakeImage as typeof runCommand);
         assert.equal(frozen.ok, true);
         const current = toolIdentity();
 
@@ -353,12 +321,7 @@ describe("product primary check", () => {
             true,
             summary.problems.join("; "),
         );
-        assert.equal(
-            existsSync(
-                join(localRoot, "evidence", "trials", "primary-failure"),
-            ),
-            false,
-        );
+        assert.equal(existsSync(join(localRoot, "evidence", "trials", "primary-failure")), false);
         rmSync(fixture.dir, { recursive: true, force: true });
     });
 
@@ -396,19 +359,10 @@ describe("product primary check", () => {
                 ["/checker", true],
             ],
         );
-        assert.deepEqual(checker.argv.slice(0, 2), [
-            "node",
-            "/checker/fail.mjs",
-        ]);
+        assert.deepEqual(checker.argv.slice(0, 2), ["node", "/checker/fail.mjs"]);
         const record = JSON.parse(
             readFileSync(
-                join(
-                    root,
-                    "evidence",
-                    "trials",
-                    "primary-failure",
-                    "primary-check.json",
-                ),
+                join(root, "evidence", "trials", "primary-failure", "primary-check.json"),
                 "utf8",
             ),
         ) as { status: string; id: string };
@@ -434,9 +388,7 @@ describe("product primary check", () => {
         assert.equal(result.outcome, "fail");
         assert.equal(result.primary?.status, "fail");
         assert.equal(
-            result.reasons.some((reason) =>
-                /primary check fixture failed/.test(reason),
-            ),
+            result.reasons.some((reason) => /primary check fixture failed/.test(reason)),
             true,
         );
     });
@@ -473,9 +425,7 @@ describe("product primary check", () => {
         assert.equal(result.validity, "invalid");
         assert.equal(result.outcome, "unknown");
         assert.equal(
-            result.reasons.some((reason) =>
-                /has no recorded result/.test(reason),
-            ),
+            result.reasons.some((reason) => /has no recorded result/.test(reason)),
             true,
         );
     });
@@ -494,12 +444,8 @@ describe("primary-check boundary", () => {
     it("skips the check when the case declares no primary check", async () => {
         // Arrange
         const { dir, root, manifest } = preparedRoot();
-        const testCase = manifest.suite.cases.find(
-            (entry) => entry.caseId === "restraint",
-        );
-        const prepared = manifest.cases.find(
-            (entry) => entry.caseId === "restraint",
-        );
+        const testCase = manifest.suite.cases.find((entry) => entry.caseId === "restraint");
+        const prepared = manifest.cases.find((entry) => entry.caseId === "restraint");
         assert.equal(testCase?.kind, "docs-task");
         assert.notEqual(prepared, undefined);
         if (testCase?.kind !== "docs-task" || prepared === undefined) return;
@@ -525,10 +471,7 @@ describe("primary-check boundary", () => {
                 record: null,
                 problem: null,
             });
-            assert.equal(
-                existsSync(join(trialDir, "primary-check.json")),
-                false,
-            );
+            assert.equal(existsSync(join(trialDir, "primary-check.json")), false);
         } finally {
             rmSync(dir, { recursive: true, force: true });
             rmSync(trialDir, { recursive: true, force: true });
@@ -538,27 +481,15 @@ describe("primary-check boundary", () => {
     it("records a missing staged checker as an execution error", async () => {
         // Arrange
         const { dir, root, manifest } = preparedRoot();
-        const testCase = manifest.suite.cases.find(
-            (entry) => entry.caseId === "useful-write",
-        );
-        const prepared = manifest.cases.find(
-            (entry) => entry.caseId === "useful-write",
-        );
+        const testCase = manifest.suite.cases.find((entry) => entry.caseId === "useful-write");
+        const prepared = manifest.cases.find((entry) => entry.caseId === "useful-write");
         assert.equal(testCase?.kind, "docs-task");
         assert.notEqual(prepared?.primaryCheck, undefined);
-        if (
-            testCase?.kind !== "docs-task" ||
-            prepared?.primaryCheck === undefined
-        ) {
+        if (testCase?.kind !== "docs-task" || prepared?.primaryCheck === undefined) {
             return;
         }
         rmSync(
-            join(
-                root,
-                "prepare",
-                prepared.primaryCheck.directory,
-                prepared.primaryCheck.script,
-            ),
+            join(root, "prepare", prepared.primaryCheck.directory, prepared.primaryCheck.script),
             { force: true },
         );
         const trialDir = mkdtempSync(join(tmpdir(), "otc-primary-missing-"));
@@ -594,12 +525,8 @@ describe("primary-check boundary", () => {
     it("classifies a timeout as unknown, never a task verdict", async () => {
         // Arrange
         const { dir, root, manifest } = preparedRoot();
-        const testCase = manifest.suite.cases.find(
-            (entry) => entry.caseId === "primary-failure",
-        );
-        const prepared = manifest.cases.find(
-            (entry) => entry.caseId === "primary-failure",
-        );
+        const testCase = manifest.suite.cases.find((entry) => entry.caseId === "primary-failure");
+        const prepared = manifest.cases.find((entry) => entry.caseId === "primary-failure");
         assert.equal(testCase?.kind, "docs-task");
         assert.notEqual(prepared, undefined);
         if (testCase?.kind !== "docs-task" || prepared === undefined) return;
@@ -612,12 +539,7 @@ describe("primary-check boundary", () => {
                 testCase,
                 prepared,
                 trialDir,
-                workspace: join(
-                    root,
-                    "prepare",
-                    "workspaces",
-                    "primary-failure",
-                ),
+                workspace: join(root, "prepare", "workspaces", "primary-failure"),
                 imageId: IMAGE_ID,
                 run: async () => ({
                     status: null,
@@ -642,12 +564,8 @@ describe("primary-check boundary", () => {
     it("records a checker process error as an error, never a task verdict", async () => {
         // Arrange
         const { dir, root, manifest } = preparedRoot();
-        const testCase = manifest.suite.cases.find(
-            (entry) => entry.caseId === "primary-failure",
-        );
-        const prepared = manifest.cases.find(
-            (entry) => entry.caseId === "primary-failure",
-        );
+        const testCase = manifest.suite.cases.find((entry) => entry.caseId === "primary-failure");
+        const prepared = manifest.cases.find((entry) => entry.caseId === "primary-failure");
         assert.equal(testCase?.kind, "docs-task");
         assert.notEqual(prepared, undefined);
         if (testCase?.kind !== "docs-task" || prepared === undefined) return;
@@ -660,12 +578,7 @@ describe("primary-check boundary", () => {
                 testCase,
                 prepared,
                 trialDir,
-                workspace: join(
-                    root,
-                    "prepare",
-                    "workspaces",
-                    "primary-failure",
-                ),
+                workspace: join(root, "prepare", "workspaces", "primary-failure"),
                 imageId: IMAGE_ID,
                 run: async () => ({
                     status: null,
@@ -691,19 +604,13 @@ describe("primary-check boundary", () => {
     it("writes a 0600 checker environment and removes it afterwards", async () => {
         // Arrange
         const { dir, root, manifest } = preparedRoot();
-        const testCase = manifest.suite.cases.find(
-            (entry) => entry.caseId === "useful-write",
-        );
-        const prepared = manifest.cases.find(
-            (entry) => entry.caseId === "useful-write",
-        );
+        const testCase = manifest.suite.cases.find((entry) => entry.caseId === "useful-write");
+        const prepared = manifest.cases.find((entry) => entry.caseId === "useful-write");
         assert.equal(testCase?.kind, "docs-task");
         assert.notEqual(prepared, undefined);
         if (testCase?.kind !== "docs-task" || prepared === undefined) return;
         const trialDir = mkdtempSync(join(tmpdir(), "otc-primary-env-"));
-        let observed:
-            | { path: string; mode: number; names: readonly string[] }
-            | undefined;
+        let observed: { path: string; mode: number; names: readonly string[] } | undefined;
 
         try {
             // Act
@@ -736,11 +643,7 @@ describe("primary-check boundary", () => {
 
             // Assert
             assert.equal(observed?.mode, 0o600);
-            assert.deepEqual(observed?.names, [
-                "HOME",
-                "XDG_DATA_HOME",
-                "XDG_CACHE_HOME",
-            ]);
+            assert.deepEqual(observed?.names, ["HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME"]);
             assert.equal(existsSync(observed?.path ?? ""), false);
         } finally {
             rmSync(dir, { recursive: true, force: true });
@@ -786,21 +689,13 @@ describe("primary-check boundary", () => {
         ["an absent record", null, null],
         ["invalid JSON", "{broken", null],
         ["a JSON null", "null", null],
-        [
-            "a stored object",
-            JSON.stringify({ status: "pass" }),
-            { status: "pass" },
-        ],
+        ["a stored object", JSON.stringify({ status: "pass" }), { status: "pass" }],
     ] as const) {
         it(`reads ${name} without trusting its shape`, () => {
             // Arrange
             const trialDir = mkdtempSync(join(tmpdir(), "otc-primary-read-"));
             if (contents !== null) {
-                writeFileSync(
-                    join(trialDir, "primary-check.json"),
-                    contents,
-                    "utf8",
-                );
+                writeFileSync(join(trialDir, "primary-check.json"), contents, "utf8");
             }
 
             try {

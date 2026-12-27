@@ -58,10 +58,7 @@ export function docsCallEvent(session = "ses_test"): string {
  */
 export function writeJournal(plan: ContainerPlan, session = "ses_test"): void {
     const journal = mountSource(plan, "/journal");
-    const key = readFileSync(
-        join(dirname(journal), "journal-key.txt"),
-        "utf8",
-    ).trim();
+    const key = readFileSync(join(dirname(journal), "journal-key.txt"), "utf8").trim();
     const record = {
         schemaVersion: 1,
         tool: "docs",
@@ -76,9 +73,7 @@ export function writeJournal(plan: ContainerPlan, session = "ses_test"): void {
         messageID: "msg_test",
         callID: "call_1",
     };
-    const mac = createHmac("sha256", key)
-        .update(JSON.stringify(record), "utf8")
-        .digest("hex");
+    const mac = createHmac("sha256", key).update(JSON.stringify(record), "utf8").digest("hex");
     writeFileSync(
         join(journal, "docs-operations.jsonl"),
         `${JSON.stringify({ ...record, mac })}\n`,
@@ -90,8 +85,7 @@ export function writeJournal(plan: ContainerPlan, session = "ses_test"): void {
 // Why use adapter-surface here: test support helper stays colocated with the fixture builder it serves.
 export function validJudgement(slotId: string, outcome?: string): string {
     return JSON.stringify({
-        documentationOutcome:
-            outcome ?? (slotId.includes("useful") ? "useful-create" : "none"),
+        documentationOutcome: outcome ?? (slotId.includes("useful") ? "useful-create" : "none"),
         documentationReason: "The evidence supports this outcome.",
         evidence: ["docs/notes/otel.md"],
     });

@@ -51,12 +51,7 @@ export interface RejectedJournalRecord {
     /** The zero-based line index. */
     index: number;
     /** A stable reason slug, suitable for diagnostics. */
-    reason:
-        | "not-json"
-        | "not-served-twin"
-        | "bad-mac"
-        | "unattributed"
-        | "no-host-dispatch";
+    reason: "not-json" | "not-served-twin" | "bad-mac" | "unattributed" | "no-host-dispatch";
 }
 
 /** The explicit result of verifying a journal. */
@@ -99,30 +94,18 @@ function consumeJournalLine(line: string): Record<string, unknown> | undefined {
 }
 
 /** Structural equality for two plain JSON objects. */
-function objectDeepEqual(
-    left: Record<string, unknown>,
-    right: Record<string, unknown>,
-): boolean {
+function objectDeepEqual(left: Record<string, unknown>, right: Record<string, unknown>): boolean {
     const keys = Object.keys(left);
     return (
         keys.length === Object.keys(right).length &&
-        keys.every(
-            (key) =>
-                Object.hasOwn(right, key) &&
-                jsonDeepEqual(left[key], right[key]),
-        )
+        keys.every((key) => Object.hasOwn(right, key) && jsonDeepEqual(left[key], right[key]))
     );
 }
 
 /** Structural equality for JSON-shaped values. */
 function jsonDeepEqual(left: unknown, right: unknown): boolean {
     if (Object.is(left, right)) return true;
-    if (
-        typeof left !== "object" ||
-        left === null ||
-        typeof right !== "object" ||
-        right === null
-    ) {
+    if (typeof left !== "object" || left === null || typeof right !== "object" || right === null) {
         return false;
     }
     if (Array.isArray(left)) {
@@ -133,10 +116,7 @@ function jsonDeepEqual(left: unknown, right: unknown): boolean {
         );
     }
     if (Array.isArray(right)) return false;
-    return objectDeepEqual(
-        left as Record<string, unknown>,
-        right as Record<string, unknown>,
-    );
+    return objectDeepEqual(left as Record<string, unknown>, right as Record<string, unknown>);
 }
 
 /** Whether a record names a served docs call on either registration surface. */
@@ -162,25 +142,17 @@ export function journalRecordAttributed(
     identity: JournalIdentity,
     callIds: ReadonlySet<string>,
 ): boolean {
-    if (
-        typeof record.sessionID !== "string" ||
-        !identity.sessions.has(record.sessionID)
-    ) {
+    if (typeof record.sessionID !== "string" || !identity.sessions.has(record.sessionID)) {
         return false;
     }
-    if (
-        typeof record.messageID !== "string" ||
-        !identity.messages.has(record.messageID)
-    ) {
+    if (typeof record.messageID !== "string" || !identity.messages.has(record.messageID)) {
         return false;
     }
     return typeof record.callID === "string" && callIds.has(record.callID);
 }
 
 /** The signed result's metadata, when it is present as an object. */
-function resultMetadataOf(
-    record: Record<string, unknown>,
-): Record<string, unknown> | undefined {
+function resultMetadataOf(record: Record<string, unknown>): Record<string, unknown> | undefined {
     const result = record.result;
     if (!isRecord(result)) return undefined;
     return isRecord(result.metadata) ? result.metadata : undefined;
@@ -218,9 +190,7 @@ function writeAllowsUndeliveredAddLake(
     if (write === null) return false;
     if (!write.written) return true;
     return (
-        typeof hostInput.lake === "string" &&
-        write.lake !== null &&
-        hostInput.lake === write.lake
+        typeof hostInput.lake === "string" && write.lake !== null && hostInput.lake === write.lake
     );
 }
 
@@ -311,10 +281,7 @@ function decodedHostInput(
  * @returns True when the host input matches the signed input, exactly or
  *   through the one decoded-string/undelivered-nested-field exception.
  */
-function hostInputMatches(
-    record: Record<string, unknown>,
-    dispatch: JournalDispatch,
-): boolean {
+function hostInputMatches(record: Record<string, unknown>, dispatch: JournalDispatch): boolean {
     if (jsonDeepEqual(dispatch.input, record.input)) return true;
     if (record.surface !== "native" || record.tool !== "docs") return false;
     if (!isRecord(dispatch.input) || !isRecord(record.input)) return false;
@@ -332,10 +299,7 @@ function hostInputMatches(
  * @param record The journal record.
  * @returns True when one dispatch was consumed.
  */
-function consumeDispatch(
-    host: HostDispatches,
-    record: Record<string, unknown>,
-): boolean {
+function consumeDispatch(host: HostDispatches, record: Record<string, unknown>): boolean {
     const native = record.surface === "native";
     const candidates = native ? host.nativeCalls : host.dispatches;
     const match = candidates.findIndex(
@@ -376,10 +340,7 @@ function keylessRejections(lines: readonly string[]): RejectedJournalRecord[] {
 }
 
 /** A verifier for one journal record's MAC under the run's signing key. */
-export type MacVerifier = (
-    record: Record<string, unknown>,
-    key: string,
-) => boolean;
+export type MacVerifier = (record: Record<string, unknown>, key: string) => boolean;
 
 /**
  * Verify one captured journal against this run's identity and host dispatches.
@@ -459,8 +420,7 @@ function verifyLine(
 ): { credited?: CreditedJournalRecord; rejected?: RejectedJournalRecord } {
     if (line.trim() === "") return {};
     const record = consumeJournalLine(line);
-    if (record === undefined)
-        return { rejected: { index, reason: "not-json" } };
+    if (record === undefined) return { rejected: { index, reason: "not-json" } };
     if (!isServedRecord(record)) {
         return { rejected: { index, reason: "not-served-twin" } };
     }
@@ -573,10 +533,7 @@ export function hostDispatchesFromTrail(toolsText: string): HostDispatches {
  * @param result The accumulating host result.
  */
 /** Record one native docs call and the execute id it carries. */
-function noteHostCall(
-    entry: Record<string, unknown>,
-    result: HostDispatches,
-): void {
+function noteHostCall(entry: Record<string, unknown>, result: HostDispatches): void {
     if (typeof entry.id !== "string") return;
     const tool = dispatchTool(entry.tool);
     if (tool !== null) {
@@ -592,28 +549,17 @@ function noteHostCall(
 }
 
 /** The nested call envelope one execute result carries. */
-function executeEnvelope(
-    entry: Record<string, unknown>,
-): Record<string, unknown> | null {
+function executeEnvelope(entry: Record<string, unknown>): Record<string, unknown> | null {
     if (entry.tool !== "execute" || !isRecord(entry.metadata)) return null;
-    return isRecord(entry.metadata.metadata)
-        ? entry.metadata.metadata
-        : entry.metadata;
+    return isRecord(entry.metadata.metadata) ? entry.metadata.metadata : entry.metadata;
 }
 
-function addHostDispatches(
-    entry: Record<string, unknown>,
-    result: HostDispatches,
-): void {
+function addHostDispatches(entry: Record<string, unknown>, result: HostDispatches): void {
     noteHostCall(entry, result);
     const envelope = executeEnvelope(entry);
     if (envelope === null) return;
     const calls = Array.isArray(envelope.toolCalls) ? envelope.toolCalls : [];
-    appendDispatches(
-        calls,
-        result.dispatches,
-        typeof entry.id === "string" ? entry.id : null,
-    );
+    appendDispatches(calls, result.dispatches, typeof entry.id === "string" ? entry.id : null);
 }
 
 /**
@@ -640,9 +586,7 @@ function appendDispatches(
 }
 
 /** The compact journal summary a report carries. */
-export function journalSummary(
-    verification: JournalVerification,
-): DocsAssessment["journal"] {
+export function journalSummary(verification: JournalVerification): DocsAssessment["journal"] {
     return {
         state: verification.state,
         credited: verification.credited.length,

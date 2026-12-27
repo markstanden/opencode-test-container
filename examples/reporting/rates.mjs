@@ -88,12 +88,7 @@ export function summariseRates(report, options = {}) {
         const key = `${caseId}\u0000${armId}`;
         let row = rows.get(key);
         if (row === undefined) {
-            row = emptyRow(
-                caseId,
-                armId,
-                String(slot.expected ?? ""),
-                controls.has(caseId),
-            );
+            row = emptyRow(caseId, armId, String(slot.expected ?? ""), controls.has(caseId));
             rows.set(key, row);
         }
         accumulate(row, slot);
@@ -142,13 +137,10 @@ export function mergeReports(reports) {
     if (reports.length === 0) throw new Error("no reports to merge");
     if (reports.length === 1) return reports[0];
     const identity = reports.map(
-        (report) =>
-            `${String(report?.campaignId)}\u0000${String(report?.suiteId)}`,
+        (report) => `${String(report?.campaignId)}\u0000${String(report?.suiteId)}`,
     );
     if (new Set(identity).size !== 1) {
-        throw new Error(
-            `reports name different campaigns: ${[...new Set(identity)].join(", ")}`,
-        );
+        throw new Error(`reports name different campaigns: ${[...new Set(identity)].join(", ")}`);
     }
     const merged = new Map();
     for (const report of reports) {
@@ -248,26 +240,17 @@ function options(argv) {
     return { paths, controls };
 }
 
-if (
-    process.argv[1] !== undefined &&
-    import.meta.url === pathToFileURL(process.argv[1]).href
-) {
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
     const { paths, controls } = options(process.argv.slice(2));
     if (paths.length === 0) {
-        console.error(
-            "usage: node rates.mjs <report.json> [<report.json>…] [--control <caseId>]…",
-        );
+        console.error("usage: node rates.mjs <report.json> [<report.json>…] [--control <caseId>]…");
         process.exit(2);
     }
     try {
-        const report = mergeReports(
-            paths.map((path) => JSON.parse(readFileSync(path, "utf8"))),
-        );
+        const report = mergeReports(paths.map((path) => JSON.parse(readFileSync(path, "utf8"))));
         console.log(renderRates(summariseRates(report, { controls })));
     } catch (error) {
-        console.error(
-            `rates: ${error instanceof Error ? error.message : String(error)}`,
-        );
+        console.error(`rates: ${error instanceof Error ? error.message : String(error)}`);
         process.exit(2);
     }
 }

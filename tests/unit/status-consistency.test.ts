@@ -15,10 +15,7 @@ const FIXTURE = join(HERE, "..", "fixtures", "skill-basic");
 const IMAGE_ID = `sha256:${"f".repeat(64)}`;
 
 /** A fake image resolver. */
-const fakeImage = async (
-    _command: string,
-    args: readonly string[],
-): Promise<CommandResult> => ({
+const fakeImage = async (_command: string, args: readonly string[]): Promise<CommandResult> => ({
     status: 0,
     signal: null,
     stdout: args.includes("inspect") ? `${IMAGE_ID}\n` : "opencode v2.2.6\n",
@@ -33,11 +30,7 @@ async function campaignRoot(): Promise<{ dir: string; root: string }> {
     cpSync(FIXTURE, dir, { recursive: true });
     const root = join(dir, "root");
     const prepared = prepareCampaign(join(dir, "campaign.json"), root);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
     const frozen = await freezeCampaign(root, fakeImage as never);
     assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
     return { dir, root };
@@ -122,9 +115,7 @@ describe("status observes one budget snapshot", () => {
                 remaining: 2,
             });
             assert.equal(
-                status.nextActions.some((action) =>
-                    action.reason.includes("2 trial(s) budgeted"),
-                ),
+                status.nextActions.some((action) => action.reason.includes("2 trial(s) budgeted")),
                 true,
             );
             const serialised = readFileSync(claim.claim.path, "utf8");

@@ -1,12 +1,6 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-    mkdirSync,
-    mkdtempSync,
-    realpathSync,
-    rmSync,
-    symlinkSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -114,31 +108,15 @@ describe("canonical evidence layout", () => {
     // Why not use property here: each row is a distinct named location in one fixed on-disk layout, so the expected literal is the contract rather than a derivable law.
     for (const [name, build, expected] of [
         ["evidenceRoot", () => evidenceRoot("/campaign"), "/campaign/evidence"],
-        [
-            "ledgerPath",
-            () => ledgerPath("/campaign"),
-            "/campaign/evidence/ATTEMPTS.jsonl",
-        ],
+        ["ledgerPath", () => ledgerPath("/campaign"), "/campaign/evidence/ATTEMPTS.jsonl"],
         [
             "admissionLockPath",
             () => admissionLockPath("/campaign"),
             "/campaign/evidence/ADMISSION.lock",
         ],
-        [
-            "trialsRoot",
-            () => trialsRoot("/campaign"),
-            "/campaign/evidence/trials",
-        ],
-        [
-            "trialDirectory",
-            () => trialDirectory("/campaign", "s1"),
-            "/campaign/evidence/trials/s1",
-        ],
-        [
-            "judgeRoot",
-            () => judgeRoot("/campaign"),
-            "/campaign/evidence/judgements",
-        ],
+        ["trialsRoot", () => trialsRoot("/campaign"), "/campaign/evidence/trials"],
+        ["trialDirectory", () => trialDirectory("/campaign", "s1"), "/campaign/evidence/trials/s1"],
+        ["judgeRoot", () => judgeRoot("/campaign"), "/campaign/evidence/judgements"],
         [
             "judgeDirectory",
             () => judgeDirectory("/campaign", "s1"),
@@ -164,11 +142,7 @@ describe("canonical evidence layout", () => {
             () => assessmentPath("/campaign", "s1"),
             "/campaign/evidence/assessments/s1.json",
         ],
-        [
-            "assessmentsRoot",
-            () => assessmentsRoot("/campaign"),
-            "/campaign/evidence/assessments",
-        ],
+        ["assessmentsRoot", () => assessmentsRoot("/campaign"), "/campaign/evidence/assessments"],
         ["claimsRoot", () => claimsRoot("/campaign"), "/campaign/evidence"],
         [
             "claimsDirectory trial",

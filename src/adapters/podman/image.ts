@@ -20,8 +20,7 @@ export interface ResolvedImage {
 }
 
 /** An image inspection, or the observed refusal. */
-export type ImageResolution =
-    { ok: true; image: ResolvedImage } | { ok: false; problem: string };
+export type ImageResolution = { ok: true; image: ResolvedImage } | { ok: false; problem: string };
 
 /** Locate the package's `container/` directory from source or dist. */
 export function containerDirectory(): string {
@@ -41,11 +40,9 @@ async function inspectImageId(
     image: string,
     run: typeof runCommand,
 ): Promise<{ ok: true; id: string } | { ok: false; problem: string }> {
-    const inspect = await run(
-        "podman",
-        ["image", "inspect", "--format", "{{.Id}}", image],
-        { timeoutMs: 30_000 },
-    );
+    const inspect = await run("podman", ["image", "inspect", "--format", "{{.Id}}", image], {
+        timeoutMs: 30_000,
+    });
     if (inspect.status !== 0) {
         return {
             ok: false,
@@ -69,16 +66,7 @@ async function readInstalledOpencodeVersion(
 ): Promise<{ ok: true; version: string } | { ok: false; problem: string }> {
     const version = await run(
         "podman",
-        [
-            "run",
-            "--rm",
-            "--network",
-            "none",
-            "--entrypoint",
-            "opencode",
-            imageId,
-            "--version",
-        ],
+        ["run", "--rm", "--network", "none", "--entrypoint", "opencode", imageId, "--version"],
         { timeoutMs: 60_000 },
     );
     const observed = parseOpencodeVersion(version.stdout + version.stderr);

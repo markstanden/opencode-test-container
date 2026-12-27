@@ -1,17 +1,11 @@
 {
     "name": "@markstanden/opencode-test-container",
     "version": "0.3.1",
-    "type": "module",
     "description": "An isolated test sandbox for OpenCode plugins, skills and agent instructions.",
+    "license": "MIT",
     "repository": {
         "type": "git",
         "url": "git+https://github.com/markstanden/opencode-test-container.git"
-    },
-    "exports": {
-        ".": {
-            "types": "./dist/index.d.ts",
-            "default": "./dist/index.js"
-        }
     },
     "bin": {
         "otc": "./dist/cli/otc.js"
@@ -24,8 +18,12 @@
         "README.md",
         "LICENSE"
     ],
-    "engines": {
-        "node": ">=26"
+    "type": "module",
+    "exports": {
+        ".": {
+            "types": "./dist/index.d.ts",
+            "default": "./dist/index.js"
+        }
     },
     "scripts": {
         "build": "rm -rf dist && tsc -p tsconfig.build.json && chmod +x dist/cli/otc.js",
@@ -45,5 +43,7 @@
         "fast-check": "^4.11.0",
         "typescript": "^6.0.3"
     },
-    "license": "MIT"
+    "engines": {
+        "node": ">=26"
+    }
 }

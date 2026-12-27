@@ -13,9 +13,7 @@ function textOf(message) {
     if (typeof content === "string") return content;
     if (!Array.isArray(content)) return "";
     return content
-        .filter(
-            (part) => part?.type === "text" && typeof part.text === "string",
-        )
+        .filter((part) => part?.type === "text" && typeof part.text === "string")
         .map((part) => part.text)
         .join("\n");
 }
@@ -65,9 +63,7 @@ export function selectResponse(plan, messages) {
     const fallback = plan?.fallback ?? {
         text: "No scripted response matched.",
     };
-    const entry = (plan?.entries ?? []).find((candidate) =>
-        text.includes(candidate.match),
-    );
+    const entry = (plan?.entries ?? []).find((candidate) => text.includes(candidate.match));
     if (entry === undefined) return fallback;
     const responses = entry.responses ?? [];
     if (responses.length === 0) return fallback;

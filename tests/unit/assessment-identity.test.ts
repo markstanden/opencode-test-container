@@ -31,10 +31,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = join(HERE, "..", "fixtures", "skill-basic");
 const IMAGE_ID = `sha256:${"e".repeat(64)}`;
 
-const fakeImage = async (
-    command: string,
-    args: readonly string[],
-): Promise<CommandResult> => {
+const fakeImage = async (command: string, args: readonly string[]): Promise<CommandResult> => {
     assert.equal(command, "podman");
     return args.includes("inspect")
         ? {
@@ -122,11 +119,7 @@ async function frozenRoot(): Promise<{ dir: string; root: string }> {
     cpSync(FIXTURE, dir, { recursive: true });
     const root = join(dir, "root");
     const prepared = prepareCampaign(join(dir, "campaign.json"), root);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
     const frozen = await freezeCampaign(root, fakeImage as typeof runCommand);
     assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
     return { dir, root };
@@ -138,14 +131,10 @@ async function run(
     slotIds?: string[],
     runContainer: (plan: ContainerPlan) => Promise<CommandResult> = container,
 ): Promise<void> {
-    const summary = await runCampaign(
-        root,
-        slotIds === undefined ? {} : { slotIds },
-        {
-            runContainer,
-            now: () => "2026-11-17T00:00:00.000Z",
-        },
-    );
+    const summary = await runCampaign(root, slotIds === undefined ? {} : { slotIds }, {
+        runContainer,
+        now: () => "2026-11-17T00:00:00.000Z",
+    });
     assert.equal(summary.ok, true, summary.problems.join("; "));
 }
 
@@ -169,9 +158,10 @@ function snapshot(root: string): string {
 
 /** Read one stored assessment. */
 function record(root: string, slotId: string): Record<string, unknown> {
-    return JSON.parse(
-        readFileSync(assessmentPath(root, slotId), "utf8"),
-    ) as Record<string, unknown>;
+    return JSON.parse(readFileSync(assessmentPath(root, slotId), "utf8")) as Record<
+        string,
+        unknown
+    >;
 }
 
 /** Rewrite one stored assessment. */
@@ -238,9 +228,7 @@ describe("semantic assessment identity", () => {
             script,
             `import { existsSync } from "node:fs";
 import { assessCampaign } from ${JSON.stringify(
-                pathToFileURL(
-                    join(HERE, "..", "..", "src", "campaign", "assess.ts"),
-                ).href,
+                pathToFileURL(join(HERE, "..", "..", "src", "campaign", "assess.ts")).href,
             )};
 const [root, start] = process.argv.slice(2);
 while (!existsSync(start)) await new Promise((again) => setTimeout(again, 5));
@@ -253,11 +241,9 @@ console.log(JSON.stringify(result));
         const children = [0, 1].map(
             () =>
                 new Promise<string>((done, fail) => {
-                    const child = spawn(
-                        process.execPath,
-                        [script, root, start],
-                        { stdio: ["ignore", "pipe", "pipe"] },
-                    );
+                    const child = spawn(process.execPath, [script, root, start], {
+                        stdio: ["ignore", "pipe", "pipe"],
+                    });
                     let stdout = "";
                     let stderr = "";
                     child.stdout.on("data", (chunk: Buffer) => {
@@ -296,10 +282,7 @@ console.log(JSON.stringify(result));
         const root = await rootOf();
         await run(root, ["s1"]);
         const workspace = join(trialDirectory(root, "s1"), "workspace");
-        assert.equal(
-            spawnSync("mkfifo", [join(workspace, "z-pipe")]).status,
-            0,
-        );
+        assert.equal(spawnSync("mkfifo", [join(workspace, "z-pipe")]).status, 0);
         symlinkSync("z-pipe", join(workspace, "a-link"));
 
         // Act
@@ -342,10 +325,7 @@ console.log(JSON.stringify(result));
         await run(root, ["s1"]);
         assessCampaign(root, { now: () => "2026-11-17T00:00:00.000Z" });
         const workspace = join(trialDirectory(root, "s1"), "workspace");
-        assert.equal(
-            spawnSync("mkfifo", [join(workspace, "z-pipe")]).status,
-            0,
-        );
+        assert.equal(spawnSync("mkfifo", [join(workspace, "z-pipe")]).status, 0);
         symlinkSync("z-pipe", join(workspace, "a-link"));
 
         // Act
@@ -353,10 +333,7 @@ console.log(JSON.stringify(result));
 
         // Assert
         assert.equal(status.state, "blocked");
-        assert.match(
-            status.problems.join("; "),
-            /workspace(Safe|Sha256) changed/,
-        );
+        assert.match(status.problems.join("; "), /workspace(Safe|Sha256) changed/);
     });
 
     it("refuses a changed assessment when the evidence changed", async () => {
@@ -416,20 +393,13 @@ console.log(JSON.stringify(result));
         // Arrange
         const root = await rootOf();
         mkdirSync(trialDirectory(root, "s1"), { recursive: true });
-        writeFileSync(
-            join(trialDirectory(root, "s1"), "launch.json"),
-            "{}\n",
-            "utf8",
-        );
+        writeFileSync(join(trialDirectory(root, "s1"), "launch.json"), "{}\n", "utf8");
 
         // Act
         const assessed = assessCampaign(root, { slotIds: ["s1"] });
 
         // Assert
-        assert.equal(
-            assessed.skipped.join("; "),
-            "slot s1 is in flight; no assessment written",
-        );
+        assert.equal(assessed.skipped.join("; "), "slot s1 is in flight; no assessment written");
         assert.equal(existsSync(assessmentPath(root, "s1")), false);
     });
 
@@ -458,10 +428,7 @@ console.log(JSON.stringify(result));
 
         // Assert
         assert.equal(refused.ok, false);
-        assert.match(
-            refused.ok ? "" : refused.problems.join("; "),
-            /no checked assessment/,
-        );
+        assert.match(refused.ok ? "" : refused.problems.join("; "), /no checked assessment/);
     });
 
     it("closes a completed slot once it has been assessed", async () => {
@@ -474,11 +441,7 @@ console.log(JSON.stringify(result));
         const closed = closeCampaign(root);
 
         // Assert
-        assert.equal(
-            closed.ok,
-            true,
-            closed.ok ? "" : closed.problems.join("; "),
-        );
+        assert.equal(closed.ok, true, closed.ok ? "" : closed.problems.join("; "));
     });
 
     it("returns the original closure time and appends one close event", async () => {
@@ -495,18 +458,12 @@ console.log(JSON.stringify(result));
 
         // Assert
         assert.equal(first.ok, true, first.ok ? "" : first.problems.join("; "));
-        assert.equal(
-            second.ok,
-            true,
-            second.ok ? "" : second.problems.join("; "),
-        );
+        assert.equal(second.ok, true, second.ok ? "" : second.problems.join("; "));
         if (!first.ok || !second.ok) return;
         assert.equal(first.alreadyClosed, false);
         assert.equal(second.alreadyClosed, true);
         assert.equal(second.closedAt, "2026-11-17T00:00:00.000Z");
-        const closes = readLedger(root).events.filter(
-            (event) => event.event === "close",
-        );
+        const closes = readLedger(root).events.filter((event) => event.event === "close");
         assert.equal(closes.length, 1);
         assert.equal(closes[0]?.assessments, 3);
     });
@@ -537,11 +494,7 @@ console.log(JSON.stringify(result));
         assessCampaign(root, { now: () => "2026-11-17T00:00:00.000Z" });
         assert.equal(closeCampaign(root).ok, true);
         const events = join(trialDirectory(root, "s1"), "events.jsonl");
-        writeFileSync(
-            events,
-            `${readFileSync(events, "utf8")}${textEvent("changed")}\n`,
-            "utf8",
-        );
+        writeFileSync(events, `${readFileSync(events, "utf8")}${textEvent("changed")}\n`, "utf8");
         const before = snapshot(join(root, "evidence"));
 
         // Act
@@ -576,9 +529,7 @@ console.log(JSON.stringify(result));
 
 describe("tampered assessment evidence", () => {
     const dirs: string[] = [];
-    const assessedRoot = async (
-        runContainer?: (plan: ContainerPlan) => Promise<CommandResult>,
-    ) => {
+    const assessedRoot = async (runContainer?: (plan: ContainerPlan) => Promise<CommandResult>) => {
         const made = await frozenRoot();
         dirs.push(made.dir);
         await run(made.root, undefined, runContainer);
@@ -672,8 +623,7 @@ describe("tampered assessment evidence", () => {
         // Arrange
         const root = await assessedRoot();
         rewrite(root, "s1", (value) => {
-            (value.evidence as Record<string, unknown>).captureSha256 =
-                "0".repeat(64);
+            (value.evidence as Record<string, unknown>).captureSha256 = "0".repeat(64);
         });
 
         // Act
@@ -681,26 +631,14 @@ describe("tampered assessment evidence", () => {
 
         // Assert
         assert.equal(status.state, "blocked");
-        assert.match(
-            status.problems.join("; "),
-            /source evidence captureSha256 changed/,
-        );
+        assert.match(status.problems.join("; "), /source evidence captureSha256 changed/);
     });
 
     it("refuses status, closure and reporting after prepared-input drift", async () => {
         // Arrange
         const root = await assessedRoot();
-        const prompt = join(
-            root,
-            "prepare",
-            "prompts",
-            "positive-instrument.txt",
-        );
-        writeFileSync(
-            prompt,
-            `${readFileSync(prompt, "utf8")}drifted\n`,
-            "utf8",
-        );
+        const prompt = join(root, "prepare", "prompts", "positive-instrument.txt");
+        writeFileSync(prompt, `${readFileSync(prompt, "utf8")}drifted\n`, "utf8");
 
         // Act
         const [status, closed, report] = [
@@ -711,15 +649,9 @@ describe("tampered assessment evidence", () => {
 
         // Assert
         assert.equal(status.state, "blocked");
-        assert.match(
-            status.problems.join("; "),
-            /prompts\/positive-instrument/,
-        );
+        assert.match(status.problems.join("; "), /prompts\/positive-instrument/);
         assert.equal(closed.ok, false);
-        assert.match(
-            closed.ok ? "" : closed.problems.join("; "),
-            /delivery check failed/,
-        );
+        assert.match(closed.ok ? "" : closed.problems.join("; "), /delivery check failed/);
         assert.equal(report.ok, false);
     });
 
@@ -736,45 +668,26 @@ describe("tampered assessment evidence", () => {
 
         // Assert
         assert.equal(report.ok, false);
-        assert.match(
-            report.ok ? "" : report.problems.join("; "),
-            /ledger hash/,
-        );
+        assert.match(report.ok ? "" : report.problems.join("; "), /ledger hash/);
     });
 
     it("rejects a missing and a duplicate ledger binding", async () => {
         // Arrange
         const missing = await assessedRoot();
-        const text = readFileSync(
-            join(missing, "evidence", "ATTEMPTS.jsonl"),
-            "utf8",
-        )
+        const text = readFileSync(join(missing, "evidence", "ATTEMPTS.jsonl"), "utf8")
             .split("\n")
             .filter((line) => {
                 if (line.trim() === "") return false;
                 const parsed = JSON.parse(line) as Record<string, unknown>;
-                return !(
-                    parsed.event === "assessment" && parsed.slotId === "s2"
-                );
+                return !(parsed.event === "assessment" && parsed.slotId === "s2");
             })
             .join("\n");
-        writeFileSync(
-            join(missing, "evidence", "ATTEMPTS.jsonl"),
-            `${text}\n`,
-            "utf8",
-        );
+        writeFileSync(join(missing, "evidence", "ATTEMPTS.jsonl"), `${text}\n`, "utf8");
         const duplicate = await assessedRoot();
-        const duplicateLedger = readFileSync(
-            join(duplicate, "evidence", "ATTEMPTS.jsonl"),
-            "utf8",
-        );
+        const duplicateLedger = readFileSync(join(duplicate, "evidence", "ATTEMPTS.jsonl"), "utf8");
         const ownBinding = duplicateLedger
             .split("\n")
-            .find(
-                (line) =>
-                    line.includes('"assessment"') &&
-                    line.includes('"slotId":"s2"'),
-            );
+            .find((line) => line.includes('"assessment"') && line.includes('"slotId":"s2"'));
         writeFileSync(
             join(duplicate, "evidence", "ATTEMPTS.jsonl"),
             `${duplicateLedger}${ownBinding ?? ""}\n`,
@@ -782,17 +695,11 @@ describe("tampered assessment evidence", () => {
         );
 
         // Act
-        const [missingStatus, duplicateStatus] = [
-            statusOf(missing),
-            statusOf(duplicate),
-        ];
+        const [missingStatus, duplicateStatus] = [statusOf(missing), statusOf(duplicate)];
 
         // Assert
         assert.match(missingStatus.problems.join("; "), /no ledger binding/);
-        assert.match(
-            duplicateStatus.problems.join("; "),
-            /bound more than once/,
-        );
+        assert.match(duplicateStatus.problems.join("; "), /bound more than once/);
     });
 
     it("rejects an unsupported evaluator version and an unexpected record", async () => {
@@ -801,24 +708,14 @@ describe("tampered assessment evidence", () => {
         rewrite(root, "s1", (value) => {
             value.evaluatorVersion = 99;
         });
-        writeFileSync(
-            join(root, "evidence", "assessments", "ghost.json"),
-            "{}\n",
-            "utf8",
-        );
+        writeFileSync(join(root, "evidence", "assessments", "ghost.json"), "{}\n", "utf8");
 
         // Act
         const status = statusOf(root);
 
         // Assert
         assert.equal(status.state, "blocked");
-        assert.match(
-            status.problems.join("; "),
-            /unsupported evaluator version/,
-        );
-        assert.match(
-            status.problems.join("; "),
-            /unexpected assessment record/,
-        );
+        assert.match(status.problems.join("; "), /unsupported evaluator version/);
+        assert.match(status.problems.join("; "), /unexpected assessment record/);
     });
 });

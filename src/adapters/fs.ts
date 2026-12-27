@@ -54,11 +54,7 @@ export interface FileSystem {
     /** Read a file's UTF-8 text. */
     readFileSync(path: string | number, encoding: "utf8"): string;
     /** Write text to a path or open descriptor. */
-    writeFileSync(
-        path: string | number,
-        data: string,
-        options?: WriteOptions,
-    ): void;
+    writeFileSync(path: string | number, data: string, options?: WriteOptions): void;
     /** Append UTF-8 text to a file. */
     appendFileSync(path: string, data: string, encoding: "utf8"): void;
     /** Create a directory. */
@@ -70,10 +66,7 @@ export interface FileSystem {
     /** List directory entries with their file types. */
     readdirSync(path: string, options: { withFileTypes: true }): Dirent[];
     /** Remove a path. */
-    rmSync(
-        path: string,
-        options?: { recursive?: boolean; force?: boolean },
-    ): void;
+    rmSync(path: string, options?: { recursive?: boolean; force?: boolean }): void;
     /** Remove one path. */
     unlinkSync(path: string): void;
     /** Create a hard link. */
@@ -127,13 +120,8 @@ export function readFileSync(path: string | number): Buffer;
  * @returns The file's text.
  */
 export function readFileSync(path: string | number, encoding: "utf8"): string;
-export function readFileSync(
-    path: string | number,
-    encoding?: "utf8",
-): Buffer | string {
-    return encoding === undefined
-        ? nodeReadFileSync(path)
-        : nodeReadFileSync(path, encoding);
+export function readFileSync(path: string | number, encoding?: "utf8"): Buffer | string {
+    return encoding === undefined ? nodeReadFileSync(path) : nodeReadFileSync(path, encoding);
 }
 
 /**
@@ -143,11 +131,7 @@ export function readFileSync(
  * @param data Text to write.
  * @param options Encoding, flag or mode options.
  */
-export function writeFileSync(
-    path: string | number,
-    data: string,
-    options?: WriteOptions,
-): void {
+export function writeFileSync(path: string | number, data: string, options?: WriteOptions): void {
     nodeWriteFileSync(path, data, options);
 }
 
@@ -158,11 +142,7 @@ export function writeFileSync(
  * @param data Text to append.
  * @param encoding The text encoding.
  */
-export function appendFileSync(
-    path: string,
-    data: string,
-    encoding: "utf8",
-): void {
+export function appendFileSync(path: string, data: string, encoding: "utf8"): void {
     nodeAppendFileSync(path, data, encoding);
 }
 
@@ -173,10 +153,7 @@ export function appendFileSync(
  * @param options Creation options.
  * @param options.recursive Whether missing parent directories are created.
  */
-export function mkdirSync(
-    path: string,
-    options?: { recursive?: boolean },
-): void {
+export function mkdirSync(path: string, options?: { recursive?: boolean }): void {
     nodeMkdirSync(path, options);
 }
 
@@ -205,10 +182,7 @@ export function readdirSync(path: string): string[];
  * @param options.withFileTypes Include file-type predicates.
  * @returns Directory entries.
  */
-export function readdirSync(
-    path: string,
-    options: { withFileTypes: true },
-): Dirent[];
+export function readdirSync(path: string, options: { withFileTypes: true }): Dirent[];
 /**
  * List directory entries.
  *
@@ -217,13 +191,8 @@ export function readdirSync(
  * @param options.withFileTypes Include file-type predicates.
  * @returns Entry names or entries.
  */
-export function readdirSync(
-    path: string,
-    options?: { withFileTypes: true },
-): string[] | Dirent[] {
-    return options === undefined
-        ? nodeReaddirSync(path)
-        : nodeReaddirSync(path, options);
+export function readdirSync(path: string, options?: { withFileTypes: true }): string[] | Dirent[] {
+    return options === undefined ? nodeReaddirSync(path) : nodeReaddirSync(path, options);
 }
 
 /**
@@ -234,10 +203,7 @@ export function readdirSync(
  * @param options.recursive Remove directories recursively.
  * @param options.force Ignore missing paths.
  */
-export function rmSync(
-    path: string,
-    options?: { recursive?: boolean; force?: boolean },
-): void {
+export function rmSync(path: string, options?: { recursive?: boolean; force?: boolean }): void {
     nodeRmSync(path, options);
 }
 
@@ -338,11 +304,7 @@ export function fstatSync(fd: number): Stats {
  * @param mode Permission mode for a created file.
  * @returns The open descriptor.
  */
-export function openSync(
-    path: string,
-    flags: "wx" | number,
-    mode?: number,
-): number {
+export function openSync(path: string, flags: "wx" | number, mode?: number): number {
     return nodeOpenSync(path, flags, mode);
 }
 

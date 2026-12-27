@@ -15,21 +15,13 @@ between arms instead of the instruction path.
     "subjects": [
         {
             "armId": "before",
-            "skills": [
-                { "id": "add-installer", "path": "skills/add-installer" }
-            ],
-            "instructions": [
-                { "id": "guidance", "path": "arms/before/AGENTS.md" }
-            ]
+            "skills": [{ "id": "add-installer", "path": "skills/add-installer" }],
+            "instructions": [{ "id": "guidance", "path": "arms/before/AGENTS.md" }]
         },
         {
             "armId": "after",
-            "skills": [
-                { "id": "add-installer", "path": "skills/add-installer" }
-            ],
-            "instructions": [
-                { "id": "guidance", "path": "arms/after/AGENTS.md" }
-            ]
+            "skills": [{ "id": "add-installer", "path": "skills/add-installer" }],
+            "instructions": [{ "id": "guidance", "path": "arms/after/AGENTS.md" }]
         }
     ],
     "schedule": {

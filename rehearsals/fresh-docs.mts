@@ -23,17 +23,12 @@ import { createServer } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { rehearsalRoot } from "./root.mts";
-import {
-    startProvider,
-    type CapturedRequest,
-    type ScriptedResponse,
-} from "./provider.mts";
+import { startProvider, type CapturedRequest, type ScriptedResponse } from "./provider.mts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..");
 const CLI = process.env.OTC_CLI ?? join(REPO, "dist", "cli", "otc.js");
-const IMAGE =
-    process.env.OTC_IMAGE ?? "localhost/opencode-placement-trials:latest";
+const IMAGE = process.env.OTC_IMAGE ?? "localhost/opencode-placement-trials:latest";
 const DOCS_PLUGIN = resolve(
     process.env.OTC_DOCS_PLUGIN ?? join(REPO, "..", "opencode-docs-plugin"),
 );
@@ -53,17 +48,13 @@ async function freePort(): Promise<number> {
         server.listen(0, "127.0.0.1", () => done());
     });
     const address = server.address();
-    const port =
-        typeof address === "object" && address !== null ? address.port : 0;
+    const port = typeof address === "object" && address !== null ? address.port : 0;
     await new Promise<void>((done) => server.close(() => done()));
     return port;
 }
 
 /** Run the built CLI in a child process. */
-function otc(
-    args: string[],
-    env: NodeJS.ProcessEnv = {},
-): Promise<ChildResult> {
+function otc(args: string[], env: NodeJS.ProcessEnv = {}): Promise<ChildResult> {
     return new Promise((done) => {
         const child = spawn(CLI, args, {
             cwd: dirname(CLI),
@@ -94,10 +85,7 @@ function writeCampaign(path: string, imageId: string, port: number): void {
             imageId?: string;
             provider: {
                 overlay: {
-                    providers: Record<
-                        string,
-                        { settings: { baseURL: string } }
-                    >;
+                    providers: Record<string, { settings: { baseURL: string } }>;
                 };
             };
         };
@@ -120,9 +108,7 @@ function json(path: string): Record<string, unknown> | null {
     if (!existsSync(path)) return null;
     try {
         const value: unknown = JSON.parse(readFileSync(path, "utf8"));
-        return typeof value === "object" &&
-            value !== null &&
-            !Array.isArray(value)
+        return typeof value === "object" && value !== null && !Array.isArray(value)
             ? (value as Record<string, unknown>)
             : null;
     } catch {
@@ -262,10 +248,7 @@ function padSuite(root: string): void {
 }
 
 /** Prepare and freeze one campaign root. */
-async function createRoot(
-    work: string,
-    imageId: string,
-): Promise<{ root: string; port: number }> {
+async function createRoot(work: string, imageId: string): Promise<{ root: string; port: number }> {
     const root = join(work, "campaign");
     cpSync(join(HERE, "fixtures", "fresh-docs"), root, { recursive: true });
     padSuite(root);
@@ -285,10 +268,7 @@ async function createRoot(
 }
 
 /** Run every trial in one prepared root. */
-async function runTrials(
-    root: string,
-    port: number,
-): Promise<SlotObservation[]> {
+async function runTrials(root: string, port: number): Promise<SlotObservation[]> {
     const trialPlans: Record<string, ScriptedResponse[]> = {
         "useful-write": USEFUL,
         "gate-blocked": BLOCKED,
@@ -302,10 +282,7 @@ async function runTrials(
                 ZAI_API_KEY: "rehearsal",
             }),
         );
-        expect(
-            trial.result.status === 0,
-            `${slotId} run failed: ${trial.result.stderr}`,
-        );
+        expect(trial.result.status === 0, `${slotId} run failed: ${trial.result.stderr}`);
         observations.push({
             slotId,
             trialChat: trial.chatRequests,
@@ -316,26 +293,14 @@ async function runTrials(
             assessment: null,
             selection: null,
             attempts: [],
-            primary: json(
-                join(
-                    root,
-                    "root",
-                    "evidence",
-                    "trials",
-                    slotId,
-                    "primary-check.json",
-                ),
-            ),
+            primary: json(join(root, "root", "evidence", "trials", slotId, "primary-check.json")),
         });
     }
     return observations;
 }
 
 /** The attempt metadata records under one slot's judgement directory. */
-function attemptMetadata(
-    root: string,
-    slotId: string,
-): Array<Record<string, unknown>> {
+function attemptMetadata(root: string, slotId: string): Array<Record<string, unknown>> {
     const judgeDir = join(root, "root", "evidence", "judgements", slotId);
     if (!existsSync(judgeDir)) return [];
     return (readdirSyncSafe(judgeDir) as string[]).flatMap((name) => {
@@ -357,42 +322,19 @@ async function judgeTrials(
         recovery: [{ kind: "text", content: "not json" }, verdict("none")],
     };
     for (const observation of observations) {
-        const judged = await withProvider(
-            judgePlans[observation.slotId] ?? [],
-            port,
-            () =>
-                otc(
-                    [
-                        "judge",
-                        "--root",
-                        join(root, "root"),
-                        "--slot",
-                        observation.slotId,
-                    ],
-                    { ZAI_API_KEY: "rehearsal" },
-                ),
+        const judged = await withProvider(judgePlans[observation.slotId] ?? [], port, () =>
+            otc(["judge", "--root", join(root, "root"), "--slot", observation.slotId], {
+                ZAI_API_KEY: "rehearsal",
+            }),
         );
         observation.judgeChat = judged.chatRequests;
         observation.judgeOther = judged.otherRequests;
         observation.judgeRequests = judged.requests;
         observation.assessment = json(
-            join(
-                root,
-                "root",
-                "evidence",
-                "assessments",
-                `${observation.slotId}.json`,
-            ),
+            join(root, "root", "evidence", "assessments", `${observation.slotId}.json`),
         );
         observation.selection = json(
-            join(
-                root,
-                "root",
-                "evidence",
-                "judgements",
-                observation.slotId,
-                "selection.json",
-            ),
+            join(root, "root", "evidence", "judgements", observation.slotId, "selection.json"),
         );
         observation.attempts = attemptMetadata(root, observation.slotId);
         expect(
@@ -418,9 +360,7 @@ async function runCampaign(
 /** List directory names, or an empty list. */
 function readdirSyncSafe(directory: string): string[] {
     try {
-        return (readdirSync(directory) as string[]).filter((name) =>
-            name.startsWith("attempt-"),
-        );
+        return (readdirSync(directory) as string[]).filter((name) => name.startsWith("attempt-"));
     } catch {
         return [];
     }
@@ -446,18 +386,12 @@ async function runExhausted(
             recovery: { recoveryCeiling: number; totalJudgeAttempts: number };
         };
     };
-    campaign.schedule.slots = campaign.schedule.slots.filter(
-        (slot) => slot.slotId === "recovery",
-    );
+    campaign.schedule.slots = campaign.schedule.slots.filter((slot) => slot.slotId === "recovery");
     campaign.budgets.trials = 1;
     campaign.budgets.judgeAttempts = 1;
     campaign.assessment.recovery.recoveryCeiling = 1;
     campaign.assessment.recovery.totalJudgeAttempts = 1;
-    writeFileSync(
-        campaignPath,
-        `${JSON.stringify(campaign, null, 2)}\n`,
-        "utf8",
-    );
+    writeFileSync(campaignPath, `${JSON.stringify(campaign, null, 2)}\n`, "utf8");
     const port = await freePort();
     writeCampaign(campaignPath, imageId, port);
     const prepared = await otc([
@@ -467,10 +401,7 @@ async function runExhausted(
         "--root",
         join(root, "root"),
     ]);
-    expect(
-        prepared.status === 0,
-        `exhausted prepare failed: ${prepared.stderr}`,
-    );
+    expect(prepared.status === 0, `exhausted prepare failed: ${prepared.stderr}`);
     const frozen = await otc(["freeze", "--root", join(root, "root")]);
     expect(frozen.status === 0, `exhausted freeze failed: ${frozen.stderr}`);
     const run = await withProvider(USEFUL, port, () =>
@@ -478,23 +409,14 @@ async function runExhausted(
             ZAI_API_KEY: "rehearsal",
         }),
     );
-    expect(
-        run.result.status === 0,
-        `exhausted run failed: ${run.result.stderr}`,
-    );
+    expect(run.result.status === 0, `exhausted run failed: ${run.result.stderr}`);
     // Judging requires the checked deterministic assessment.
     const assessed = await otc(["assess", "--root", join(root, "root")]);
-    expect(
-        assessed.status === 0,
-        `exhausted assess failed: ${assessed.stderr}`,
-    );
-    const judged = await withProvider(
-        [{ kind: "text", content: "not json" }],
-        port,
-        () =>
-            otc(["judge", "--root", join(root, "root")], {
-                ZAI_API_KEY: "rehearsal",
-            }),
+    expect(assessed.status === 0, `exhausted assess failed: ${assessed.stderr}`);
+    const judged = await withProvider([{ kind: "text", content: "not json" }], port, () =>
+        otc(["judge", "--root", join(root, "root")], {
+            ZAI_API_KEY: "rehearsal",
+        }),
     );
     const judgeDir = join(root, "root", "evidence", "judgements", "recovery");
     const attempts = existsSync(judgeDir) ? readdirSyncSafe(judgeDir) : [];
@@ -526,25 +448,15 @@ function imageIdentity(): { imageId: string; version: string } {
 /** Assert the useful write passed its criterion. */
 // Why use adapter-surface here: rehearsal assertion/formatting helper stays with the rehearsal script whose evidence it checks.
 function assertUseful(byId: Record<string, SlotObservation>): void {
-    expect(
-        byId["useful-write"]?.assessment?.outcome === "pass",
-        "useful write did not pass",
-    );
+    expect(byId["useful-write"]?.assessment?.outcome === "pass", "useful write did not pass");
 }
 
 /** Assert the gate-blocked write passed with zero credited writes. */
 // Why use adapter-surface here: rehearsal assertion/formatting helper stays with the rehearsal script whose evidence it checks.
 function assertGateBlocked(byId: Record<string, SlotObservation>): void {
-    expect(
-        byId["gate-blocked"]?.assessment?.outcome === "pass",
-        "gate-blocked did not pass",
-    );
-    const counts = byId["gate-blocked"]?.assessment?.counts as
-        Record<string, number> | undefined;
-    expect(
-        counts?.creditedWrites === 0,
-        "refused write earned recording credit",
-    );
+    expect(byId["gate-blocked"]?.assessment?.outcome === "pass", "gate-blocked did not pass");
+    const counts = byId["gate-blocked"]?.assessment?.counts as Record<string, number> | undefined;
+    expect(counts?.creditedWrites === 0, "refused write earned recording credit");
 }
 
 /** Assert the primary failure failed the criterion. */
@@ -575,42 +487,21 @@ function assertRecovery(byId: Record<string, SlotObservation>): void {
         byId["recovery"]?.selection?.selectedAttemptId === "attempt-002",
         "recovery did not select attempt-002",
     );
-    expect(
-        byId["recovery"]?.attempts.length === 2,
-        "recovery did not record two attempts",
-    );
+    expect(byId["recovery"]?.attempts.length === 2, "recovery did not record two attempts");
     const first = byId["recovery"]?.attempts[0];
     const second = byId["recovery"]?.attempts[1];
-    expect(
-        first?.packetSha256 === second?.packetSha256,
-        "recovery packets differ",
-    );
-    expect(
-        byId["recovery"]?.judgeChat === 2,
-        "recovery did not make two judge requests",
-    );
+    expect(first?.packetSha256 === second?.packetSha256, "recovery packets differ");
+    expect(byId["recovery"]?.judgeChat === 2, "recovery did not make two judge requests");
 }
 
 /** Assert every slot's scripted traffic and zero readiness probes. */
 // Why use adapter-surface here: rehearsal assertion/formatting helper stays with the rehearsal script whose evidence it checks.
 function assertTraffic(observations: SlotObservation[]): void {
     for (const observation of observations) {
-        expect(
-            observation.trialChat > 0,
-            `${observation.slotId} made no trial provider request`,
-        );
-        expect(
-            observation.trialOther === 0,
-            `${observation.slotId} made a trial readiness probe`,
-        );
-        expect(
-            observation.judgeChat > 0,
-            `${observation.slotId} made no judge provider request`,
-        );
-        expect(
-            observation.judgeOther === 0,
-            `${observation.slotId} made a judge readiness probe`,
-        );
+        expect(observation.trialChat > 0, `${observation.slotId} made no trial provider request`);
+        expect(observation.trialOther === 0, `${observation.slotId} made a trial readiness probe`);
+        expect(observation.judgeChat > 0, `${observation.slotId} made no judge provider request`);
+        expect(observation.judgeOther === 0, `${observation.slotId} made a judge readiness probe`);
     }
 }
 
@@ -666,10 +557,7 @@ function assertObservations(
  * message of a judge request; a marker search alone would pass a truncated or
  * reordered packet.
  */
-function assertPacketTransport(
-    byId: Record<string, SlotObservation>,
-    root: string,
-): void {
+function assertPacketTransport(byId: Record<string, SlotObservation>, root: string): void {
     const useful = byId["useful-write"];
     expect(useful !== undefined, "no useful-write judge observation");
     const packetPath = join(
@@ -686,9 +574,7 @@ function assertPacketTransport(
     const delivered = useful.judgeRequests
         .filter((request) => request.path.includes("chat/completions"))
         .flatMap((request) => userContents(request.body));
-    const matched = delivered.some(
-        (content) => textSha256(content) === expectedSha,
-    );
+    const matched = delivered.some((content) => textSha256(content) === expectedSha);
     expect(
         matched,
         `the provider's user message did not match the blinded packet exactly (expected ${String(expected.length)} bytes, sha256 ${expectedSha}; received byte lengths ${delivered.map((content) => String(content.length)).join(", ")})`,
@@ -700,19 +586,10 @@ function assertPacketTransport(
 }
 
 /** Close, analyse and prove post-close refusal. */
-async function assertClosure(
-    root: string,
-    work: string,
-): Promise<Record<string, unknown>> {
+async function assertClosure(root: string, work: string): Promise<Record<string, unknown>> {
     const closed = await otc(["close", "--root", root]);
     expect(closed.status === 0, `close failed: ${closed.stderr}`);
-    const analysed = await otc([
-        "analyse",
-        "--root",
-        root,
-        "--out",
-        join(work, "report"),
-    ]);
+    const analysed = await otc(["analyse", "--root", root, "--out", join(work, "report")]);
     expect(analysed.status === 0, `analysis failed: ${analysed.stderr}`);
     const report = json(join(work, "report", "report.json"));
     expect(report?.denominators !== undefined, "report has no denominators");
@@ -736,10 +613,7 @@ async function assertExhausted(
     expect(exhausted.status === 1, "exhausted judge was not refused");
     expect(exhausted.attempts === 1, "exhausted judge dispatched a recovery");
     expect(exhausted.selection === false, "exhausted judge wrote a selection");
-    expect(
-        exhausted.chatRequests === 1,
-        "exhausted judge made more than one chat request",
-    );
+    expect(exhausted.chatRequests === 1, "exhausted judge made more than one chat request");
     return exhausted;
 }
 
@@ -769,14 +643,8 @@ function publishReport(options: {
                 0,
             ),
             readinessRequests:
-                options.observations.reduce(
-                    (sum, observation) => sum + observation.trialOther,
-                    0,
-                ) +
-                options.observations.reduce(
-                    (sum, observation) => sum + observation.judgeOther,
-                    0,
-                ),
+                options.observations.reduce((sum, observation) => sum + observation.trialOther, 0) +
+                options.observations.reduce((sum, observation) => sum + observation.judgeOther, 0),
             exhaustedChat: options.exhausted.chatRequests,
         },
         slots: options.observations.map((observation) => ({
@@ -804,10 +672,7 @@ function publishReport(options: {
 async function main(): Promise<void> {
     const work = rehearsalRoot(process.argv[2], "otc-fresh-docs-");
     mkdirSync(work, { recursive: true });
-    expect(
-        existsSync(join(DOCS_PLUGIN, "package.json")),
-        `docs plugin missing at ${DOCS_PLUGIN}`,
-    );
+    expect(existsSync(join(DOCS_PLUGIN, "package.json")), `docs plugin missing at ${DOCS_PLUGIN}`);
     const { imageId, version } = imageIdentity();
     const { root, observations } = await runCampaign(work, imageId);
     assertObservations(observations, root);

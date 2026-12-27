@@ -1,10 +1,4 @@
-import {
-    existsSync,
-    linkSync,
-    readFileSync,
-    rmSync,
-    writeFileSync,
-} from "../adapters/fs.ts";
+import { existsSync, linkSync, readFileSync, rmSync, writeFileSync } from "../adapters/fs.ts";
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import { sha256Bytes, sha256Of } from "../contracts/canonical.ts";
@@ -105,20 +99,15 @@ function toolShapeProblems(tool: unknown, path: string): string[] {
         typeof tool.version !== "string" ||
         typeof tool.evaluatorVersion !== "number" ||
         typeof tool.artifactSha256 !== "string"
-        ? [
-              `${path}.tool must name name, version, evaluatorVersion and artifactSha256`,
-          ]
+        ? [`${path}.tool must name name, version, evaluatorVersion and artifactSha256`]
         : [];
 }
 
 /** Check a freeze record's shape. */
-function frozenShapeProblems(
-    record: Record<string, unknown>,
-    path: string,
-): string[] {
-    const problems = FROZEN_TEXT_FIELDS.filter(
-        (field) => typeof record[field] !== "string",
-    ).map((field) => `${path}.${field} must be a string`);
+function frozenShapeProblems(record: Record<string, unknown>, path: string): string[] {
+    const problems = FROZEN_TEXT_FIELDS.filter((field) => typeof record[field] !== "string").map(
+        (field) => `${path}.${field} must be a string`,
+    );
     if (
         !isRecord(record.provider) ||
         typeof record.provider.route !== "string" ||
@@ -235,17 +224,12 @@ export function freezeDifferences(
 }
 
 /** Check that prepared files and the stored campaign copy are intact. */
-export function inputDifferences(
-    root: string,
-    manifest: PreparedManifest,
-): string[] {
+export function inputDifferences(root: string, manifest: PreparedManifest): string[] {
     const problems = preparedDifferences(root, manifest);
     const campaign = join(root, "prepare", "campaign.json");
     if (!existsSync(campaign)) {
         problems.push("missing prepare/campaign.json");
-    } else if (
-        sha256Bytes(readFileSync(campaign)) !== manifest.campaignSha256
-    ) {
+    } else if (sha256Bytes(readFileSync(campaign)) !== manifest.campaignSha256) {
         problems.push("changed prepare/campaign.json");
     }
     return problems;
@@ -273,10 +257,7 @@ function existingFreeze(
         ? { kind: "ok", record: existing.record }
         : {
               kind: "refuse",
-              problems: [
-                  "already frozen with different inputs; use a fresh root",
-                  ...drift,
-              ],
+              problems: ["already frozen with different inputs; use a fresh root", ...drift],
           };
 }
 
@@ -294,10 +275,7 @@ function existingFreeze(
 function publishFrozen(
     root: string,
     record: FrozenRecord,
-):
-    | { kind: "published" }
-    | { kind: "exists" }
-    | { kind: "refused"; problem: string } {
+): { kind: "published" } | { kind: "exists" } | { kind: "refused"; problem: string } {
     const target = frozenPath(root);
     const temporary = `${target}.tmp-${processHost.pid()}-${randomBytes(6).toString("hex")}`;
     try {
@@ -341,18 +319,13 @@ function freezePreflight(
     if (differences.length > 0) {
         return {
             ok: false,
-            problems: [
-                "prepared payload does not match its manifest",
-                ...differences,
-            ],
+            problems: ["prepared payload does not match its manifest", ...differences],
         };
     }
     if (manifest.tool === undefined) {
         return {
             ok: false,
-            problems: [
-                "prepared manifest has no tool identity; prepare a fresh root",
-            ],
+            problems: ["prepared manifest has no tool identity; prepare a fresh root"],
         };
     }
     const current = toolIdentity();
@@ -419,10 +392,7 @@ function convergeFreeze(
     if (!winner.ok) {
         return {
             ok: false,
-            problems: [
-                "another freeze published a receipt that is not readable",
-                winner.problem,
-            ],
+            problems: ["another freeze published a receipt that is not readable", winner.problem],
         };
     }
     if (freezeIdentity(identityOf(winner.record)) !== record.freezeSha256) {
@@ -483,10 +453,7 @@ export async function freezeCampaign(
  * @param root The campaign root.
  * @returns Differences; empty means delivery is intact.
  */
-export function deliveryCheck(
-    root: string,
-    current: ToolIdentity = toolIdentity(),
-): string[] {
+export function deliveryCheck(root: string, current: ToolIdentity = toolIdentity()): string[] {
     const frozen = loadFrozen(root);
     const prepared = loadPreparedManifest(root);
     if (!frozen.ok) return [frozen.problem];
@@ -495,11 +462,7 @@ export function deliveryCheck(
     if (manifestSha256(prepared.manifest) !== frozen.record.manifestSha256) {
         problems.push("prepared manifest does not match the freeze");
     }
-    for (const difference of freezeDifferences(
-        prepared.manifest,
-        frozen.record,
-        current,
-    )) {
+    for (const difference of freezeDifferences(prepared.manifest, frozen.record, current)) {
         problems.push(difference);
     }
     problems.push(
@@ -510,18 +473,10 @@ export function deliveryCheck(
 }
 
 /** Every staged plugin's missing package manifest. */
-function pluginPackageProblems(
-    root: string,
-    manifest: PreparedManifest,
-): string[] {
+function pluginPackageProblems(root: string, manifest: PreparedManifest): string[] {
     return manifest.subjects.flatMap((arm) =>
         arm.plugins.flatMap((plugin) => {
-            const packageJson = join(
-                root,
-                "prepare",
-                plugin.path,
-                "package.json",
-            );
+            const packageJson = join(root, "prepare", plugin.path, "package.json");
             return existsSync(packageJson)
                 ? []
                 : [`arm ${arm.armId}: plugin ${plugin.id} has no package.json`];

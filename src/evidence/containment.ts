@@ -33,8 +33,7 @@ import { kindOf } from "./containment-pure.ts";
 export { isSafeRelativePath } from "../contracts/validate-pure.ts";
 
 /** One successful contained text read, or the refusal. */
-export type ContainedText =
-    { ok: true; text: string } | { ok: false; problem: string };
+export type ContainedText = { ok: true; text: string } | { ok: false; problem: string };
 
 /** One successful contained document, or the refusal. */
 export type ContainedDocuments =
@@ -42,9 +41,7 @@ export type ContainedDocuments =
     | { ok: false; problem: string };
 
 /** Resolve a root, refusing a symlink at the root itself. */
-function realRoot(
-    root: string,
-): { ok: true; path: string } | { ok: false; problem: string } {
+function realRoot(root: string): { ok: true; path: string } | { ok: false; problem: string } {
     try {
         const stat = lstatSync(root);
         if (stat.isSymbolicLink()) {
@@ -240,8 +237,8 @@ function walk(
     accept: (name: string) => boolean,
 ): WalkResult {
     const files: Array<{ path: string; contents: string }> = [];
-    const names = readdirSync(directory, { withFileTypes: true }).sort(
-        (left, right) => left.name.localeCompare(right.name),
+    const names = readdirSync(directory, { withFileTypes: true }).sort((left, right) =>
+        left.name.localeCompare(right.name),
     );
     for (const entry of names) {
         const walked = walkEntry(root, realBase, directory, entry.name, accept);
@@ -289,12 +286,7 @@ function fileEntry(
     name: string,
     accept: (name: string) => boolean,
 ): WalkEntryResult {
-    const plain = fileAt(
-        root,
-        relative(realBase, path).split(sep).join("/"),
-        name,
-        accept,
-    );
+    const plain = fileAt(root, relative(realBase, path).split(sep).join("/"), name, accept);
     if (!plain.ok) return { ok: false, problem: plain.problem };
     return { ok: true, files: plain.file === null ? [] : [plain.file] };
 }
@@ -432,12 +424,7 @@ type DescendStep =
  * @param path The whole root-relative path, for refusal messages.
  * @returns The next directory, a missing classification, or the refusal.
  */
-function descendInto(
-    base: string,
-    current: string,
-    part: string,
-    path: string,
-): DescendStep {
+function descendInto(base: string, current: string, part: string, path: string): DescendStep {
     const candidate = join(current, part);
     const stat = statOrNull(candidate);
     if (stat === null) return { ok: true, kind: "missing" };
@@ -464,12 +451,7 @@ function descendInto(
  * @param path The whole root-relative path, for refusal messages.
  * @returns The entry kind, or the refusal.
  */
-function finalEntry(
-    base: string,
-    current: string,
-    part: string,
-    path: string,
-): ContainedEntry {
+function finalEntry(base: string, current: string, part: string, path: string): ContainedEntry {
     const candidate = join(current, part);
     const stat = statOrNull(candidate);
     if (stat === null) return { ok: true, kind: "missing" };

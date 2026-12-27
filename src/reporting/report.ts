@@ -13,18 +13,12 @@ import { randomBytes } from "node:crypto";
 import { sha256Bytes } from "../contracts/canonical.ts";
 import { canonicalPath, pathWithin } from "../evidence/paths.ts";
 import { isRecord } from "../contracts/validate.ts";
-import {
-    loadPreparedManifest,
-    type PreparedManifest,
-} from "../campaign/prepare.ts";
+import { loadPreparedManifest, type PreparedManifest } from "../campaign/prepare.ts";
 import { deliveryCheck, loadFrozen } from "../campaign/freeze.ts";
 import { readLedger } from "../campaign/ledger.ts";
 import type { StoredAssessment } from "../campaign/assess.ts";
 import { checkedAssessments } from "../evidence/assessments.ts";
-import {
-    checkedSelectionForSlot,
-    readSelectedJudgement,
-} from "../campaign/judge.ts";
+import { checkedSelectionForSlot, readSelectedJudgement } from "../campaign/judge.ts";
 import { trialDirectory } from "../campaign/run.ts";
 import { reportFor } from "./report-calculation.ts";
 import { boundUsageHash, markdownOf, observedOf } from "./report-pure.ts";
@@ -120,8 +114,7 @@ function usageResult(
     if (!existsSync(path)) {
         return {
             usage: null,
-            problems:
-                bound === null ? [] : ["the bound usage record is missing"],
+            problems: bound === null ? [] : ["the bound usage record is missing"],
         };
     }
     const bytes = readFileSync(path);
@@ -162,10 +155,7 @@ function parseUsage(bytes: Buffer): Record<string, unknown> | null {
 }
 
 /** The selected judgement summary for one slot. */
-function judgementOf(
-    root: string,
-    slotId: string,
-): Report["slots"][number]["judgement"] {
+function judgementOf(root: string, slotId: string): Report["slots"][number]["judgement"] {
     const selected = readSelectedJudgement(root, slotId);
     if (selected === null) return null;
     return {
@@ -178,11 +168,7 @@ function judgementOf(
 }
 
 /** The packet and selection integrity diagnostics for one judged slot. */
-function judgeProblemsOf(
-    root: string,
-    manifest: PreparedManifest,
-    slotId: string,
-): string[] {
+function judgeProblemsOf(root: string, manifest: PreparedManifest, slotId: string): string[] {
     if (manifest.campaign.assessment.judge === undefined) return [];
     const checked = checkedSelectionForSlot(root, slotId);
     return checked.ok ? [] : checked.problems;
@@ -258,9 +244,7 @@ function reportState(root: string): ReportState {
     if (ledger.state !== "closed") {
         return {
             ok: false,
-            problems: [
-                `campaign is ${ledger.state}; close it before the final analysis`,
-            ],
+            problems: [`campaign is ${ledger.state}; close it before the final analysis`],
         };
     }
     return { ok: true, prepared, frozen, ledger };
@@ -271,17 +255,12 @@ function reportAssessments(
     root: string,
     manifest: PreparedManifest,
     ledger: ReturnType<typeof readLedger>,
-):
-    | { ok: true; bySlot: Map<string, StoredAssessment> }
-    | { ok: false; problems: string[] } {
+): { ok: true; bySlot: Map<string, StoredAssessment> } | { ok: false; problems: string[] } {
     const checked = checkedAssessments({ root, manifest, ledger });
     if (checked.problems.length > 0) {
         return {
             ok: false,
-            problems: [
-                "assessment evidence is not trustworthy",
-                ...checked.problems,
-            ],
+            problems: ["assessment evidence is not trustworthy", ...checked.problems],
         };
     }
     const bySlot = new Map(
@@ -294,9 +273,7 @@ function reportAssessments(
     const startedWithout = ledger.events
         .filter((event) => event.event === "trial-start")
         .flatMap((event) =>
-            typeof event.slotId === "string" &&
-            event.slotId !== "" &&
-            !bySlot.has(event.slotId)
+            typeof event.slotId === "string" && event.slotId !== "" && !bySlot.has(event.slotId)
                 ? [event.slotId]
                 : [],
         );
@@ -328,18 +305,12 @@ export function analyseCampaign(
     if (existsSync(outDir)) {
         return {
             ok: false,
-            problems: [
-                `${outDir} already exists; reports are never overwritten`,
-            ],
+            problems: [`${outDir} already exists; reports are never overwritten`],
         };
     }
     const unsafe = unsafeOutputProblems(root, outDir);
     if (unsafe.length > 0) return { ok: false, problems: unsafe };
-    const assessed = reportAssessments(
-        root,
-        state.prepared.manifest,
-        state.ledger,
-    );
+    const assessed = reportAssessments(root, state.prepared.manifest, state.ledger);
     if (!assessed.ok) return { ok: false, problems: assessed.problems };
     const assessmentBySlot = assessed.bySlot;
     const slots = slotRecords(root, state.prepared.manifest, assessmentBySlot);
@@ -356,11 +327,7 @@ export function analyseCampaign(
     const staging = `${outDir}.tmp-${randomBytes(6).toString("hex")}`;
     try {
         mkdirSync(staging, { recursive: true });
-        writeFileSync(
-            join(staging, "report.json"),
-            `${JSON.stringify(report, null, 2)}\n`,
-            "utf8",
-        );
+        writeFileSync(join(staging, "report.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
         writeFileSync(join(staging, "report.md"), markdown, "utf8");
         renameSync(staging, outDir);
     } catch (error) {

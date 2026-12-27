@@ -1,10 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-    mergeReports,
-    renderRates,
-    summariseRates,
-} from "../../examples/reporting/rates.mjs";
+import { mergeReports, renderRates, summariseRates } from "../../examples/reporting/rates.mjs";
 
 interface SlotInput {
     slotId?: string;
@@ -41,11 +37,7 @@ describe("example rate summary", () => {
     it("counts three positive activations as 3/3 activation and 3/3 pass", () => {
         // Act
         const summary = summariseRates(
-            report([
-                slot(),
-                slot({ repetitionId: "r1" }),
-                slot({ repetitionId: "r2" }),
-            ]),
+            report([slot(), slot({ repetitionId: "r1" }), slot({ repetitionId: "r2" })]),
         );
 
         // Assert
@@ -166,9 +158,7 @@ describe("example rate summary", () => {
 
     it("renders a zero denominator as unavailable, never as 0%", () => {
         // Arrange
-        const summary = summariseRates(
-            report([slot({ validity: "invalid", outcome: "unknown" })]),
-        );
+        const summary = summariseRates(report([slot({ validity: "invalid", outcome: "unknown" })]));
         const row = summary.rows[0];
         assert.ok(row !== undefined);
         assert.equal(row.activation.rate, null);
@@ -228,9 +218,7 @@ describe("example rate summary", () => {
 
 describe("sharded report merge", () => {
     /** The nine-slot shipped schedule with a shard's slice executed. */
-    function shard(
-        executed: ReadonlyMap<string, SlotInput>,
-    ): ReturnType<typeof report> {
+    function shard(executed: ReadonlyMap<string, SlotInput>): ReturnType<typeof report> {
         const ids = [
             "pos-r0",
             "pos-r1",

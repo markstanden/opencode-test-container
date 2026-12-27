@@ -294,5 +294,4 @@ export interface ObservedCampaignBundle extends CampaignBundle {
 }
 
 /** The finite lifecycle states derived from evidence. */
-export type LifecycleState =
-    "prepared" | "frozen" | "running" | "assessed" | "closed" | "blocked";
+export type LifecycleState = "prepared" | "frozen" | "running" | "assessed" | "closed" | "blocked";

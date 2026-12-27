@@ -18,11 +18,7 @@ import { prepareCampaign } from "../../src/campaign/prepare.ts";
 import { freezeCampaign } from "../../src/campaign/freeze.ts";
 import { runCampaign } from "../../src/campaign/run.ts";
 import { judgeCampaign } from "../../src/campaign/judge.ts";
-import {
-    judgeSlots,
-    lastFailure,
-    resolveCase,
-} from "../../src/campaign/judge-pure.ts";
+import { judgeSlots, lastFailure, resolveCase } from "../../src/campaign/judge-pure.ts";
 import type { RecordedAttempt } from "../../src/campaign/judge.ts";
 import type { Slot } from "../../src/contracts/types.ts";
 import { assessCampaign } from "../../src/campaign/assess.ts";
@@ -38,10 +34,7 @@ const SKILLS = join(HERE, "..", "fixtures", "skill-basic");
 const IMAGE_ID = `sha256:${"2".repeat(64)}`;
 
 /** A fake image resolver. */
-const fakeImage = async (
-    _command: string,
-    args: readonly string[],
-): Promise<CommandResult> => ({
+const fakeImage = async (_command: string, args: readonly string[]): Promise<CommandResult> => ({
     status: 0,
     signal: null,
     stdout: args.includes("inspect") ? `${IMAGE_ID}\n` : "opencode v2.2.6\n",
@@ -89,10 +82,7 @@ function mountSource(plan: ContainerPlan, target: string): string {
 /** Write a signed journal record whose credited write is notes/otel.md. */
 function writeJournal(plan: ContainerPlan): void {
     const journal = mountSource(plan, "/journal");
-    const key = readFileSync(
-        join(dirname(journal), "journal-key.txt"),
-        "utf8",
-    ).trim();
+    const key = readFileSync(join(dirname(journal), "journal-key.txt"), "utf8").trim();
     const record = {
         schemaVersion: 1,
         tool: "docs",
@@ -107,9 +97,7 @@ function writeJournal(plan: ContainerPlan): void {
         messageID: "msg_elig",
         callID: "call_1",
     };
-    const mac = createHmac("sha256", key)
-        .update(JSON.stringify(record), "utf8")
-        .digest("hex");
+    const mac = createHmac("sha256", key).update(JSON.stringify(record), "utf8").digest("hex");
     writeFileSync(
         join(journal, "docs-operations.jsonl"),
         `${JSON.stringify({ ...record, mac })}\n`,
@@ -201,11 +189,7 @@ async function frozenDocs(): Promise<{ dir: string; root: string }> {
     cpSync(DOCS, dir, { recursive: true });
     const root = join(dir, "root");
     const prepared = prepareCampaign(join(dir, "campaign.json"), root);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
     const frozen = await freezeCampaign(root, fakeImage as never);
     assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
     return { dir, root };
@@ -222,11 +206,7 @@ describe("judge eligibility", () => {
                 assessment: Record<string, unknown>;
             };
             campaign.assessment.judge = { model: "scripted/judge" };
-            writeFileSync(
-                path,
-                `${JSON.stringify(campaign, null, 2)}\n`,
-                "utf8",
-            );
+            writeFileSync(path, `${JSON.stringify(campaign, null, 2)}\n`, "utf8");
 
             // Act
             const [loaded, prepared] = [
@@ -268,15 +248,9 @@ describe("judge eligibility", () => {
             // Assert
             assert.equal(judged.ok, false);
             assert.equal(judgeCalls.count, 0);
-            assert.match(
-                judged.problems.join("; "),
-                /no deterministic assessment/,
-            );
+            assert.match(judged.problems.join("; "), /no deterministic assessment/);
             assert.deepEqual(readClaims(join(root, "evidence"), "judge"), []);
-            assert.equal(
-                existsSync(join(root, "evidence", "judgements")),
-                false,
-            );
+            assert.equal(existsSync(join(root, "evidence", "judgements")), false);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -347,11 +321,7 @@ describe("judge eligibility", () => {
             assert.equal(judged.ok, true, judged.problems.join("; "));
             assert.equal(judgeCalls.count, 3);
             const closed = closeCampaign(root);
-            assert.equal(
-                closed.ok,
-                true,
-                closed.ok ? "" : closed.problems.join("; "),
-            );
+            assert.equal(closed.ok, true, closed.ok ? "" : closed.problems.join("; "));
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -361,8 +331,7 @@ describe("judge eligibility", () => {
 /** The judgement a slot's documented state supports. */
 function validJudgement(slotId: string): string {
     return JSON.stringify({
-        documentationOutcome:
-            slotId === "useful-write" ? "useful-create" : "none",
+        documentationOutcome: slotId === "useful-write" ? "useful-create" : "none",
         documentationReason: "The evidence supports this outcome.",
         evidence: ["docs/notes/otel.md"],
     });
@@ -394,15 +363,7 @@ describe("recovery conflicts and concurrent closure", () => {
                 },
             );
             assert.equal(judged.ok, true, judged.problems.join("; "));
-            rmSync(
-                join(
-                    root,
-                    "evidence",
-                    "judgements",
-                    "useful-write",
-                    "selection.json",
-                ),
-            );
+            rmSync(join(root, "evidence", "judgements", "useful-write", "selection.json"));
 
             // Act: closure sees a usable verdict with no selection.
             const refused = closeCampaign(root);
@@ -425,23 +386,11 @@ describe("recovery conflicts and concurrent closure", () => {
             );
             assert.equal(repaired.ok, true, repaired.problems.join("; "));
             assert.equal(
-                existsSync(
-                    join(
-                        root,
-                        "evidence",
-                        "judgements",
-                        "useful-write",
-                        "selection.json",
-                    ),
-                ),
+                existsSync(join(root, "evidence", "judgements", "useful-write", "selection.json")),
                 true,
             );
             const closed = closeCampaign(root);
-            assert.equal(
-                closed.ok,
-                true,
-                closed.ok ? "" : closed.problems.join("; "),
-            );
+            assert.equal(closed.ok, true, closed.ok ? "" : closed.problems.join("; "));
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -498,11 +447,7 @@ describe("recovery conflicts and concurrent closure", () => {
             const closed = closeCampaign(root);
 
             // Assert: claims, verdicts, ledger entries and selections agree.
-            assert.equal(
-                closed.ok,
-                true,
-                closed.ok ? "" : closed.problems.join("; "),
-            );
+            assert.equal(closed.ok, true, closed.ok ? "" : closed.problems.join("; "));
             assert.equal(readLedgerState(root), "closed");
             assert.equal(
                 readClaims(join(root, "evidence"), "judge").every(
@@ -511,15 +456,7 @@ describe("recovery conflicts and concurrent closure", () => {
                 true,
             );
             assert.equal(
-                existsSync(
-                    join(
-                        root,
-                        "evidence",
-                        "judgements",
-                        "useful-write",
-                        "selection.json",
-                    ),
-                ),
+                existsSync(join(root, "evidence", "judgements", "useful-write", "selection.json")),
                 true,
             );
         } finally {
@@ -546,10 +483,7 @@ describe("judge pure selectors", () => {
         const dir = mkdtempSync(join(tmpdir(), "otc-elig-skill-"));
         cpSync(SKILLS, dir, { recursive: true });
         try {
-            const prepared = prepareCampaign(
-                join(dir, "campaign.json"),
-                join(dir, "root"),
-            );
+            const prepared = prepareCampaign(join(dir, "campaign.json"), join(dir, "root"));
             assert.equal(prepared.ok, true);
             if (!prepared.ok) return;
             const slot = prepared.manifest.campaign.schedule.slots[0];
@@ -560,8 +494,7 @@ describe("judge pure selectors", () => {
 
             // Assert
             assert.deepEqual(resolved, {
-                problem:
-                    "slot s1 is skill-trigger; only docs-task cases are judged",
+                problem: "slot s1 is skill-trigger; only docs-task cases are judged",
             });
         } finally {
             rmSync(dir, { recursive: true, force: true });
@@ -578,11 +511,7 @@ describe("judge pure selectors", () => {
                 assessment: Record<string, unknown>;
             };
             delete campaign.assessment.judge;
-            writeFileSync(
-                path,
-                `${JSON.stringify(campaign, null, 2)}\n`,
-                "utf8",
-            );
+            writeFileSync(path, `${JSON.stringify(campaign, null, 2)}\n`, "utf8");
             const prepared = prepareCampaign(path, join(dir, "root"));
             assert.equal(prepared.ok, true);
             if (!prepared.ok) return;
@@ -606,18 +535,12 @@ describe("judge pure selectors", () => {
         const dir = mkdtempSync(join(tmpdir(), "otc-elig-select-"));
         cpSync(DOCS, dir, { recursive: true });
         try {
-            const prepared = prepareCampaign(
-                join(dir, "campaign.json"),
-                join(dir, "root"),
-            );
+            const prepared = prepareCampaign(join(dir, "campaign.json"), join(dir, "root"));
             assert.equal(prepared.ok, true);
             if (!prepared.ok) return;
 
             // Act & Assert
-            assert.throws(
-                () => judgeSlots(prepared.manifest, ["ghost"]),
-                /unknown slotId ghost/,
-            );
+            assert.throws(() => judgeSlots(prepared.manifest, ["ghost"]), /unknown slotId ghost/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -641,9 +564,7 @@ describe("judge pure selectors", () => {
         // Assert
         assert.deepEqual(result, {
             status: "refused",
-            problems: [
-                "slot s1 judge attempt attempt-001 was invalid-verdict (json-syntax)",
-            ],
+            problems: ["slot s1 judge attempt attempt-001 was invalid-verdict (json-syntax)"],
         });
     });
 });

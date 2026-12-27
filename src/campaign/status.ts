@@ -103,8 +103,7 @@ function slotJudgement(options: {
     manifest: StatusManifest;
     slot: StatusManifest["campaign"]["schedule"]["slots"][number];
     policy: ReturnType<typeof policyOf>;
-    assessment:
-        ReturnType<typeof checkedAssessments>["records"][number] | undefined;
+    assessment: ReturnType<typeof checkedAssessments>["records"][number] | undefined;
 }): {
     state: ReturnType<typeof judgeStateOf>;
     attempts: number;
@@ -123,15 +122,10 @@ function slotJudgement(options: {
         manifest: options.manifest,
         slot: options.slot,
         trialRecorded: existsSync(
-            join(
-                trialDirectory(options.root, options.slot.slotId),
-                "meta.json",
-            ),
+            join(trialDirectory(options.root, options.slot.slotId), "meta.json"),
         ),
         assessment: options.assessment,
-        selectionPresent: existsSync(
-            selectionPathOf(options.root, options.slot.slotId),
-        ),
+        selectionPresent: existsSync(selectionPathOf(options.root, options.slot.slotId)),
         selection: selection.ok
             ? { ok: true, problems: [] }
             : { ok: false, problems: selection.problems },
@@ -243,9 +237,7 @@ function integrityBlocked(options: {
 /** One campaign's checked assessment view. */
 interface AssessmentView {
     records: ReturnType<typeof checkedAssessments>["records"];
-    valid: NonNullable<
-        ReturnType<typeof checkedAssessments>["records"][number]["record"]
-    >[];
+    valid: NonNullable<ReturnType<typeof checkedAssessments>["records"][number]["record"]>[];
     problems: string[];
     recordProblems: string[];
 }
@@ -261,16 +253,12 @@ function assessmentView(
         entry.state === "valid" && entry.record !== null ? [entry.record] : [],
     );
     const validSlots = new Set(
-        checked.records
-            .filter((entry) => entry.state === "valid")
-            .map((entry) => entry.slotId),
+        checked.records.filter((entry) => entry.state === "valid").map((entry) => entry.slotId),
     );
     const missing = ledger.events
         .filter((event) => event.event === "trial-end")
         .flatMap((event) =>
-            typeof event.slotId === "string" &&
-            event.slotId !== "" &&
-            !validSlots.has(event.slotId)
+            typeof event.slotId === "string" && event.slotId !== "" && !validSlots.has(event.slotId)
                 ? [`completed slot ${event.slotId} has no checked assessment`]
                 : [],
         );
@@ -300,17 +288,12 @@ function frozenView(root: string): {
     }
     const tool = toolIdentity();
     const delivery = deliveryCheck(root).filter(
-        (problem) =>
-            !problem.startsWith("frozen tool") &&
-            !problem.includes("executing"),
+        (problem) => !problem.startsWith("frozen tool") && !problem.includes("executing"),
     );
     return {
         frozen,
         delivery,
-        problems: [
-            ...delivery,
-            ...toolIdentityProblems(frozen.record.tool, tool),
-        ],
+        problems: [...delivery, ...toolIdentityProblems(frozen.record.tool, tool)],
         tool,
     };
 }
@@ -339,9 +322,7 @@ export function statusOf(
     const completed = new Set(
         ledger.events
             .filter((event) => event.event === "trial-end")
-            .flatMap((event) =>
-                typeof event.slotId === "string" ? [event.slotId] : [],
-            ),
+            .flatMap((event) => (typeof event.slotId === "string" ? [event.slotId] : [])),
     );
     const assessments = assessmentView(root, manifest, ledger);
     const frozen = frozenView(root);
@@ -370,9 +351,7 @@ export function statusOf(
         frozen: frozen.frozen.ok,
         starts: starts.length,
         closed: ledger.state === "closed",
-        allAssessed: assessments.records.every(
-            (entry) => entry.state === "valid",
-        ),
+        allAssessed: assessments.records.every((entry) => entry.state === "valid"),
         blocked,
     });
     const used = trialClaims.length;
@@ -385,12 +364,7 @@ export function statusOf(
         imageId: frozen.frozen.ok ? frozen.frozen.record.imageId : null,
         frozenAt: frozen.frozen.ok ? frozen.frozen.record.frozenAt : null,
         closedAt: ledger.closedAt,
-        counts: countsOf(
-            manifest,
-            starts.length,
-            completed.size,
-            assessments.valid,
-        ),
+        counts: countsOf(manifest, starts.length, completed.size, assessments.valid),
         tool: frozen.tool,
         budgets: {
             trials: manifest.campaign.budgets.trials,

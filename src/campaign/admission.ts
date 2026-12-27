@@ -28,8 +28,7 @@ import { openExclusive } from "./lock.ts";
 import * as processHost from "../adapters/process-host.ts";
 
 /** A completed critical section, or the refusal. */
-export type AdmissionResult<T> =
-    { ok: true; value: T } | { ok: false; problem: string };
+export type AdmissionResult<T> = { ok: true; value: T } | { ok: false; problem: string };
 
 /** Read one lock's pid, or null when unusable. */
 function lockPid(path: string): number | null {
@@ -72,10 +71,7 @@ export function admissionLockStatus(root: string): AdmissionLockStatus {
  * @param section The short decision/publication body.
  * @returns The body's value, or the lock refusal.
  */
-export function withAdmission<T>(
-    root: string,
-    section: () => T,
-): AdmissionResult<T> {
+export function withAdmission<T>(root: string, section: () => T): AdmissionResult<T> {
     const directory = join(root, "evidence");
     mkdirSync(directory, { recursive: true });
     const path = join(directory, "ADMISSION.lock");
@@ -105,10 +101,7 @@ function acquireLock(path: string, token: string): string | null {
         return `${opened.reason}${pidNote}; verify that process is gone and remove the lock deliberately`;
     }
     try {
-        writeFileSync(
-            opened.fd,
-            `${JSON.stringify({ pid: processHost.pid(), token })}\n`,
-        );
+        writeFileSync(opened.fd, `${JSON.stringify({ pid: processHost.pid(), token })}\n`);
     } finally {
         closeSync(opened.fd);
     }

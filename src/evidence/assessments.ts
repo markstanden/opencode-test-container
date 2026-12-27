@@ -20,10 +20,7 @@ import type { LedgerEvent, LedgerRead } from "../campaign/ledger.ts";
 import type { PreparedManifest } from "../campaign/prepare.ts";
 import type { StoredAssessment } from "../campaign/assess.ts";
 import { trialDirectory } from "../campaign/run.ts";
-import {
-    sourceIdentityProblems,
-    type SourceIdentity,
-} from "./source-identity.ts";
+import { sourceIdentityProblems, type SourceIdentity } from "./source-identity.ts";
 import { compareCodeUnits } from "../contracts/ordering.ts";
 import {
     booleanField,
@@ -38,8 +35,7 @@ import {
 } from "./assessments-pure.ts";
 
 /** The checked state of one slot's persisted assessment. */
-export type AssessmentRecordState =
-    "valid" | "missing" | "corrupt" | "unsupported" | "conflicting";
+export type AssessmentRecordState = "valid" | "missing" | "corrupt" | "unsupported" | "conflicting";
 
 /** One slot's checked assessment. */
 export interface CheckedAssessment {
@@ -112,9 +108,7 @@ function versionAndEvidenceProblems(value: Record<string, unknown>): string[] {
     if (typeof value.evaluatorVersion !== "number") {
         problems.push("assessment has no evaluator version");
     } else if (value.evaluatorVersion !== 1 && value.evaluatorVersion !== 2) {
-        problems.push(
-            `unsupported evaluator version ${String(value.evaluatorVersion)}`,
-        );
+        problems.push(`unsupported evaluator version ${String(value.evaluatorVersion)}`);
     }
     problems.push(...evidenceProblems(value.evidence));
     return problems;
@@ -174,9 +168,7 @@ export function assessmentShape(
         };
     }
     const legacy = !hasVersion && !hasEvidence;
-    const shapeProblems = legacy
-        ? legacySchemaProblems(value)
-        : boundSchemaProblems(value);
+    const shapeProblems = legacy ? legacySchemaProblems(value) : boundSchemaProblems(value);
     return {
         problems: [
             ...shapeProblems,
@@ -184,9 +176,7 @@ export function assessmentShape(
             ...scheduledProblems(value, slot, manifest),
         ],
         historical:
-            legacy ||
-            (typeof value.evaluatorVersion === "number" &&
-                value.evaluatorVersion === 1),
+            legacy || (typeof value.evaluatorVersion === "number" && value.evaluatorVersion === 1),
     };
 }
 
@@ -257,10 +247,7 @@ function checkSlot(options: {
     const bound = record.evidence !== undefined;
     const problems = [
         ...(bound
-            ? sourceIdentityProblems(
-                  trialDirectory(root, slot.slotId),
-                  record.evidence,
-              )
+            ? sourceIdentityProblems(trialDirectory(root, slot.slotId), record.evidence)
             : []),
         ...ledgerBindingProblems(events, manifest, slot, record),
     ];
@@ -286,10 +273,7 @@ function unexpectedFiles(root: string, slots: readonly Slot[]): string[] {
     return readdirSync(directory)
         .filter((name) => !expected.has(name))
         .sort(compareCodeUnits)
-        .map(
-            (name) =>
-                `unexpected assessment record evidence/assessments/${name}`,
-        );
+        .map((name) => `unexpected assessment record evidence/assessments/${name}`);
 }
 
 /**
@@ -307,9 +291,7 @@ export function checkedAssessments(options: {
 }): CheckedAssessments {
     const { root, manifest, ledger } = options;
     const slots = manifest.campaign.schedule.slots;
-    const records = slots.map((slot) =>
-        checkSlot({ root, manifest, slot, events: ledger.events }),
-    );
+    const records = slots.map((slot) => checkSlot({ root, manifest, slot, events: ledger.events }));
     const problems = [
         ...records.flatMap((record) =>
             record.problems.map((problem) => `${record.slotId}: ${problem}`),

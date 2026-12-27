@@ -49,9 +49,7 @@ describe("inventory identity", () => {
             const differences = inventoryDifferences(root, before);
 
             // Assert
-            assert.deepEqual(differences, [
-                "retargeted link link.md (a.md -> b.md)",
-            ]);
+            assert.deepEqual(differences, ["retargeted link link.md (a.md -> b.md)"]);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -63,9 +61,7 @@ describe("inventory identity", () => {
         try {
             writeFileSync(join(root, "doc.md"), "same\n");
             writeFileSync(join(root, "target.md"), "same\n");
-            const fileEntry = entries(root).find(
-                (entry) => entry.path === "doc.md",
-            );
+            const fileEntry = entries(root).find((entry) => entry.path === "doc.md");
             assert.notEqual(fileEntry, undefined);
             rmSync(join(root, "doc.md"));
             symlinkSync("target.md", join(root, "doc.md"));
@@ -143,10 +139,7 @@ describe("inventory identity", () => {
 
             // Assert
             assert.equal(observed.ok, false);
-            assert.match(
-                observed.ok ? "" : observed.problem,
-                /non-regular file/,
-            );
+            assert.match(observed.ok ? "" : observed.problem, /non-regular file/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -164,10 +157,7 @@ describe("inventory identity", () => {
 
             // Assert
             assert.equal(observed.ok, false);
-            assert.match(
-                observed.ok ? "" : observed.problem,
-                /non-regular file/,
-            );
+            assert.match(observed.ok ? "" : observed.problem, /non-regular file/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -205,10 +195,7 @@ describe("inventory identity", () => {
 
             // Assert
             assert.equal(observed.ok, false);
-            assert.match(
-                observed.ok ? "" : observed.problem,
-                /not a regular file/,
-            );
+            assert.match(observed.ok ? "" : observed.problem, /not a regular file/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -261,17 +248,13 @@ describe("versioned inventory identity", () => {
             assert.equal(script?.executable, true);
             assert.equal(read?.executable, false);
             assert.deepEqual(
-                current.ok
-                    ? current.entries.find((entry) => entry.path === "empty")
-                    : undefined,
+                current.ok ? current.entries.find((entry) => entry.path === "empty") : undefined,
                 { path: "empty", sha256: "", kind: "directory" },
             );
-            assert.deepEqual(
-                historical.ok
-                    ? historical.entries.map((entry) => entry.path)
-                    : [],
-                ["read.md", "run.sh"],
-            );
+            assert.deepEqual(historical.ok ? historical.entries.map((entry) => entry.path) : [], [
+                "read.md",
+                "run.sh",
+            ]);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -340,14 +323,8 @@ describe("versioned inventory identity", () => {
 
             // Assert
             assert.equal(staged.ok, true, staged.ok ? "" : staged.problem);
-            assert.equal(
-                statSync(join(destination, "run.sh")).mode & 0o111,
-                0o111,
-            );
-            assert.equal(
-                statSync(join(destination, "empty")).isDirectory(),
-                true,
-            );
+            assert.equal(statSync(join(destination, "run.sh")).mode & 0o111, 0o111);
+            assert.equal(statSync(join(destination, "empty")).isDirectory(), true);
         } finally {
             rmSync(source, { recursive: true, force: true });
             rmSync(dirname(destination), { recursive: true, force: true });

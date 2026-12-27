@@ -9,11 +9,7 @@
  */
 import { existsSync, readFileSync } from "../adapters/fs.ts";
 import { join } from "node:path";
-import {
-    captureProblems,
-    decodeTrail,
-    type DecodedTrail,
-} from "../adapters/opencode/events.ts";
+import { captureProblems, decodeTrail, type DecodedTrail } from "../adapters/opencode/events.ts";
 import { sha256Bytes } from "../contracts/canonical.ts";
 import { isRecord } from "../contracts/validate.ts";
 import type { TrialMeta } from "../campaign/run.ts";
@@ -72,10 +68,7 @@ function answerProblems(
 }
 
 /** Compare the saved usage sidecar with its bound identity, when recorded. */
-function usageProblems(
-    trialDir: string,
-    meta: Record<string, unknown>,
-): string[] {
+function usageProblems(trialDir: string, meta: Record<string, unknown>): string[] {
     if (typeof meta.usageSha256 !== "string") return [];
     const path = join(trialDir, "usage.json");
     if (!existsSync(path)) return ["the bound usage record is missing"];
@@ -92,8 +85,7 @@ function artifactProblems(options: {
     meta: Record<string, unknown> | null;
 }): string[] {
     const problems = captureProblems(options.trail);
-    if (!options.hasEvents)
-        return ["the raw event stream is missing", ...problems];
+    if (!options.hasEvents) return ["the raw event stream is missing", ...problems];
     problems.push(
         ...answerProblems(options.trialDir, options.trail, options.meta ?? {}),
         ...usageProblems(options.trialDir, options.meta ?? {}),
@@ -153,10 +145,7 @@ export function checkCapture(
           }
         : {
               state: "invalid",
-              problems:
-                  unique.length === 0
-                      ? ["capture evidence is incomplete"]
-                      : unique,
+              problems: unique.length === 0 ? ["capture evidence is incomplete"] : unique,
               meta,
               trail,
               raw,

@@ -49,9 +49,7 @@ async function bodyOf(
     for await (const chunk of request) raw += String(chunk);
     try {
         const parsed: unknown = JSON.parse(raw);
-        return typeof parsed === "object" &&
-            parsed !== null &&
-            !Array.isArray(parsed)
+        return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
             ? (parsed as Record<string, unknown>)
             : {};
     } catch {
@@ -127,11 +125,7 @@ function stall(response: ServerResponse, body: Record<string, unknown>): void {
 
 /** Send one partial stream, then cut the connection. */
 // Why use adapter-surface here: loopback provider fixture helper writes to the ServerResponse passed in; socket and timer bindings live in startProvider.
-function truncate(
-    response: ServerResponse,
-    body: Record<string, unknown>,
-    content: string,
-): void {
+function truncate(response: ServerResponse, body: Record<string, unknown>, content: string): void {
     response.writeHead(200, {
         "content-type": "text/event-stream",
         "cache-control": "no-cache",
@@ -187,11 +181,7 @@ function serve(
 
 /** Serve one complete text completion, streaming when asked. */
 // Why use adapter-surface here: loopback provider fixture helper writes to the ServerResponse passed in; socket and timer bindings live in startProvider.
-function serveText(
-    response: ServerResponse,
-    body: Record<string, unknown>,
-    content: string,
-): void {
+function serveText(response: ServerResponse, body: Record<string, unknown>, content: string): void {
     const streaming = body.stream === true || body.stream_options !== undefined;
     if (streaming) {
         stream(response, body.model, [{ role: "assistant", content }]);
@@ -225,11 +215,7 @@ function serveTool(
     scripted: { tool: string; args: unknown; id?: string },
 ): void {
     const streaming = body.stream === true || body.stream_options !== undefined;
-    const call = toolDelta(
-        scripted.tool,
-        scripted.args,
-        scripted.id ?? "call_otc_1",
-    );
+    const call = toolDelta(scripted.tool, scripted.args, scripted.id ?? "call_otc_1");
     if (streaming) {
         stream(response, body.model, [
             {
@@ -311,18 +297,14 @@ export async function startProvider(
         server.listen(port, "127.0.0.1", () => resolve());
     });
     const address = server.address();
-    const bound =
-        typeof address === "object" && address !== null ? address.port : port;
+    const bound = typeof address === "object" && address !== null ? address.port : port;
     return {
         port: bound,
         requests,
         exhausted: () => exhausted,
-        chatCount: () =>
-            requests.filter((entry) => entry.path.includes("chat/completions"))
-                .length,
+        chatCount: () => requests.filter((entry) => entry.path.includes("chat/completions")).length,
         otherCount: () =>
-            requests.filter((entry) => !entry.path.includes("chat/completions"))
-                .length,
+            requests.filter((entry) => !entry.path.includes("chat/completions")).length,
         close: () =>
             new Promise<void>((resolve) => {
                 let settled = false;
@@ -343,10 +325,7 @@ export async function startProvider(
 
 /** The provider overlay redirecting a model route to the loopback port. */
 // Why use adapter-surface here: loopback provider fixture helper writes to the ServerResponse passed in; socket and timer bindings live in startProvider.
-export function overlayFor(
-    providerId: string,
-    port: number,
-): Record<string, unknown> {
+export function overlayFor(providerId: string, port: number): Record<string, unknown> {
     return {
         providers: {
             [providerId]: {

@@ -36,9 +36,7 @@ function record(overrides: Record<string, unknown> = {}): string {
 /** Sign one record body the way the plugin does. */
 function signed(overrides: Record<string, unknown> = {}, key = KEY): string {
     const body = JSON.parse(record(overrides)) as Record<string, unknown>;
-    const mac = createHmac("sha256", key)
-        .update(JSON.stringify(body), "utf8")
-        .digest("hex");
+    const mac = createHmac("sha256", key).update(JSON.stringify(body), "utf8").digest("hex");
     return JSON.stringify({ ...body, mac });
 }
 
@@ -114,10 +112,8 @@ const nativeAddOptions = (input: unknown) => ({
     dispatches: [],
 });
 
-const nativeAddVerify = (
-    hostInput: unknown,
-    signedInput: unknown = { add: ADD_STRUCT },
-) => verify([nativeAddRecord(signedInput)], nativeAddOptions(hostInput));
+const nativeAddVerify = (hostInput: unknown, signedInput: unknown = { add: ADD_STRUCT }) =>
+    verify([nativeAddRecord(signedInput)], nativeAddOptions(hostInput));
 
 /** Verify one native add record with an explicit signed result. */
 const nativeAddResultVerify = (
@@ -143,17 +139,9 @@ function creditedMetadata(
     result: ReturnType<typeof verifyOperationsJournal>,
 ): Record<string, unknown> {
     const envelope = result.credited[0]?.record.result;
-    assert.ok(
-        typeof envelope === "object" &&
-            envelope !== null &&
-            !Array.isArray(envelope),
-    );
+    assert.ok(typeof envelope === "object" && envelope !== null && !Array.isArray(envelope));
     const metadata = (envelope as Record<string, unknown>).metadata;
-    assert.ok(
-        typeof metadata === "object" &&
-            metadata !== null &&
-            !Array.isArray(metadata),
-    );
+    assert.ok(typeof metadata === "object" && metadata !== null && !Array.isArray(metadata));
     return metadata as Record<string, unknown>;
 }
 
@@ -227,9 +215,7 @@ describe("operations-journal verification", () => {
         const replay = verify([signed({ sessionID: "ses_other" })]);
 
         // Assert
-        assert.deepEqual(replay.rejected, [
-            { index: 0, reason: "unattributed" },
-        ]);
+        assert.deepEqual(replay.rejected, [{ index: 0, reason: "unattributed" }]);
     });
 
     it("rejects a record replayed from another run's call", () => {
@@ -237,9 +223,7 @@ describe("operations-journal verification", () => {
         const foreignCall = verify([signed({ callID: "call_other" })]);
 
         // Assert
-        assert.deepEqual(foreignCall.rejected, [
-            { index: 0, reason: "unattributed" },
-        ]);
+        assert.deepEqual(foreignCall.rejected, [{ index: 0, reason: "unattributed" }]);
     });
 
     it("never credits two records for one host dispatch", () => {
@@ -248,9 +232,7 @@ describe("operations-journal verification", () => {
 
         // Assert
         assert.equal(result.credited.length, 1);
-        assert.deepEqual(result.rejected, [
-            { index: 1, reason: "no-host-dispatch" },
-        ]);
+        assert.deepEqual(result.rejected, [{ index: 1, reason: "no-host-dispatch" }]);
     });
 
     it("keeps a truncated journal line explicit and credits the intact one", () => {
@@ -286,9 +268,7 @@ describe("operations-journal verification", () => {
         const result = verify([signed()], { dispatches: [] });
 
         // Assert
-        assert.deepEqual(result.rejected, [
-            { index: 0, reason: "no-host-dispatch" },
-        ]);
+        assert.deepEqual(result.rejected, [{ index: 0, reason: "no-host-dispatch" }]);
     });
 
     it("rejects a record whose surface is not a served registration", () => {
@@ -296,9 +276,7 @@ describe("operations-journal verification", () => {
         const result = verify([signed({ surface: "unknown" })]);
 
         // Assert
-        assert.deepEqual(result.rejected, [
-            { index: 0, reason: "not-served-twin" },
-        ]);
+        assert.deepEqual(result.rejected, [{ index: 0, reason: "not-served-twin" }]);
     });
 
     it("credits a native record against its own host call", () => {
@@ -353,9 +331,7 @@ describe("operations-journal verification", () => {
         const result = nativeAddVerify({ add: '{"mode":"replace",' });
 
         // Assert
-        assert.deepEqual(result.rejected, [
-            { index: 0, reason: "no-host-dispatch" },
-        ]);
+        assert.deepEqual(result.rejected, [{ index: 0, reason: "no-host-dispatch" }]);
     });
 
     it("rejects a double-encoded native add string", () => {
@@ -365,9 +341,7 @@ describe("operations-journal verification", () => {
         });
 
         // Assert
-        assert.deepEqual(result.rejected, [
-            { index: 0, reason: "no-host-dispatch" },
-        ]);
+        assert.deepEqual(result.rejected, [{ index: 0, reason: "no-host-dispatch" }]);
     });
 
     for (const [label, patch] of [
@@ -381,9 +355,7 @@ describe("operations-journal verification", () => {
             });
 
             // Assert
-            assert.deepEqual(result.rejected, [
-                { index: 0, reason: "no-host-dispatch" },
-            ]);
+            assert.deepEqual(result.rejected, [{ index: 0, reason: "no-host-dispatch" }]);
         });
     }
 
@@ -447,9 +419,7 @@ describe("operations-journal verification", () => {
         );
 
         // Assert
-        assert.deepEqual(result.rejected, [
-            { index: 0, reason: "no-host-dispatch" },
-        ]);
+        assert.deepEqual(result.rejected, [{ index: 0, reason: "no-host-dispatch" }]);
     });
 
     it("never credits two string-form records for one host dispatch", () => {
@@ -461,9 +431,7 @@ describe("operations-journal verification", () => {
 
         // Assert
         assert.equal(result.credited.length, 1);
-        assert.deepEqual(result.rejected, [
-            { index: 1, reason: "no-host-dispatch" },
-        ]);
+        assert.deepEqual(result.rejected, [{ index: 1, reason: "no-host-dispatch" }]);
     });
 
     it("does not admit a string add on the Code Mode twin surface", () => {
@@ -486,22 +454,15 @@ describe("operations-journal verification", () => {
         });
 
         // Assert
-        assert.deepEqual(result.rejected, [
-            { index: 0, reason: "no-host-dispatch" },
-        ]);
+        assert.deepEqual(result.rejected, [{ index: 0, reason: "no-host-dispatch" }]);
     });
 
     it("does not match a host object against a signed string add", () => {
         // Act: the exception is one-way; the signed bytes stay authoritative.
-        const result = nativeAddVerify(
-            { add: ADD_STRUCT },
-            { add: JSON.stringify(ADD_STRUCT) },
-        );
+        const result = nativeAddVerify({ add: ADD_STRUCT }, { add: JSON.stringify(ADD_STRUCT) });
 
         // Assert
-        assert.deepEqual(result.rejected, [
-            { index: 0, reason: "no-host-dispatch" },
-        ]);
+        assert.deepEqual(result.rejected, [{ index: 0, reason: "no-host-dispatch" }]);
     });
 
     it("credits the observed nested-only lake refusal as attribution without a write", () => {
@@ -537,9 +498,7 @@ describe("operations-journal verification", () => {
         const result = nativeAddResultVerify(hostInput, signedInput, metadata);
 
         // Assert
-        assert.deepEqual(result.rejected, [
-            { index: 0, reason: "no-host-dispatch" },
-        ]);
+        assert.deepEqual(result.rejected, [{ index: 0, reason: "no-host-dispatch" }]);
     });
 
     for (const [label, nestedLake] of [
@@ -562,11 +521,7 @@ describe("operations-journal verification", () => {
             };
 
             // Act
-            const result = nativeAddResultVerify(
-                hostInput,
-                signedInput,
-                metadata,
-            );
+            const result = nativeAddResultVerify(hostInput, signedInput, metadata);
 
             // Assert
             assert.equal(result.credited.length, 1);
@@ -593,9 +548,7 @@ describe("operations-journal verification", () => {
         const result = nativeAddResultVerify(hostInput, signedInput, metadata);
 
         // Assert
-        assert.deepEqual(result.rejected, [
-            { index: 0, reason: "no-host-dispatch" },
-        ]);
+        assert.deepEqual(result.rejected, [{ index: 0, reason: "no-host-dispatch" }]);
     });
 
     it("credits a string-form add containing a nested lake", () => {
@@ -637,9 +590,7 @@ describe("operations-journal verification", () => {
         const result = nativeAddResultVerify(hostInput, signedInput, metadata);
 
         // Assert
-        assert.deepEqual(result.rejected, [
-            { index: 0, reason: "no-host-dispatch" },
-        ]);
+        assert.deepEqual(result.rejected, [{ index: 0, reason: "no-host-dispatch" }]);
     });
 
     it("rejects an extra nested field beside the ignored lake", () => {
@@ -660,9 +611,7 @@ describe("operations-journal verification", () => {
         const result = nativeAddResultVerify(hostInput, signedInput, metadata);
 
         // Assert
-        assert.deepEqual(result.rejected, [
-            { index: 0, reason: "no-host-dispatch" },
-        ]);
+        assert.deepEqual(result.rejected, [{ index: 0, reason: "no-host-dispatch" }]);
     });
 
     it("does not normalise a nested lake already present in the signed record", () => {
@@ -686,9 +635,7 @@ describe("operations-journal verification", () => {
         const result = nativeAddResultVerify(hostInput, signedInput, metadata);
 
         // Assert
-        assert.deepEqual(result.rejected, [
-            { index: 0, reason: "no-host-dispatch" },
-        ]);
+        assert.deepEqual(result.rejected, [{ index: 0, reason: "no-host-dispatch" }]);
     });
 
     it("refuses a non-object host add", () => {
@@ -705,9 +652,7 @@ describe("operations-journal verification", () => {
         const result = nativeAddResultVerify(hostInput, signedInput, metadata);
 
         // Assert
-        assert.deepEqual(result.rejected, [
-            { index: 0, reason: "no-host-dispatch" },
-        ]);
+        assert.deepEqual(result.rejected, [{ index: 0, reason: "no-host-dispatch" }]);
     });
 
     it("refuses a non-object host input", () => {
@@ -723,9 +668,7 @@ describe("operations-journal verification", () => {
         const result = nativeAddResultVerify(null, signedInput, metadata);
 
         // Assert
-        assert.deepEqual(result.rejected, [
-            { index: 0, reason: "no-host-dispatch" },
-        ]);
+        assert.deepEqual(result.rejected, [{ index: 0, reason: "no-host-dispatch" }]);
     });
 
     // Why not use property here: the rows are the documented missing-fact shapes.
@@ -754,9 +697,7 @@ describe("operations-journal verification", () => {
             const result = verify([line], nativeAddOptions(hostInput));
 
             // Assert
-            assert.deepEqual(result.rejected, [
-                { index: 0, reason: "no-host-dispatch" },
-            ]);
+            assert.deepEqual(result.rejected, [{ index: 0, reason: "no-host-dispatch" }]);
         });
     }
 
@@ -787,9 +728,7 @@ describe("operations-journal verification", () => {
 
         // Assert
         assert.equal(result.credited.length, 1);
-        assert.deepEqual(result.rejected, [
-            { index: 1, reason: "no-host-dispatch" },
-        ]);
+        assert.deepEqual(result.rejected, [{ index: 1, reason: "no-host-dispatch" }]);
     });
 
     it("does not admit a nested lake on the Code Mode twin surface", () => {
@@ -820,9 +759,7 @@ describe("operations-journal verification", () => {
         });
 
         // Assert
-        assert.deepEqual(result.rejected, [
-            { index: 0, reason: "no-host-dispatch" },
-        ]);
+        assert.deepEqual(result.rejected, [{ index: 0, reason: "no-host-dispatch" }]);
     });
 
     it("keeps the credited signed record byte-identical", () => {

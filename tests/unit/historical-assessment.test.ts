@@ -1,12 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-    cpSync,
-    mkdtempSync,
-    readFileSync,
-    rmSync,
-    writeFileSync,
-} from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -52,15 +46,11 @@ describe("genuine v0.1.1 assessment reader", () => {
             assert.equal(entry?.historical, true);
             assert.equal(entry?.record?.evaluatorVersion, undefined);
             assert.equal(entry?.record?.evidence, undefined);
-            assert.match(
-                entry?.limitations.join("; ") ?? "",
-                /no source-evidence binding/,
-            );
+            assert.match(entry?.limitations.join("; ") ?? "", /no source-evidence binding/);
             // The fixture's ledger hash binds the exact old bytes.
             assert.equal(
-                readLedger(dir).events.find(
-                    (event) => event.event === "assessment",
-                )?.assessmentSha256,
+                readLedger(dir).events.find((event) => event.event === "assessment")
+                    ?.assessmentSha256,
                 sha256Of(entry?.record),
             );
         } finally {
@@ -73,10 +63,7 @@ describe("genuine v0.1.1 assessment reader", () => {
         const dir = root();
         try {
             const path = join(dir, "evidence", "assessments", "s1.json");
-            const value = JSON.parse(readFileSync(path, "utf8")) as Record<
-                string,
-                unknown
-            >;
+            const value = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
             value.outcome = "pass";
             writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, "utf8");
 
@@ -85,10 +72,7 @@ describe("genuine v0.1.1 assessment reader", () => {
 
             // Assert
             assert.equal(checkedSet.records[0]?.state, "conflicting");
-            assert.match(
-                checkedSet.problems.join("; "),
-                /does not match its ledger hash/,
-            );
+            assert.match(checkedSet.problems.join("; "), /does not match its ledger hash/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -117,10 +101,7 @@ describe("genuine v0.1.1 assessment reader", () => {
         const dir = root();
         try {
             const path = join(dir, "evidence", "assessments", "s1.json");
-            const record = JSON.parse(readFileSync(path, "utf8")) as Record<
-                string,
-                unknown
-            >;
+            const record = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
             record.validity = "unrun";
             writeFileSync(path, `${JSON.stringify(record, null, 2)}\n`, "utf8");
 
@@ -129,9 +110,7 @@ describe("genuine v0.1.1 assessment reader", () => {
                 .trim()
                 .split("\n")
                 .map((line) => JSON.parse(line) as Record<string, unknown>);
-            const assessment = lines.find(
-                (event) => event.event === "assessment",
-            );
+            const assessment = lines.find((event) => event.event === "assessment");
             assert.ok(assessment !== undefined);
             assessment.validity = "unrun";
             assessment.assessmentSha256 = sha256Of(record);

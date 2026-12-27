@@ -79,9 +79,7 @@ export function sourceIdentity(trialDir: string): SourceIdentity {
         toolsSha256: hashFile(join(trialDir, "tools.jsonl")),
         answerSha256: hashFile(join(trialDir, "answer.md")),
         primarySha256: hashFile(join(trialDir, "primary-check.json")),
-        journalSha256: hashFile(
-            join(trialDir, "journal", "docs-operations.jsonl"),
-        ),
+        journalSha256: hashFile(join(trialDir, "journal", "docs-operations.jsonl")),
         journalKeySha256: hashFile(join(trialDir, "journal-key.txt")),
         workspaceSha256: workspace.sha256,
         workspacePresent: workspace.present,
@@ -95,15 +93,11 @@ export function sourceIdentity(trialDir: string): SourceIdentity {
  * @param recorded The identity the assessment recorded.
  * @returns Changed artifact names; empty means the evidence is unchanged.
  */
-export function sourceIdentityProblems(
-    trialDir: string,
-    recorded: SourceIdentity,
-): string[] {
+export function sourceIdentityProblems(trialDir: string, recorded: SourceIdentity): string[] {
     const observed = sourceIdentity(trialDir);
-    return (Object.keys(observed) as Array<keyof SourceIdentity>).flatMap(
-        (field) =>
-            observed[field] === recorded[field]
-                ? []
-                : [`source evidence ${field} changed after assessment`],
+    return (Object.keys(observed) as Array<keyof SourceIdentity>).flatMap((field) =>
+        observed[field] === recorded[field]
+            ? []
+            : [`source evidence ${field} changed after assessment`],
     );
 }

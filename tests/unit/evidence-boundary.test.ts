@@ -12,18 +12,11 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-    loadPreparedManifest,
-    prepareCampaign,
-} from "../../src/campaign/prepare.ts";
+import { loadPreparedManifest, prepareCampaign } from "../../src/campaign/prepare.ts";
 import { freezeCampaign } from "../../src/campaign/freeze.ts";
 import { runCampaign, trialDirectory } from "../../src/campaign/run.ts";
 import { buildJudgePacketForSlot } from "../../src/campaign/judge.ts";
-import {
-    assessCampaign,
-    assessmentPath,
-    readAssessments,
-} from "../../src/campaign/assess.ts";
+import { assessCampaign, assessmentPath, readAssessments } from "../../src/campaign/assess.ts";
 import { readLedger } from "../../src/campaign/ledger.ts";
 import { checkedAssessments } from "../../src/evidence/assessments.ts";
 import { runCommand, type CommandResult } from "../../src/adapters/command.ts";
@@ -34,10 +27,7 @@ const FIXTURE = join(HERE, "..", "fixtures", "docs-campaign");
 const IMAGE_ID = `sha256:${"d".repeat(64)}`;
 const SENTINEL = "HOST_ONLY_REVIEW_SENTINEL";
 
-const fakeImage = async (
-    command: string,
-    args: readonly string[],
-): Promise<CommandResult> => {
+const fakeImage = async (command: string, args: readonly string[]): Promise<CommandResult> => {
     assert.equal(command, "podman");
     return args.includes("inspect")
         ? {
@@ -83,23 +73,13 @@ function trialContainer(): (plan: ContainerPlan) => Promise<CommandResult> {
         }
         const title = plan.argv[plan.argv.indexOf("--title") + 1] ?? "";
         if (title.endsWith("-useful-write")) {
-            const mount = plan.mounts.find(
-                (entry) => entry.target === "/workspace",
-            );
+            const mount = plan.mounts.find((entry) => entry.target === "/workspace");
             assert.notEqual(mount, undefined);
-            mkdirSync(
-                join((mount as { source: string }).source, "docs", "notes"),
-                {
-                    recursive: true,
-                },
-            );
+            mkdirSync(join((mount as { source: string }).source, "docs", "notes"), {
+                recursive: true,
+            });
             writeFileSync(
-                join(
-                    (mount as { source: string }).source,
-                    "docs",
-                    "notes",
-                    "otel.md",
-                ),
+                join((mount as { source: string }).source, "docs", "notes", "otel.md"),
                 "# OpenTelemetry\n\nName spans after the operation.\n",
                 "utf8",
             );
@@ -121,11 +101,7 @@ async function runRoot(): Promise<{ dir: string; root: string }> {
     cpSync(FIXTURE, dir, { recursive: true });
     const root = join(dir, "root");
     const prepared = prepareCampaign(join(dir, "campaign.json"), root);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
     const frozen = await freezeCampaign(root, fakeImage as typeof runCommand);
     assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
     const summary = await runCampaign(
@@ -159,10 +135,7 @@ describe("workspace containment at the judge boundary", () => {
         const { dir, root } = await runRoot();
         const host = external();
         temp.push(dir, host);
-        const workspace = join(
-            trialDirectory(root, "useful-write"),
-            "workspace",
-        );
+        const workspace = join(trialDirectory(root, "useful-write"), "workspace");
         rmSync(join(workspace, "docs"), { recursive: true, force: true });
         symlinkSync(host, join(workspace, "docs"));
 
@@ -196,10 +169,7 @@ describe("workspace containment at the judge boundary", () => {
 
         // Assert
         assert.equal(packet.ok, false);
-        assert.match(
-            packet.ok ? "" : packet.problems.join("; "),
-            /outside|special file/,
-        );
+        assert.match(packet.ok ? "" : packet.problems.join("; "), /outside|special file/);
     });
 
     it("refuses assessment when the workspace escapes, and never passes restraint", async () => {
@@ -217,9 +187,7 @@ describe("workspace containment at the judge boundary", () => {
         });
 
         // Assert
-        const stored = readAssessments(root).find(
-            (entry) => entry.slotId === "restraint",
-        );
+        const stored = readAssessments(root).find((entry) => entry.slotId === "restraint");
         assert.equal(stored?.validity, "invalid");
         assert.equal(stored?.outcome, "unknown");
         assert.equal(
@@ -239,15 +207,8 @@ describe("workspace containment at the judge boundary", () => {
         const packet = buildJudgePacketForSlot(root, "useful-write");
 
         // Assert
-        assert.equal(
-            packet.ok,
-            true,
-            packet.ok ? "" : packet.problems.join("; "),
-        );
-        assert.equal(
-            packet.ok && packet.packet.includes("OpenTelemetry"),
-            true,
-        );
+        assert.equal(packet.ok, true, packet.ok ? "" : packet.problems.join("; "));
+        assert.equal(packet.ok && packet.packet.includes("OpenTelemetry"), true);
     });
 
     it("still assesses an ordinary workspace", async () => {
@@ -259,9 +220,7 @@ describe("workspace containment at the judge boundary", () => {
         assessCampaign(root, { now: () => "2026-11-15T00:05:00.000Z" });
 
         // Assert
-        const stored = readAssessments(root).find(
-            (entry) => entry.slotId === "restraint",
-        );
+        const stored = readAssessments(root).find((entry) => entry.slotId === "restraint");
         assert.equal(stored?.validity, "valid");
         assert.equal(stored?.outcome, "pass");
     });
@@ -298,9 +257,7 @@ describe("assessment binds every consumed input", () => {
 
     /** The conflicts for one slot. */
     function conflicts(root: string): string {
-        const record = checked(root).records.find(
-            (entry) => entry.slotId === "useful-write",
-        );
+        const record = checked(root).records.find((entry) => entry.slotId === "useful-write");
         assert.equal(record?.state, "conflicting");
         return record?.problems.join("; ") ?? "";
     }
@@ -308,21 +265,11 @@ describe("assessment binds every consumed input", () => {
     it("detects a changed primary-check record", async () => {
         // Arrange
         const { root } = await assessed();
-        const path = join(
-            trialDirectory(root, "useful-write"),
-            "primary-check.json",
-        );
-        const value = JSON.parse(readFileSync(path, "utf8")) as Record<
-            string,
-            unknown
-        >;
+        const path = join(trialDirectory(root, "useful-write"), "primary-check.json");
+        const value = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
 
         // Act
-        writeFileSync(
-            path,
-            `${JSON.stringify({ ...value, status: "fail" }, null, 2)}\n`,
-            "utf8",
-        );
+        writeFileSync(path, `${JSON.stringify({ ...value, status: "fail" }, null, 2)}\n`, "utf8");
 
         // Assert
         assert.match(conflicts(root), /primarySha256 changed/);
@@ -333,9 +280,7 @@ describe("assessment binds every consumed input", () => {
         const { root } = await assessed();
 
         // Act
-        rmSync(
-            join(trialDirectory(root, "useful-write"), "primary-check.json"),
-        );
+        rmSync(join(trialDirectory(root, "useful-write"), "primary-check.json"));
 
         // Assert
         assert.match(conflicts(root), /primarySha256 changed/);
@@ -348,11 +293,7 @@ describe("assessment binds every consumed input", () => {
         mkdirSync(join(trial, "journal"), { recursive: true });
 
         // Act
-        writeFileSync(
-            join(trial, "journal", "docs-operations.jsonl"),
-            "{}\n",
-            "utf8",
-        );
+        writeFileSync(join(trial, "journal", "docs-operations.jsonl"), "{}\n", "utf8");
 
         // Assert
         assert.match(conflicts(root), /journalSha256 changed/);
@@ -370,11 +311,7 @@ describe("assessment binds every consumed input", () => {
         );
 
         // Act
-        writeFileSync(
-            path,
-            `${readFileSync(path, "utf8")}\nchanged after assessment\n`,
-            "utf8",
-        );
+        writeFileSync(path, `${readFileSync(path, "utf8")}\nchanged after assessment\n`, "utf8");
 
         // Assert
         assert.match(conflicts(root), /workspaceSha256 changed/);
@@ -386,9 +323,9 @@ describe("assessment binds every consumed input", () => {
         // Arrange
         const { root } = await assessed();
         // Act
-        const value = JSON.parse(
-            readFileSync(assessmentPath(root, "useful-write"), "utf8"),
-        ) as { evidence?: Record<string, unknown> };
+        const value = JSON.parse(readFileSync(assessmentPath(root, "useful-write"), "utf8")) as {
+            evidence?: Record<string, unknown>;
+        };
         // Assert
         assert.equal(typeof value.evidence?.primarySha256, "string");
         assert.equal(typeof value.evidence?.workspaceSha256, "string");

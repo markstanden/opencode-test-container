@@ -58,18 +58,8 @@ import { executePrimaryCheck, type PrimaryCheckRecord } from "./primary.ts";
 import { runShouldStop } from "./stop-policy.ts";
 import { withAdmission } from "./admission.ts";
 import { appendLedgerEvent, readLedger, startedSlots } from "./ledger.ts";
-import {
-    advanceClaim,
-    claimBudget,
-    readClaims,
-    releaseClaim,
-    type BudgetClaim,
-} from "./budget.ts";
-import {
-    loadPreparedManifest,
-    type PreparedManifest,
-    type StagedArm,
-} from "./prepare.ts";
+import { advanceClaim, claimBudget, readClaims, releaseClaim, type BudgetClaim } from "./budget.ts";
+import { loadPreparedManifest, type PreparedManifest, type StagedArm } from "./prepare.ts";
 
 /** The receipt written before any dispatch. */
 export interface LaunchReceipt {
@@ -191,18 +181,12 @@ export interface RunDeps {
 }
 
 /** Copy the arm's instruction overlays into the workspace. */
-function stageInstructions(
-    root: string,
-    arm: StagedArm,
-    workspace: string,
-): string[] {
+function stageInstructions(root: string, arm: StagedArm, workspace: string): string[] {
     const problems: string[] = [];
     for (const instruction of arm.instructions) {
         const target = join(workspace, instruction.as);
         if (existsSync(target)) {
-            problems.push(
-                `instruction ${instruction.id} collides with ${instruction.as}`,
-            );
+            problems.push(`instruction ${instruction.id} collides with ${instruction.as}`);
             continue;
         }
         mkdirSync(dirname(target), { recursive: true });
@@ -212,11 +196,7 @@ function stageInstructions(
 }
 
 /** Copy the arm's skill bundles into the read-only config home. */
-function stageSkills(
-    root: string,
-    arm: StagedArm,
-    configHome: string,
-): string[] {
+function stageSkills(root: string, arm: StagedArm, configHome: string): string[] {
     const problems: string[] = [];
     for (const skill of arm.skills) {
         const staged = stageTree(
@@ -236,9 +216,7 @@ function writeTrialEnvironment(
     campaign: Campaign,
     journal: string | null,
     passthrough: readonly string[],
-):
-    | { ok: true; envFile: string; names: string[] }
-    | { ok: false; problems: string[] } {
+): { ok: true; envFile: string; names: string[] } | { ok: false; problems: string[] } {
     const env = sessionEnv(envHost.all(), {
         configHome: CONTAINER_CONFIG_HOME,
         dataHome: "/agent-home/.local/share",
@@ -249,11 +227,10 @@ function writeTrialEnvironment(
     if (journal !== null) {
         env.DOCS_OPERATION_JOURNAL = `${CONTAINER_JOURNAL}/docs-operations.jsonl`;
         env.DOCS_OPERATION_JOURNAL_KEY = randomBytes(32).toString("hex");
-        writeFileSync(
-            join(trialDir, "journal-key.txt"),
-            env.DOCS_OPERATION_JOURNAL_KEY,
-            { encoding: "utf8", mode: 0o600 },
-        );
+        writeFileSync(join(trialDir, "journal-key.txt"), env.DOCS_OPERATION_JOURNAL_KEY, {
+            encoding: "utf8",
+            mode: 0o600,
+        });
     }
     const names = [
         "HOME",
@@ -261,9 +238,7 @@ function writeTrialEnvironment(
         "XDG_DATA_HOME",
         "XDG_CACHE_HOME",
         "OPENCODE_CONFIG_CONTENT",
-        ...(journal === null
-            ? []
-            : ["DOCS_OPERATION_JOURNAL", "DOCS_OPERATION_JOURNAL_KEY"]),
+        ...(journal === null ? [] : ["DOCS_OPERATION_JOURNAL", "DOCS_OPERATION_JOURNAL_KEY"]),
         ...passthrough,
     ];
     const problems = environmentFileProblems(env, names, passthrough);
@@ -310,8 +285,7 @@ function stageTrialPayload(
     if (skillProblems.length > 0) {
         return { ok: false, problems: skillProblems };
     }
-    const journal =
-        testCase.kind === "docs-task" ? join(trialDir, "journal") : null;
+    const journal = testCase.kind === "docs-task" ? join(trialDir, "journal") : null;
     if (journal !== null) mkdirSync(journal, { recursive: true });
     return { ok: true, workspace, configHome, journal };
 }
@@ -353,14 +327,7 @@ export function planTrial(options: {
             problems: [`arm ${slot.armId} is not in the manifest`],
         };
     }
-    const payload = stageTrialPayload(
-        root,
-        campaign,
-        armValue,
-        arm,
-        testCase,
-        trialDir,
-    );
+    const payload = stageTrialPayload(root, campaign, armValue, arm, testCase, trialDir);
     if (!payload.ok) return payload;
     const { workspace, configHome, journal } = payload;
     const configPath = join(configHome, "opencode", "opencode.json");
@@ -386,12 +353,7 @@ export function planTrial(options: {
         ...(campaign.runtime.passthroughEnv ?? []),
         ...(options.passthrough ?? []),
     ];
-    const environment = writeTrialEnvironment(
-        trialDir,
-        campaign,
-        journal,
-        passthrough,
-    );
+    const environment = writeTrialEnvironment(trialDir, campaign, journal, passthrough);
     if (!environment.ok) return environment;
     const { envFile, names } = environment;
     const plan = buildTrialPlan({
@@ -406,11 +368,7 @@ export function planTrial(options: {
         envFile,
         envNames: names,
         timeoutMs: campaign.runtime.timeoutMs,
-        name: ownedContainerName(
-            campaign.campaignId,
-            slot.slotId,
-            randomBytes(6).toString("hex"),
-        ),
+        name: ownedContainerName(campaign.campaignId, slot.slotId, randomBytes(6).toString("hex")),
         labels: {
             "otc.owner": "otc",
             "otc.campaign": campaign.campaignId,
@@ -423,10 +381,7 @@ export function planTrial(options: {
 /** Read one prepared prompt. */
 function readPrompt(root: string, caseId: string): string | null {
     try {
-        return readFileSync(
-            join(root, "prepare", "prompts", `${caseId}.txt`),
-            "utf8",
-        );
+        return readFileSync(join(root, "prepare", "prompts", `${caseId}.txt`), "utf8");
     } catch {
         return null;
     }
@@ -473,10 +428,7 @@ function placeWorkspaceAnswer(
     try {
         fd = openSync(
             target,
-            constants.O_WRONLY |
-                constants.O_CREAT |
-                constants.O_EXCL |
-                constants.O_NOFOLLOW,
+            constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | constants.O_NOFOLLOW,
             0o600,
         );
     } catch (error) {
@@ -516,11 +468,7 @@ function writeTrialEvidence(
             : `${trail.calls.map((call) => JSON.stringify(call)).join("\n")}\n`,
         "utf8",
     );
-    writeFileSync(
-        join(trialDir, "meta.json"),
-        `${JSON.stringify(meta, null, 2)}\n`,
-        "utf8",
-    );
+    writeFileSync(join(trialDir, "meta.json"), `${JSON.stringify(meta, null, 2)}\n`, "utf8");
     writeFileSync(
         join(trialDir, "usage.json"),
         `${JSON.stringify(trail.usage, null, 2)}\n`,
@@ -548,8 +496,7 @@ async function executeSlot(options: {
     primaryProblems: string[];
     primaryStatus: PrimaryCheckRecord["status"] | null;
 }> {
-    const { root, manifest, frozen, slot, planned, trialDir, execute, now } =
-        options;
+    const { root, manifest, frozen, slot, planned, trialDir, execute, now } = options;
     const startedAt = now();
     const launch: LaunchReceipt = {
         schemaVersion: 1,
@@ -560,18 +507,13 @@ async function executeSlot(options: {
         repetitionId: slot.repetitionId,
         imageId: frozen.imageId,
         promptSha256:
-            manifest.cases.find((entry) => entry.caseId === slot.caseId)
-                ?.promptSha256 ?? "unknown",
+            manifest.cases.find((entry) => entry.caseId === slot.caseId)?.promptSha256 ?? "unknown",
         configSha256: planned.configSha256,
         startedAt,
         argv: planned.argv,
         envNames: planned.plan.envNames,
     };
-    writeFileSync(
-        join(trialDir, "launch.json"),
-        `${JSON.stringify(launch, null, 2)}\n`,
-        "utf8",
-    );
+    writeFileSync(join(trialDir, "launch.json"), `${JSON.stringify(launch, null, 2)}\n`, "utf8");
     appendLedgerEvent(
         root,
         {
@@ -602,10 +544,7 @@ async function executeSlot(options: {
     const trail = decodeTrail(result.stdout);
     const integrity = captureIntegrity(result, trail);
     if (options.testCase.kind === "docs-task") {
-        const placed = placeWorkspaceAnswer(
-            join(trialDir, "workspace"),
-            trail.text,
-        );
+        const placed = placeWorkspaceAnswer(join(trialDir, "workspace"), trail.text);
         if (!placed.ok) integrity.push(placed.problem);
     }
     const usageText = `${JSON.stringify(trail.usage, null, 2)}\n`;
@@ -676,11 +615,8 @@ async function primaryStage(options: {
     primaryProblems: string[];
     primaryStatus: PrimaryCheckRecord["status"] | null;
 }> {
-    const { root, manifest, frozen, slot, testCase, trialDir, execute, now } =
-        options;
-    const preparedCase = manifest.cases.find(
-        (entry) => entry.caseId === slot.caseId,
-    );
+    const { root, manifest, frozen, slot, testCase, trialDir, execute, now } = options;
+    const preparedCase = manifest.cases.find((entry) => entry.caseId === slot.caseId);
     if (testCase.kind !== "docs-task" || testCase.primaryCheck === undefined) {
         return { primaryProblems: [], primaryStatus: null };
     }
@@ -733,16 +669,11 @@ async function primaryStage(options: {
 }
 
 /** Throw for a slot selector that the prepared schedule does not contain. */
-function refuseUnknownSelectors(
-    root: string,
-    slotIds: readonly string[] | undefined,
-): void {
+function refuseUnknownSelectors(root: string, slotIds: readonly string[] | undefined): void {
     if (slotIds === undefined) return;
     const prepared = loadPreparedManifest(root);
     if (!prepared.ok) return;
-    const known = new Set(
-        prepared.manifest.campaign.schedule.slots.map((slot) => slot.slotId),
-    );
+    const known = new Set(prepared.manifest.campaign.schedule.slots.map((slot) => slot.slotId));
     for (const slotId of slotIds) {
         if (!known.has(slotId)) throw new Error(`unknown slotId ${slotId}`);
     }
@@ -783,9 +714,7 @@ function slotPrecondition(
         return {
             ran: false,
             refused: true,
-            problems: [
-                `slot ${slot.slotId} has a trial directory without a matching ledger start`,
-            ],
+            problems: [`slot ${slot.slotId} has a trial directory without a matching ledger start`],
             stop: false,
         };
     }
@@ -818,9 +747,7 @@ async function dispatchSlot(options: {
               }
             : precondition;
     }
-    const testCase = manifest.suite.cases.find(
-        (entry) => entry.caseId === slot.caseId,
-    );
+    const testCase = manifest.suite.cases.find((entry) => entry.caseId === slot.caseId);
     const arm = armOf(manifest, slot.armId);
     if (testCase === undefined || arm === undefined) {
         return {
@@ -855,8 +782,7 @@ async function liveSlot(options: {
     execute: (plan: ContainerPlan) => Promise<CommandResult>;
     now: () => string;
 }): Promise<SlotOutcome> {
-    const { root, manifest, frozen, slot, testCase, arm, execute, now } =
-        options;
+    const { root, manifest, frozen, slot, testCase, arm, execute, now } = options;
     const trialDir = trialDirectory(root, slot.slotId);
     if (isAborted(options.signal)) {
         return cancelledOutcome(slot.slotId);
@@ -882,8 +808,7 @@ async function liveSlot(options: {
         rmSync(trialDir, { recursive: true, force: true });
         return cancelledOutcome(slot.slotId);
     }
-    if (options.signal !== undefined)
-        planned.planned.plan.signal = options.signal;
+    if (options.signal !== undefined) planned.planned.plan.signal = options.signal;
     const claim = advanceClaim(claimed.claim, "spawned", {
         stamp: slot.slotId,
         note: "trial dispatch started",
@@ -906,10 +831,7 @@ async function liveSlot(options: {
     return {
         ran: true,
         refused: false,
-        problems: [
-            ...metaProblems(slot.slotId, meta.meta),
-            ...meta.primaryProblems,
-        ],
+        problems: [...metaProblems(slot.slotId, meta.meta), ...meta.primaryProblems],
         stop: runShouldStop(manifest.campaign, {
             captureValid: meta.meta.captureValid,
             exit: meta.meta.exit,
@@ -973,9 +895,7 @@ function dryRunPlan(options: SlotPlanning): SlotOutcome {
             testCase: options.testCase,
             arm: options.arm,
             trialDir: planDirectory,
-            ...(options.passthrough === undefined
-                ? {}
-                : { passthrough: options.passthrough }),
+            ...(options.passthrough === undefined ? {} : { passthrough: options.passthrough }),
         });
         return planned.ok
             ? { ran: true, refused: false, problems: [], stop: false }
@@ -997,10 +917,7 @@ function dryRunPlan(options: SlotPlanning): SlotOutcome {
  * @param action The work performed inside the owned directory.
  * @returns The action's value after cleanup.
  */
-export function withOwnedTempDirectory<T>(
-    prefix: string,
-    action: (directory: string) => T,
-): T {
+export function withOwnedTempDirectory<T>(prefix: string, action: (directory: string) => T): T {
     const directory = mkdtempSync(join(envHost.tmpdir(), prefix));
     try {
         return action(directory);
@@ -1053,9 +970,7 @@ function claimTrial(
             outcome: {
                 ran: false,
                 refused: true,
-                problems: [
-                    "campaign is closed; no further dispatch is permitted",
-                ],
+                problems: ["campaign is closed; no further dispatch is permitted"],
                 stop: true,
             },
         };
@@ -1066,9 +981,7 @@ function claimTrial(
             outcome: {
                 ran: false,
                 refused: true,
-                problems: [
-                    `attempt ledger is malformed: ${value.problems.join("; ")}`,
-                ],
+                problems: [`attempt ledger is malformed: ${value.problems.join("; ")}`],
                 stop: true,
             },
         };
@@ -1087,9 +1000,7 @@ function claimTrial(
 }
 
 /** Stage a claimed trial; release only when nothing was dispatched. */
-function planClaimed(
-    options: SlotPlanning & { trialDir: string; claim: BudgetClaim },
-):
+function planClaimed(options: SlotPlanning & { trialDir: string; claim: BudgetClaim }):
     | {
           ok: true;
           planned: {
@@ -1109,9 +1020,7 @@ function planClaimed(
             testCase: options.testCase,
             arm: options.arm,
             trialDir: options.trialDir,
-            ...(options.passthrough === undefined
-                ? {}
-                : { passthrough: options.passthrough }),
+            ...(options.passthrough === undefined ? {} : { passthrough: options.passthrough }),
         });
     } catch (error) {
         // A throwing planner before dispatch leaves nothing worth keeping.
@@ -1151,10 +1060,7 @@ function runState(
     if (!prepared.ok) return { ok: false, problems: [prepared.problem] };
     const frozen = loadFrozen(root);
     if (!frozen.ok) return { ok: false, problems: [frozen.problem] };
-    const differences =
-        current === undefined
-            ? deliveryCheck(root)
-            : deliveryCheck(root, current);
+    const differences = current === undefined ? deliveryCheck(root) : deliveryCheck(root, current);
     if (differences.length > 0) {
         return {
             ok: false,
@@ -1165,9 +1071,7 @@ function runState(
     if (ledger.state === "malformed") {
         return {
             ok: false,
-            problems: [
-                `attempt ledger is malformed: ${ledger.problems.join("; ")}`,
-            ],
+            problems: [`attempt ledger is malformed: ${ledger.problems.join("; ")}`],
         };
     }
     if (ledger.state === "closed") {
@@ -1198,10 +1102,7 @@ interface RunInputs {
 }
 
 /** A dry run: read-only admission for every selected slot. */
-async function previewRun(
-    inputs: RunInputs,
-    budget: number,
-): Promise<RunSummary> {
+async function previewRun(inputs: RunInputs, budget: number): Promise<RunSummary> {
     const ran: string[] = [];
     const refused: string[] = [];
     const problems: string[] = [];
@@ -1244,9 +1145,7 @@ async function liveRun(inputs: RunInputs): Promise<RunSummary> {
     const problems: string[] = [];
     for (const slot of inputs.selected) {
         if (isAborted(inputs.signal)) {
-            problems.push(
-                `run cancelled before slot ${slot.slotId}; nothing was dispatched`,
-            );
+            problems.push(`run cancelled before slot ${slot.slotId}; nothing was dispatched`);
             break;
         }
         const outcome = await dispatchSlot({ ...inputs, slot, dryRun: false });
@@ -1310,10 +1209,7 @@ export async function runCampaign(
     };
     if (options.dryRun === true) {
         const used = readClaims(join(root, "evidence"), "trial").length;
-        return previewRun(
-            inputs,
-            state.manifest.campaign.budgets.trials - used,
-        );
+        return previewRun(inputs, state.manifest.campaign.budgets.trials - used);
     }
     return liveRun(inputs);
 }

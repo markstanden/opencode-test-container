@@ -36,10 +36,7 @@ const ARM_PATTERNS: Array<{ label: string; pattern: RegExp }> = [
  * @param value The inspected text.
  * @returns One finding per matched pattern, with only the matched fragment.
  */
-export function blindingFindings(
-    field: string,
-    value: string,
-): BlindingFinding[] {
+export function blindingFindings(field: string, value: string): BlindingFinding[] {
     const findings: BlindingFinding[] = [];
     for (const { label, pattern } of ARM_PATTERNS) {
         const match = pattern.exec(value);
@@ -65,8 +62,7 @@ export function trialEnvFindings(
     const findings: BlindingFinding[] = [];
     for (const [key, value] of Object.entries(env)) {
         if (
-            (key === "PLACEMENT_PLUGIN_COMMIT" ||
-                key === "PLACEMENT_PLUGIN_DIRTY") &&
+            (key === "PLACEMENT_PLUGIN_COMMIT" || key === "PLACEMENT_PLUGIN_DIRTY") &&
             value !== undefined &&
             value !== ""
         ) {
@@ -85,10 +81,7 @@ export function trialEnvFindings(
  * @param prefix The dotted path accumulated so far.
  * @returns Every exposure found in keys or values.
  */
-export function packetFindings(
-    packet: unknown,
-    prefix = "packet",
-): BlindingFinding[] {
+export function packetFindings(packet: unknown, prefix = "packet"): BlindingFinding[] {
     if (typeof packet === "string") return blindingFindings(prefix, packet);
     if (Array.isArray(packet)) {
         return packet.flatMap((entry, index) =>
@@ -114,10 +107,7 @@ function literal(text: string): string {
  * @param identity The campaign identifiers and evidence root.
  * @returns Problems; empty means the packet is arm-blind.
  */
-export function blindingProblems(
-    packet: string,
-    identity: BlindnessIdentity,
-): string[] {
+export function blindingProblems(packet: string, identity: BlindnessIdentity): string[] {
     const identifiers = [
         identity.campaignId,
         ...identity.armIds,
@@ -133,14 +123,9 @@ export function blindingProblems(
         // legitimate task prose such as "the candidate must" is preserved.
         const pattern = /[0-9-]/.test(identifier)
             ? new RegExp(`(^|[^A-Za-z0-9_-])${escaped}([^A-Za-z0-9_-]|$)`, "i")
-            : new RegExp(
-                  String.raw`(?:[/\\]${escaped}(?:[/\\]|$)|"${escaped}"|${escaped}=)`,
-              );
-        return pattern.test(packet)
-            ? [`the packet names campaign identifier ${identifier}`]
-            : [];
+            : new RegExp(String.raw`(?:[/\\]${escaped}(?:[/\\]|$)|"${escaped}"|${escaped}=)`);
+        return pattern.test(packet) ? [`the packet names campaign identifier ${identifier}`] : [];
     });
-    if (packet.includes(identity.root))
-        problems.push("the packet names the evidence root");
+    if (packet.includes(identity.root)) problems.push("the packet names the evidence root");
     return [...new Set(problems)];
 }

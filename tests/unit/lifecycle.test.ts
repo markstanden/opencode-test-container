@@ -29,10 +29,7 @@ const FIXTURE = join(HERE, "..", "fixtures", "skill-basic");
 const IMAGE_ID = `sha256:${"a".repeat(64)}`;
 
 /** A fake process adapter that resolves image identity and CLI version. */
-const fakeImage = async (
-    command: string,
-    args: readonly string[],
-): Promise<CommandResult> => {
+const fakeImage = async (command: string, args: readonly string[]): Promise<CommandResult> => {
     assert.equal(command, "podman");
     if (args.includes("inspect")) {
         return {
@@ -77,9 +74,7 @@ function skillEvent(id: string, loaded = true): string {
             state: {
                 status: "completed",
                 input: { id },
-                output: loaded
-                    ? `<skill_content name="${id}">body</skill_content>`
-                    : "",
+                output: loaded ? `<skill_content name="${id}">body</skill_content>` : "",
             },
         },
     });
@@ -141,9 +136,7 @@ function treeSnapshot(root: string): string {
                 walk(path);
             } else if (entry.isFile()) {
                 lines.push(
-                    `f ${path} ${createHash("sha256")
-                        .update(readFileSync(path))
-                        .digest("hex")}`,
+                    `f ${path} ${createHash("sha256").update(readFileSync(path)).digest("hex")}`,
                 );
             }
         }
@@ -163,20 +156,9 @@ describe("campaign lifecycle", () => {
         campaignPath = fixture.campaignPath;
         root = join(dir, "campaign-root");
         const prepared = prepareCampaign(campaignPath, root);
-        assert.equal(
-            prepared.ok,
-            true,
-            prepared.ok ? "" : prepared.problems.join("; "),
-        );
-        const frozen = await freezeCampaign(
-            root,
-            fakeImage as typeof runCommand,
-        );
-        assert.equal(
-            frozen.ok,
-            true,
-            frozen.ok ? "" : frozen.problems.join("; "),
-        );
+        assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
+        const frozen = await freezeCampaign(root, fakeImage as typeof runCommand);
+        assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
     });
 
     after(() => {
@@ -244,38 +226,17 @@ describe("campaign lifecycle", () => {
             ];
 
             // Assert
+            assert.equal(validated.ok, true, validated.ok ? "" : validated.problems.join("; "));
+            assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
             assert.equal(
-                validated.ok,
-                true,
-                validated.ok ? "" : validated.problems.join("; "),
-            );
-            assert.equal(
-                prepared.ok,
-                true,
-                prepared.ok ? "" : prepared.problems.join("; "),
-            );
-            assert.equal(
-                existsSync(
-                    join(
-                        freshRoot,
-                        "prepare",
-                        "workspaces",
-                        "positive-instrument",
-                    ),
-                ),
+                existsSync(join(freshRoot, "prepare", "workspaces", "positive-instrument")),
                 true,
             );
-            assert.equal(
-                frozen.ok,
-                true,
-                frozen.ok ? "" : frozen.problems.join("; "),
-            );
+            assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
             assert.equal(dry.ok, true, dry.problems.join("; "));
             assert.equal(dispatched.ok, true, dispatched.problems.join("; "));
             assert.equal(
-                existsSync(
-                    join(freshRoot, "evidence", "trials", "s1", "workspace"),
-                ),
+                existsSync(join(freshRoot, "evidence", "trials", "s1", "workspace")),
                 true,
                 "the materialised trial workspace should exist after dispatch",
             );
@@ -304,10 +265,7 @@ describe("campaign lifecycle", () => {
         // Assert
         assert.equal(summary.ok, true, summary.problems.join("; "));
         assert.deepEqual(summary.ran, ["s1", "s2", "s3"]);
-        assert.equal(
-            existsSync(join(root, "evidence", "trials", "s1", "meta.json")),
-            true,
-        );
+        assert.equal(existsSync(join(root, "evidence", "trials", "s1", "meta.json")), true);
     });
 
     it("refuses to relaunch a started slot", async () => {
@@ -317,11 +275,7 @@ describe("campaign lifecycle", () => {
         // Assert
         assert.equal(summary.ok, false);
         assert.deepEqual(summary.refused, ["s1", "s2", "s3"]);
-        assert.ok(
-            summary.problems.some((problem) =>
-                problem.includes("already started"),
-            ),
-        );
+        assert.ok(summary.problems.some((problem) => problem.includes("already started")));
     });
 
     it("assesses deterministic evidence without a judge", () => {
@@ -346,9 +300,7 @@ describe("campaign lifecycle", () => {
 
         // Assert
         assert.equal(assessed.ok, false);
-        assert.ok(
-            assessed.problems.some((problem) => problem.includes("immutable")),
-        );
+        assert.ok(assessed.problems.some((problem) => problem.includes("immutable")));
         writeFileSync(path, original, "utf8");
     });
 
@@ -371,9 +323,7 @@ describe("campaign lifecycle", () => {
 
         // Assert
         assert.equal(analysed.ok, false);
-        assert.ok(
-            analysed.problems.some((problem) => problem.includes("close it")),
-        );
+        assert.ok(analysed.problems.some((problem) => problem.includes("close it")));
     });
 
     it("closes idempotently", () => {
@@ -396,25 +346,14 @@ describe("campaign lifecycle", () => {
         const out = join(dir, "final-report");
 
         // Act
-        const analysed = analyseCampaign(
-            root,
-            out,
-            () => "2026-01-01T00:00:00.000Z",
-        );
+        const analysed = analyseCampaign(root, out, () => "2026-01-01T00:00:00.000Z");
 
         // Assert
-        assert.equal(
-            analysed.ok,
-            true,
-            analysed.ok ? "" : analysed.problems.join("; "),
-        );
+        assert.equal(analysed.ok, true, analysed.ok ? "" : analysed.problems.join("; "));
         if (!analysed.ok) return;
         assert.equal(analysed.report.totals.pass, 3);
         assert.equal(analysed.report.denominators.valid, 3);
-        assert.match(
-            analysed.markdown,
-            /valid denominator is pass \+ fail \(3\)/,
-        );
+        assert.match(analysed.markdown, /valid denominator is pass \+ fail \(3\)/);
         assert.equal(existsSync(join(out, "report.json")), true);
     });
 
@@ -432,9 +371,7 @@ describe("campaign lifecycle", () => {
 
         // Assert
         assert.equal(summary.ok, false);
-        assert.ok(
-            summary.problems.some((problem) => problem.includes("closed")),
-        );
+        assert.ok(summary.problems.some((problem) => problem.includes("closed")));
     });
 });
 
@@ -442,16 +379,13 @@ describe("budget refusal", () => {
     it("stops before a slot that exceeds the declared trial budget", async () => {
         // Arrange
         const fixture = fixtureCampaign();
-        const campaign = JSON.parse(
-            readFileSync(fixture.campaignPath, "utf8"),
-        ) as Record<string, unknown>;
+        const campaign = JSON.parse(readFileSync(fixture.campaignPath, "utf8")) as Record<
+            string,
+            unknown
+        >;
         const budgets = campaign.budgets as Record<string, unknown>;
         budgets.trials = 1;
-        writeFileSync(
-            fixture.campaignPath,
-            `${JSON.stringify(campaign, null, 2)}\n`,
-            "utf8",
-        );
+        writeFileSync(fixture.campaignPath, `${JSON.stringify(campaign, null, 2)}\n`, "utf8");
         const root = join(fixture.dir, "campaign-root");
 
         // Act
@@ -475,19 +409,11 @@ describe("budget refusal", () => {
         ];
 
         // Assert
-        assert.equal(
-            prepared.ok,
-            true,
-            prepared.ok ? "" : prepared.problems.join("; "),
-        );
+        assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
         assert.equal(frozen.ok, true);
         assert.equal(summary.ok, false);
         assert.deepEqual(summary.ran, ["s1"]);
-        assert.ok(
-            summary.problems.some((problem) =>
-                problem.includes("ceiling reached"),
-            ),
-        );
+        assert.ok(summary.problems.some((problem) => problem.includes("ceiling reached")));
         rmSync(fixture.dir, { recursive: true, force: true });
     });
 });

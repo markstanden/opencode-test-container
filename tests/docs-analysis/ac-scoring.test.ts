@@ -214,10 +214,7 @@ describe("validateAcJudgement", () => {
         const problems = validateAcJudgement(value, changed);
 
         // Assert
-        assert.match(
-            problems.join("; "),
-            /but a documentation document changed/,
-        );
+        assert.match(problems.join("; "), /but a documentation document changed/);
     });
 
     it("rejects a written outcome when nothing changed", () => {
@@ -262,10 +259,7 @@ describe("validateAcJudgement", () => {
         const problems = validateAcJudgement(value, changed);
 
         // Assert
-        assert.match(
-            problems.join("; "),
-            /documentationOutcome must be one of/,
-        );
+        assert.match(problems.join("; "), /documentationOutcome must be one of/);
     });
 
     it("rejects a blank reason and empty evidence together", () => {
@@ -477,9 +471,7 @@ describe("documentationScore", () => {
         // Act + Assert
         for (const [outcome, score] of Object.entries(expected)) {
             assert.equal(
-                documentationScore(
-                    outcome as Parameters<typeof documentationScore>[0],
-                ),
+                documentationScore(outcome as Parameters<typeof documentationScore>[0]),
                 score,
                 outcome,
             );
@@ -656,15 +648,9 @@ describe("summariseArm", () => {
 });
 
 describe("finalistQualifies", () => {
-    const summary = (overrides: Parameters<typeof summariseArm>[0]) =>
-        summariseArm(overrides);
+    const summary = (overrides: Parameters<typeof summariseArm>[0]) => summariseArm(overrides);
     const complete = (outcome: ScoredTrial["outcome"]) =>
-        summary([
-            trial({ outcome }),
-            trial({ outcome }),
-            trial({ outcome }),
-            trial({ outcome }),
-        ]);
+        summary([trial({ outcome }), trial({ outcome }), trial({ outcome }), trial({ outcome })]);
 
     it("qualifies a complete candidate at the threshold", () => {
         // Arrange
@@ -732,16 +718,10 @@ describe("finalistQualifies", () => {
 });
 
 describe("rankCandidates", () => {
-    const entry = (
-        arm: string,
-        outcomes: ScoredTrial["outcome"][],
-        characters: number,
-    ) => ({
+    const entry = (arm: string, outcomes: ScoredTrial["outcome"][], characters: number) => ({
         arm,
         characters,
-        summary: summariseArm(
-            outcomes.map((outcome) => trial({ arm, outcome })),
-        ),
+        summary: summariseArm(outcomes.map((outcome) => trial({ arm, outcome }))),
     });
 
     it("ranks by utility first", () => {
@@ -903,9 +883,7 @@ describe("sensitivity", () => {
         // Assert
         const baseline = cells[0];
         assert.deepEqual(baseline?.totals, {
-            A:
-                trialUtility(arms.A[0]!, declared).score +
-                trialUtility(arms.A[1]!, declared).score,
+            A: trialUtility(arms.A[0]!, declared).score + trialUtility(arms.A[1]!, declared).score,
             B: trialUtility(arms.B[0]!, declared).score,
         });
         assert.equal(baseline?.totals.A, -9);
@@ -1044,8 +1022,7 @@ describe("scenario-keyed preservation and retrieval assessment", () => {
     it("rejects a missing retrieval finding", () => {
         // Arrange
         const missing = assessment();
-        delete (missing as { retrievalApplication?: unknown })
-            .retrievalApplication;
+        delete (missing as { retrievalApplication?: unknown }).retrievalApplication;
 
         // Act
         const absent = validateAcJudgement(missing, changed, {
@@ -1053,10 +1030,7 @@ describe("scenario-keyed preservation and retrieval assessment", () => {
         });
 
         // Assert
-        assert.match(
-            absent.join("; "),
-            /retrievalApplication must be an object/,
-        );
+        assert.match(absent.join("; "), /retrievalApplication must be an object/);
     });
 
     it("rejects a malformed retrieval finding state", () => {
@@ -1068,9 +1042,6 @@ describe("scenario-keyed preservation and retrieval assessment", () => {
         );
 
         // Assert
-        assert.match(
-            badState.join("; "),
-            /retrievalApplication\.state must be one of/,
-        );
+        assert.match(badState.join("; "), /retrievalApplication\.state must be one of/);
     });
 });

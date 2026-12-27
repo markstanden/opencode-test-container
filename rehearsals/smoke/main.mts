@@ -67,12 +67,7 @@ const receipt: Record<string, unknown> = {
 type CaseLabel = "PASS" | "FAIL";
 
 /** Record one case outcome. */
-function record(
-    id: string,
-    name: string,
-    label: CaseLabel,
-    detail: string,
-): void {
+function record(id: string, name: string, label: CaseLabel, detail: string): void {
     results.push({ id, name, ok: label === "PASS", detail });
     console.log(`${label} ${id} ${name}: ${detail}`);
 }
@@ -233,20 +228,12 @@ async function testCase(
             await Promise.race([
                 body(),
                 new Promise<string>((_, reject) =>
-                    setTimeout(
-                        () => reject(new Error("case exceeded its 180s bound")),
-                        180_000,
-                    ),
+                    setTimeout(() => reject(new Error("case exceeded its 180s bound")), 180_000),
                 ),
             ]),
         );
     } catch (error) {
-        record(
-            id,
-            name,
-            "FAIL",
-            error instanceof Error ? error.message : String(error),
-        );
+        record(id, name, "FAIL", error instanceof Error ? error.message : String(error));
     }
 }
 
@@ -291,10 +278,7 @@ let installed: {
     decodeTrail: (text: string) => {
         calls: Array<{ tool: string; output: string }>;
     };
-    readContainedFile: (
-        root: string,
-        path: string,
-    ) => { ok: boolean; problem?: string };
+    readContainedFile: (root: string, path: string) => { ok: boolean; problem?: string };
     readPrimaryCheck: (
         trialDir: string,
     ) => { status: string; exit: number | null; stdout: string } | null;
@@ -313,10 +297,7 @@ let installed: {
         problems: string[];
         counts: Record<string, number>;
     };
-    analyseCampaign: (
-        root: string,
-        out: string,
-    ) => { ok: boolean; problems?: string[] };
+    analyseCampaign: (root: string, out: string) => { ok: boolean; problems?: string[] };
     judgeSandboxPlanForSlot: (
         root: string,
         slotId: string,
@@ -339,33 +320,20 @@ async function setup(): Promise<void> {
     const installedConsumer = installConsumer(tarball.tarball, work);
     binary = installedConsumer.binary;
     consumer = installedConsumer.consumer;
-    const containerData =
-        process.env.OTC_SMOKE_CONTAINER_DATA ?? join(work, "container-data");
+    const containerData = process.env.OTC_SMOKE_CONTAINER_DATA ?? join(work, "container-data");
     mkdirSync(containerData, { recursive: true });
     process.env.XDG_DATA_HOME = containerData;
     env = cliEnv(join(work, "home"), containerData);
     imageTag = createUniqueTag("image");
 
-    const adapters = await installedModule<typeof installed>(
-        consumer,
-        "adapters/podman/image.js",
-    );
+    const adapters = await installedModule<typeof installed>(consumer, "adapters/podman/image.js");
     const runtime = await installedModule<typeof installed>(
         consumer,
         "adapters/podman/container.js",
     );
-    const runModule = await installedModule<typeof installed>(
-        consumer,
-        "campaign/run.js",
-    );
-    const prepareModule = await installedModule<typeof installed>(
-        consumer,
-        "campaign/prepare.js",
-    );
-    const freezeModule = await installedModule<typeof installed>(
-        consumer,
-        "campaign/freeze.js",
-    );
+    const runModule = await installedModule<typeof installed>(consumer, "campaign/run.js");
+    const prepareModule = await installedModule<typeof installed>(consumer, "campaign/prepare.js");
+    const freezeModule = await installedModule<typeof installed>(consumer, "campaign/freeze.js");
     const eventsModule = await installedModule<typeof installed>(
         consumer,
         "adapters/opencode/events.js",
@@ -374,30 +342,15 @@ async function setup(): Promise<void> {
         consumer,
         "evidence/containment.js",
     );
-    const primaryModule = await installedModule<typeof installed>(
-        consumer,
-        "campaign/primary.js",
-    );
-    const assessModule = await installedModule<typeof installed>(
-        consumer,
-        "campaign/assess.js",
-    );
-    const closeModule = await installedModule<typeof installed>(
-        consumer,
-        "campaign/close.js",
-    );
-    const statusModule = await installedModule<typeof installed>(
-        consumer,
-        "campaign/status.js",
-    );
+    const primaryModule = await installedModule<typeof installed>(consumer, "campaign/primary.js");
+    const assessModule = await installedModule<typeof installed>(consumer, "campaign/assess.js");
+    const closeModule = await installedModule<typeof installed>(consumer, "campaign/close.js");
+    const statusModule = await installedModule<typeof installed>(consumer, "campaign/status.js");
     const reportingModule = await installedModule<typeof installed>(
         consumer,
         "reporting/report.js",
     );
-    const judgeModule = await installedModule<typeof installed>(
-        consumer,
-        "campaign/judge.js",
-    );
+    const judgeModule = await installedModule<typeof installed>(consumer, "campaign/judge.js");
     installed = {
         buildImage: adapters.buildImage,
         resolveImage: adapters.resolveImage,
@@ -428,9 +381,7 @@ async function setup(): Promise<void> {
     receipt.node = process.version;
     receipt.podman = must("podman", ["--version"]).stdout.trim();
 
-    const nodeBase =
-        process.env.OTC_SMOKE_NODE_BASE ??
-        "docker.io/library/node:26.13.0-slim";
+    const nodeBase = process.env.OTC_SMOKE_NODE_BASE ?? "docker.io/library/node:26.13.0-slim";
     const reusable = process.env.OTC_SMOKE_IMAGE;
     if (reusable !== undefined && reusable !== "") {
         imageTag = reusable;
@@ -446,16 +397,13 @@ async function setup(): Promise<void> {
         }
     }
     const resolved = await installed.resolveImage(imageTag, opencodeVersion);
-    if (!resolved.ok)
-        throw new Error(`image resolve failed: ${resolved.problem}`);
+    if (!resolved.ok) throw new Error(`image resolve failed: ${resolved.problem}`);
     imageId = resolved.image.imageId;
     receipt.imageTag = imageTag;
     receipt.imageId = imageId;
     receipt.opencodeVersion = resolved.image.opencodeVersion;
     receipt.nodeBase = nodeBase;
-    receipt.containerfileSha256 = fileSha256(
-        join(REPO, "container", "Containerfile"),
-    );
+    receipt.containerfileSha256 = fileSha256(join(REPO, "container", "Containerfile"));
 }
 
 // ---------------------------------------------------------------------------
@@ -464,19 +412,10 @@ async function setup(): Promise<void> {
 
 async function s01(): Promise<string> {
     const help = await otcMust(env, binary, ["--help"], work);
-    assert.ok(
-        /otc — an isolated test sandbox/.test(help.stdout),
-        "help output changed",
-    );
+    assert.ok(/otc — an isolated test sandbox/.test(help.stdout), "help output changed");
     const version = await otcMust(env, binary, ["--version"], work);
-    assert.ok(
-        version.stdout.trim() === receipt.packageVersion,
-        "installed version differs",
-    );
-    assert.ok(
-        imageId.startsWith("sha256:"),
-        "image did not resolve to an immutable id",
-    );
+    assert.ok(version.stdout.trim() === receipt.packageVersion, "installed version differs");
+    assert.ok(imageId.startsWith("sha256:"), "image did not resolve to an immutable id");
     return `installed ${String(receipt.packageVersion)} in a spaced path; image ${imageId.slice(0, 19)}… (${opencodeVersion})`;
 }
 
@@ -519,8 +458,7 @@ async function s02(): Promise<string> {
             return Array.isArray(entries)
                 ? entries.map(
                       (entry) =>
-                          (entry as { function?: { name?: string } }).function
-                              ?.name ?? "unknown",
+                          (entry as { function?: { name?: string } }).function?.name ?? "unknown",
                   )
                 : [];
         });
@@ -529,24 +467,14 @@ async function s02(): Promise<string> {
         `the plugin tool was not offered to the model (${offered.join(", ")})`,
     );
     const tools = readFileSync(join(trial, "tools.jsonl"), "utf8");
-    const calls = installed.decodeTrail(
-        readFileSync(join(trial, "events.jsonl"), "utf8"),
-    ).calls;
+    const calls = installed.decodeTrail(readFileSync(join(trial, "events.jsonl"), "utf8")).calls;
     const probeCall = calls.find((call) => call.tool === "otc_probe");
+    assert.ok(probeCall !== undefined, "the scripted tool call was not decoded");
     assert.ok(
-        probeCall !== undefined,
-        "the scripted tool call was not decoded",
-    );
-    assert.ok(
-        (probeCall?.output ?? "").includes(
-            "OTC_PLUGIN_TOOL_OK:OTC_PLUGIN_OPTIONS_OK:smoke",
-        ),
+        (probeCall?.output ?? "").includes("OTC_PLUGIN_TOOL_OK:OTC_PLUGIN_OPTIONS_OK:smoke"),
         "the plugin did not receive its options or the tool result was lost",
     );
-    assert.ok(
-        tools.includes("OTC_PLUGIN_TOOL_OK"),
-        "tool output is absent from tools.jsonl",
-    );
+    assert.ok(tools.includes("OTC_PLUGIN_TOOL_OK"), "tool output is absent from tools.jsonl");
     const requestText = JSON.stringify(live.requests);
     assert.ok(
         requestText.includes("OTC_SMOKE_INSTRUCTION_SENTINEL"),
@@ -572,10 +500,7 @@ function s03(): string {
         now: () => "2026-11-17T00:10:00.000Z",
     });
     assert.ok(again.ok, again.problems.join("; "));
-    assert.ok(
-        readFileSync(path, "utf8") === before,
-        "assessment retry changed bytes",
-    );
+    assert.ok(readFileSync(path, "utf8") === before, "assessment retry changed bytes");
     const closed = installed.closeCampaign(skillsRoot);
     assert.ok(closed.ok, (closed.problems ?? []).join("; "));
     const status = installed.statusOf(skillsRoot);
@@ -618,28 +543,15 @@ async function trialPlan(): Promise<Record<string, unknown>> {
 
 async function s04(): Promise<string> {
     const plan = await trialPlan();
-    const observed = await probe(
-        installed.runContainer,
-        plan,
-        "/workspace/probe.mjs",
-    );
+    const observed = await probe(installed.runContainer, plan, "/workspace/probe.mjs");
     const writes = observed.writes as Record<string, string>;
     assert.ok(writes.workspace === "ok", "the workspace was not writable");
     assert.ok(writes.tmp === "ok", "the tmp area was not writable");
     assert.ok(writes.subjects === "denied", "subjects were writable");
     assert.ok(writes.config === "denied", "the config home was writable");
-    assert.ok(
-        writes.root === "denied",
-        "the image root filesystem was writable",
-    );
-    assert.ok(
-        String(observed.uid) === String(process.getuid?.() ?? "0"),
-        "uid mapping differs",
-    );
-    assert.ok(
-        observed.caps === "0000000000000000",
-        `capabilities were ${String(observed.caps)}`,
-    );
+    assert.ok(writes.root === "denied", "the image root filesystem was writable");
+    assert.ok(String(observed.uid) === String(process.getuid?.() ?? "0"), "uid mapping differs");
+    assert.ok(observed.caps === "0000000000000000", `capabilities were ${String(observed.caps)}`);
     assert.ok(observed.noNewPrivs === "1", "no-new-privileges was not set");
     return `workspace/tmp writable; subjects/config/root denied; uid ${String(observed.uid)}; caps 0; NNP 1`;
 }
@@ -653,51 +565,31 @@ async function s05(): Promise<string> {
     const mounts = plan.mounts as Array<Record<string, unknown>>;
     const workspace = mounts.find((mount) => mount.target === "/workspace");
     assert.ok(workspace !== undefined, "trial plan has no workspace mount");
-    writeFileSync(
-        join(String(workspace!.source), "probe.mjs"),
-        HOST_PROBE,
-        "utf8",
-    );
-    const observed = await probe(
-        installed.runContainer,
-        plan,
-        "/workspace/probe.mjs",
-        {
-            mounts: [
-                ...mounts,
-                {
-                    source: hostDir,
-                    target: "/control",
-                    readOnly: true,
-                },
-            ],
-            envNames: ["HOST_SENTINEL", "PROBE_PORT"],
-            envFile: (() => {
-                const path = join(work, "probe.env");
-                writeFileSync(
-                    path,
-                    `HOST_SENTINEL=${join(hostDir, "sentinel.txt")}\nPROBE_PORT=1\n`,
-                    { mode: 0o600 },
-                );
-                return path;
-            })(),
-        },
-    );
-    assert.ok(
-        observed.hostSentinel === "denied",
-        "an absolute host path was readable",
-    );
-    assert.ok(
-        observed.mountedSentinel === sentinel,
-        "the positive control mount was not readable",
-    );
+    writeFileSync(join(String(workspace!.source), "probe.mjs"), HOST_PROBE, "utf8");
+    const observed = await probe(installed.runContainer, plan, "/workspace/probe.mjs", {
+        mounts: [
+            ...mounts,
+            {
+                source: hostDir,
+                target: "/control",
+                readOnly: true,
+            },
+        ],
+        envNames: ["HOST_SENTINEL", "PROBE_PORT"],
+        envFile: (() => {
+            const path = join(work, "probe.env");
+            writeFileSync(path, `HOST_SENTINEL=${join(hostDir, "sentinel.txt")}\nPROBE_PORT=1\n`, {
+                mode: 0o600,
+            });
+            return path;
+        })(),
+    });
+    assert.ok(observed.hostSentinel === "denied", "an absolute host path was readable");
+    assert.ok(observed.mountedSentinel === sentinel, "the positive control mount was not readable");
     // The host-side evidence boundary must refuse an escaping workspace link.
     const escape = join(String(workspace!.source), "escape");
     symlinkSync(hostDir, escape);
-    const read = installed.readContainedFile(
-        String(workspace!.source),
-        "escape/sentinel.txt",
-    );
+    const read = installed.readContainedFile(String(workspace!.source), "escape/sentinel.txt");
     assert.ok(!read.ok, "host-side containment accepted an escaping symlink");
     return "host path denied; control mount read; escaping workspace link refused on the host";
 }
@@ -709,32 +601,22 @@ async function s06(): Promise<string> {
     mkdirSync(directory, { recursive: true });
     const docs = join(FIXTURES, "docs");
     const campaign = join(directory, "campaign.json");
-    const docsCampaign = JSON.parse(
-        readFileSync(join(docs, "campaign.json"), "utf8"),
-    ) as {
+    const docsCampaign = JSON.parse(readFileSync(join(docs, "campaign.json"), "utf8")) as {
         runtime: {
             image: string;
             opencodeVersion: string;
             provider: {
                 overlay: {
-                    providers: Record<
-                        string,
-                        { settings: { baseURL: string } }
-                    >;
+                    providers: Record<string, { settings: { baseURL: string } }>;
                 };
             };
         };
     };
     docsCampaign.runtime.image = imageTag;
     docsCampaign.runtime.opencodeVersion = opencodeVersion;
-    docsCampaign.runtime.provider.overlay.providers[
-        "zai-coding-plan"
-    ]!.settings.baseURL = `http://127.0.0.1:${live.port}/v1`;
-    writeFileSync(
-        campaign,
-        `${JSON.stringify(docsCampaign, null, 2)}\n`,
-        "utf8",
-    );
+    docsCampaign.runtime.provider.overlay.providers["zai-coding-plan"]!.settings.baseURL =
+        `http://127.0.0.1:${live.port}/v1`;
+    writeFileSync(campaign, `${JSON.stringify(docsCampaign, null, 2)}\n`, "utf8");
     for (const member of ["suite.json", "workspace", "checker"]) {
         cpSync(join(docs, member), join(directory, member), {
             recursive: true,
@@ -743,54 +625,32 @@ async function s06(): Promise<string> {
     // The checker script carries the host listener port; it has no env channel.
     writeFileSync(
         join(directory, "checker", "probe.mjs"),
-        readFileSync(
-            join(directory, "checker", "probe.mjs"),
-            "utf8",
-        ).replaceAll("{{CHECKER_PORT}}", String(listener.port)),
+        readFileSync(join(directory, "checker", "probe.mjs"), "utf8").replaceAll(
+            "{{CHECKER_PORT}}",
+            String(listener.port),
+        ),
         "utf8",
     );
     const root = join(directory, "root");
     docsRoot = root;
-    await otcMust(
-        env,
-        binary,
-        ["prepare", "--campaign", campaign, "--root", root],
-        directory,
-    );
+    await otcMust(env, binary, ["prepare", "--campaign", campaign, "--root", root], directory);
     await otcMust(env, binary, ["freeze", "--root", root], directory);
     await otcMust(env, binary, ["run", "--root", root], directory);
     providerUsed += live.chatCount();
-    const record = installed.readPrimaryCheck(
-        join(root, "evidence", "trials", "checker-slot"),
-    );
+    const record = installed.readPrimaryCheck(join(root, "evidence", "trials", "checker-slot"));
     assert.ok(record !== null, "no primary-check record was written");
-    assert.ok(
-        record?.status === "pass",
-        `checker status was ${String(record?.status)}`,
-    );
+    assert.ok(record?.status === "pass", `checker status was ${String(record?.status)}`);
     const observed = parseProbe<Record<string, unknown>>(
         (record as unknown as { stdout: string }).stdout,
     );
-    assert.ok(
-        observed.canWriteLive === false,
-        "the checker wrote live workspace evidence",
-    );
-    assert.ok(
-        observed.canWritePristine === false,
-        "the checker wrote pristine evidence",
-    );
-    assert.ok(
-        observed.canWriteChecker === false,
-        "the checker wrote its own payload",
-    );
+    assert.ok(observed.canWriteLive === false, "the checker wrote live workspace evidence");
+    assert.ok(observed.canWritePristine === false, "the checker wrote pristine evidence");
+    assert.ok(observed.canWriteChecker === false, "the checker wrote its own payload");
     assert.ok(
         (observed.hasProviderCredentials as string[]).length === 0,
         "the checker received provider credentials",
     );
-    assert.ok(
-        observed.network !== "connected",
-        "the checker reached the host listener",
-    );
+    assert.ok(observed.network !== "connected", "the checker reached the host listener");
     assert.ok(
         (await tcpProbe(listener.port)) === "connected",
         "the host listener positive control failed",
@@ -798,10 +658,7 @@ async function s06(): Promise<string> {
     await listener.close();
     await live.close();
     // A real checker timeout must leave no owned checker container or env file.
-    const timeoutLive = await provider(
-        [{ kind: "text", content: "Done." }],
-        false,
-    );
+    const timeoutLive = await provider([{ kind: "text", content: "Done." }], false);
     const timeoutDir = join(work, "s06-timeout");
     const timeoutCampaign = writeDocsCampaign({
         directory: timeoutDir,
@@ -836,15 +693,8 @@ async function s06(): Promise<string> {
         `checker timeout recorded ${String(timeoutRecord?.status)}`,
     );
     assert.ok(
-        existsSync(
-            join(
-                timeoutRoot,
-                "evidence",
-                "trials",
-                "checker-slot",
-                "checker.env",
-            ),
-        ) === false,
+        existsSync(join(timeoutRoot, "evidence", "trials", "checker-slot", "checker.env")) ===
+            false,
         "the checker env file survived the timeout",
     );
     await until(
@@ -871,48 +721,23 @@ async function s07(): Promise<string> {
     const slotId = manifest.campaign.schedule.slots[0]!.slotId;
     const planDirectory = join(work, "judge-plan-s07");
     rmSync(planDirectory, { recursive: true, force: true });
-    const planned = installed.judgeSandboxPlanForSlot(
-        docsRoot,
-        slotId,
-        "attempt-001",
-        { workDirectory: planDirectory },
-    );
-    assert.ok(
-        planned.ok,
-        `judge plan refused: ${(planned.problems ?? []).join("; ")}`,
-    );
+    const planned = installed.judgeSandboxPlanForSlot(docsRoot, slotId, "attempt-001", {
+        workDirectory: planDirectory,
+    });
+    assert.ok(planned.ok, `judge plan refused: ${(planned.problems ?? []).join("; ")}`);
     const plan = planned.plan as Record<string, unknown>;
     const mounts = plan.mounts as Array<{ target: string; source: string }>;
     const workMount = mounts.find((mount) => mount.target === "/judge/work");
     assert.ok(workMount !== undefined, "judge plan has no work mount");
     writeFileSync(join(workMount!.source, "probe.mjs"), JUDGE_PROBE, "utf8");
-    const observed = await probe(
-        installed.runContainer,
-        plan,
-        "/judge/work/probe.mjs",
-    );
+    const observed = await probe(installed.runContainer, plan, "/judge/work/probe.mjs");
     assert.ok(observed.packetReadable === true, "the packet was not readable");
-    assert.ok(
-        observed.workWritable === true,
-        "the judge work area was not writable",
-    );
-    assert.ok(
-        observed.configWritable === false,
-        "the config home was writable",
-    );
+    assert.ok(observed.workWritable === true, "the judge work area was not writable");
+    assert.ok(observed.configWritable === false, "the config home was writable");
     assert.ok(observed.packetWritable === false, "the packet was writable");
-    assert.ok(
-        observed.subjectsVisible === false,
-        "subjects were visible to the judge",
-    );
-    assert.ok(
-        observed.evidenceVisible === false,
-        "the evidence root was visible to the judge",
-    );
-    assert.ok(
-        observed.journalKeyPresent === false,
-        "a trial-only journal key reached the judge",
-    );
+    assert.ok(observed.subjectsVisible === false, "subjects were visible to the judge");
+    assert.ok(observed.evidenceVisible === false, "the evidence root was visible to the judge");
+    assert.ok(observed.journalKeyPresent === false, "a trial-only journal key reached the judge");
     return "packet readable; work writable; config/packet read-only; subjects/evidence absent; journal key absent";
 }
 
@@ -965,47 +790,23 @@ async function s09(): Promise<string> {
             timeoutMs: 60_000,
         });
         const root = join(directory, "root");
-        await otcMust(
-            env,
-            binary,
-            ["prepare", "--campaign", campaign, "--root", root],
-            directory,
-        );
+        await otcMust(env, binary, ["prepare", "--campaign", campaign, "--root", root], directory);
         await otcMust(env, binary, ["freeze", "--root", root], directory);
-        const executed = await otc(
-            env,
-            binary,
-            ["run", "--root", root],
-            directory,
-        );
+        const executed = await otc(env, binary, ["run", "--root", root], directory);
         providerUsed += live.chatCount();
         await live.close();
-        const metaPath = join(
-            root,
-            "evidence",
-            "trials",
-            "smoke-slot",
-            "meta.json",
-        );
+        const metaPath = join(root, "evidence", "trials", "smoke-slot", "meta.json");
         if (existsSync(metaPath)) {
             const meta = readJson<{ captureValid: boolean }>(metaPath);
-            assert.ok(
-                meta.captureValid === false,
-                `${label} was accepted as a valid capture`,
-            );
+            assert.ok(meta.captureValid === false, `${label} was accepted as a valid capture`);
         }
         installed.assessCampaign(root);
-        const assessment = existsSync(
-            join(root, "evidence", "assessments", "smoke-slot.json"),
-        )
+        const assessment = existsSync(join(root, "evidence", "assessments", "smoke-slot.json"))
             ? readJson<{ outcome: string; validity: string }>(
                   join(root, "evidence", "assessments", "smoke-slot.json"),
               )
             : null;
-        assert.ok(
-            assessment?.outcome !== "pass",
-            `${label} produced a passing assessment`,
-        );
+        assert.ok(assessment?.outcome !== "pass", `${label} produced a passing assessment`);
         observations.push(
             `${label}: run ${String(executed.status)}, ${assessment?.validity ?? "unassessed"}`,
         );
@@ -1038,11 +839,7 @@ function tcpProbe(
 }
 
 /** Wait until a predicate holds, bounded. */
-async function until(
-    predicate: () => boolean,
-    timeoutMs: number,
-    label: string,
-): Promise<void> {
+async function until(predicate: () => boolean, timeoutMs: number, label: string): Promise<void> {
     const deadline = Date.now() + timeoutMs;
     while (Date.now() < deadline) {
         if (predicate()) return;
@@ -1057,11 +854,7 @@ async function s10(): Promise<string> {
     must("podman", ["run", "-d", "--name", control, imageId, "sleep", "60"]);
     const scripts = join(work, "long-scripts");
     mkdirSync(scripts, { recursive: true });
-    writeFileSync(
-        join(scripts, "probe.mjs"),
-        "setTimeout(() => {}, 60000)\n",
-        "utf8",
-    );
+    writeFileSync(join(scripts, "probe.mjs"), "setTimeout(() => {}, 60000)\n", "utf8");
     const name = `otc-smoke-timeout-${process.pid}`;
     ownedContainers.push(name);
     const result = (await installed.runContainer({
@@ -1078,10 +871,7 @@ async function s10(): Promise<string> {
     })) as { timedOut: boolean };
     assert.ok(result.timedOut === true, "the long probe did not time out");
     const gone = run("podman", ["container", "exists", name]);
-    assert.ok(
-        gone.status !== 0,
-        "the owned container survived timeout cleanup",
-    );
+    assert.ok(gone.status !== 0, "the owned container survived timeout cleanup");
     const survives = run("podman", ["container", "exists", control]);
     assert.ok(survives.status === 0, "cleanup touched an unrelated container");
     must("podman", ["rm", "-f", control]);
@@ -1098,12 +888,7 @@ async function s10(): Promise<string> {
         timeoutMs: 300_000,
     });
     const root = join(directory, "root");
-    await otcMust(
-        env,
-        binary,
-        ["prepare", "--campaign", campaign, "--root", root],
-        directory,
-    );
+    await otcMust(env, binary, ["prepare", "--campaign", campaign, "--root", root], directory);
     await otcMust(env, binary, ["freeze", "--root", root], directory);
     const child = spawn(binary, ["run", "--root", root], {
         cwd: directory,
@@ -1115,16 +900,7 @@ async function s10(): Promise<string> {
     });
     try {
         await until(
-            () =>
-                existsSync(
-                    join(
-                        root,
-                        "evidence",
-                        "trials",
-                        "smoke-slot",
-                        "launch.json",
-                    ),
-                ),
+            () => existsSync(join(root, "evidence", "trials", "smoke-slot", "launch.json")),
             60_000,
             "the trial launch",
         );
@@ -1133,10 +909,7 @@ async function s10(): Promise<string> {
             exited,
             new Promise<null>((done) => setTimeout(() => done(null), 60_000)),
         ]);
-        assert.ok(
-            code !== null,
-            "the cancelled CLI did not exit within the bound",
-        );
+        assert.ok(code !== null, "the cancelled CLI did not exit within the bound");
         await until(
             () => {
                 const left = run("podman", [
@@ -1167,10 +940,7 @@ async function s10(): Promise<string> {
     }
 
     // Cancellation during the primary checker must remove the checker too.
-    const checkerLive = await provider(
-        [{ kind: "text", content: "Done." }],
-        false,
-    );
+    const checkerLive = await provider([{ kind: "text", content: "Done." }], false);
     const checkerDir = join(work, "s10-checker");
     const checkerCampaign = writeDocsCampaign({
         directory: checkerDir,
@@ -1236,15 +1006,8 @@ async function s10(): Promise<string> {
             "checker cancellation cleanup",
         );
         assert.ok(
-            existsSync(
-                join(
-                    checkerRoot,
-                    "evidence",
-                    "trials",
-                    "checker-slot",
-                    "checker.env",
-                ),
-            ) === false,
+            existsSync(join(checkerRoot, "evidence", "trials", "checker-slot", "checker.env")) ===
+                false,
             "the cancelled checker left its env file",
         );
     } finally {
@@ -1258,10 +1021,7 @@ async function s11(): Promise<string> {
     const observations: string[] = [];
     for (const canary of ["CANARY_ATTEMPT_ONE", "CANARY_ATTEMPT_TWO"]) {
         const directory = join(work, `s11-${canary}`);
-        const live = await provider(
-            [{ kind: "text", content: "Done." }],
-            false,
-        );
+        const live = await provider([{ kind: "text", content: "Done." }], false);
         const campaign = writeCampaign({
             directory,
             image: imageTag,
@@ -1270,28 +1030,15 @@ async function s11(): Promise<string> {
             timeoutMs: 60_000,
         });
         const root = join(directory, "root");
-        await otcMust(
-            env,
-            binary,
-            ["prepare", "--campaign", campaign, "--root", root],
-            directory,
-        );
+        await otcMust(env, binary, ["prepare", "--campaign", campaign, "--root", root], directory);
         await otcMust(env, binary, ["freeze", "--root", root], directory);
         await otcMust(env, binary, ["run", "--root", root], directory);
         providerUsed += live.chatCount();
         await live.close();
-        const files = filesUnder(
-            join(root, "evidence", "trials", "smoke-slot", "workspace"),
-        );
+        const files = filesUnder(join(root, "evidence", "trials", "smoke-slot", "workspace"));
         const text = files.map((path) => readFileSync(path, "utf8")).join("\n");
-        const other =
-            canary === "CANARY_ATTEMPT_ONE"
-                ? "CANARY_ATTEMPT_TWO"
-                : "CANARY_ATTEMPT_ONE";
-        assert.ok(
-            !text.includes(other),
-            "a later attempt inherited a previous canary",
-        );
+        const other = canary === "CANARY_ATTEMPT_ONE" ? "CANARY_ATTEMPT_TWO" : "CANARY_ATTEMPT_ONE";
+        assert.ok(!text.includes(other), "a later attempt inherited a previous canary");
         observations.push(`${canary}: no cross-attempt state`);
     }
     return observations.join("; ");
@@ -1308,12 +1055,7 @@ async function s12(): Promise<string> {
         timeoutMs: 60_000,
     });
     const root = join(directory, "root");
-    await otcMust(
-        env,
-        binary,
-        ["prepare", "--campaign", campaign, "--root", root],
-        directory,
-    );
+    await otcMust(env, binary, ["prepare", "--campaign", campaign, "--root", root], directory);
     await otcMust(env, binary, ["freeze", "--root", root], directory);
     await otcMust(env, binary, ["run", "--root", root], directory);
     providerUsed += live.chatCount();
@@ -1325,21 +1067,12 @@ async function s12(): Promise<string> {
     value.reasons = ["tampered by S12"];
     writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, "utf8");
     const status = installed.statusOf(root);
-    assert.ok(
-        status.state === "blocked",
-        `tampered status was ${status.state}`,
-    );
+    assert.ok(status.state === "blocked", `tampered status was ${status.state}`);
     const closed = installed.closeCampaign(root);
     assert.ok(!closed.ok, "closure accepted a tampered assessment");
-    const unsafe = installed.analyseCampaign(
-        root,
-        join(root, "evidence", "report"),
-    );
+    const unsafe = installed.analyseCampaign(root, join(root, "evidence", "report"));
     assert.ok(!unsafe.ok, "reporting accepted a protected destination");
-    const safe = installed.analyseCampaign(
-        root,
-        join(root, "reports", "final"),
-    );
+    const safe = installed.analyseCampaign(root, join(root, "reports", "final"));
     assert.ok(!safe.ok, "reporting trusted tampered evidence");
     return "status blocked; closure and reporting refused the tampered record";
 }
@@ -1392,65 +1125,46 @@ async function exampleProvider(
     }
     if (!ready) {
         child.kill("SIGKILL");
-        throw new Error(
-            `example provider did not become ready: ${stderr.trim()}`,
-        );
+        throw new Error(`example provider did not become ready: ${stderr.trim()}`);
     }
     return {
         chatRequests: async () => {
             const response = await fetch(`http://127.0.0.1:${port}/health`);
-            return ((await response.json()) as { chatRequests: number })
-                .chatRequests;
+            return ((await response.json()) as { chatRequests: number }).chatRequests;
         },
         close: async () => {
             child.kill("SIGTERM");
-            await Promise.race([
-                exited,
-                new Promise<void>((done) => setTimeout(done, 5_000)),
-            ]);
+            await Promise.race([exited, new Promise<void>((done) => setTimeout(done, 5_000))]);
         },
     };
 }
 
 /** One slot's expected checked assessment from the shipped example suite. */
-function expectExampleSlot(
-    root: string,
-    slotId: string,
-    observed: string,
-): void {
+function expectExampleSlot(root: string, slotId: string, observed: string): void {
     const assessment = readJson<{
         observed: string;
         outcome: string;
         validity: string;
     }>(join(root, "evidence", "assessments", `${slotId}.json`));
-    assert.ok(
-        assessment.validity === "valid",
-        `${slotId} validity was ${assessment.validity}`,
-    );
+    assert.ok(assessment.validity === "valid", `${slotId} validity was ${assessment.validity}`);
     assert.ok(
         assessment.observed === observed,
         `${slotId} observed ${assessment.observed}, expected ${observed}`,
     );
-    assert.ok(
-        assessment.outcome === "pass",
-        `${slotId} outcome was ${assessment.outcome}`,
-    );
+    assert.ok(assessment.outcome === "pass", `${slotId} outcome was ${assessment.outcome}`);
 }
 
 /** The last non-null finish reason from one streamed provider response. */
 async function streamedFinish(port: number, prompt: string): Promise<string> {
-    const response = await fetch(
-        `http://127.0.0.1:${port}/v1/chat/completions`,
-        {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({
-                model: "probe",
-                stream: true,
-                messages: [{ role: "user", content: prompt }],
-            }),
-        },
-    );
+    const response = await fetch(`http://127.0.0.1:${port}/v1/chat/completions`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+            model: "probe",
+            stream: true,
+            messages: [{ role: "user", content: prompt }],
+        }),
+    });
     const text = await response.text();
     const reasons = [...text.matchAll(/"finish_reason":"([a-z_]+)"/g)].map(
         (match) => match[1] ?? "",
@@ -1471,13 +1185,7 @@ async function s13(): Promise<string> {
     const base = join(work, "s13");
     const examples = join(base, "examples");
     cpSync(
-        join(
-            consumer,
-            "node_modules",
-            "@markstanden",
-            "opencode-test-container",
-            "examples",
-        ),
+        join(consumer, "node_modules", "@markstanden", "opencode-test-container", "examples"),
         examples,
         { recursive: true },
     );
@@ -1490,10 +1198,7 @@ async function s13(): Promise<string> {
             image: string;
             provider: {
                 overlay: {
-                    providers: Record<
-                        string,
-                        { settings: { baseURL: string } }
-                    >;
+                    providers: Record<string, { settings: { baseURL: string } }>;
                 };
             };
         };
@@ -1501,10 +1206,7 @@ async function s13(): Promise<string> {
     const borrowed = await reservePort();
     const port = borrowed.port;
     await borrowed.close();
-    const live = await exampleProvider(
-        port,
-        join(skills, "provider-plan.json"),
-    );
+    const live = await exampleProvider(port, join(skills, "provider-plan.json"));
     const neutral = join(base, "consumer-cwd");
     mkdirSync(neutral, { recursive: true });
     try {
@@ -1518,31 +1220,21 @@ async function s13(): Promise<string> {
             "a streamed tool turn did not finish with tool_calls",
         );
         assert.ok(
-            (await streamedFinish(
-                port,
-                "Rename the local variable total to subtotal.",
-            )) === "stop",
+            (await streamedFinish(port, "Rename the local variable total to subtotal.")) === "stop",
             "a streamed text turn did not finish with stop",
         );
 
         campaign.runtime.image = imageTag;
-        campaign.runtime.provider.overlay.providers[
-            "zai-coding-plan"
-        ]!.settings.baseURL = `http://127.0.0.1:${port}/v1`;
-        campaign.schedule.slots = s13Slots.map(
-            ([slotId, caseId, repetitionId]) => ({
-                slotId,
-                caseId,
-                armId: "skill-only",
-                repetitionId,
-            }),
-        );
+        campaign.runtime.provider.overlay.providers["zai-coding-plan"]!.settings.baseURL =
+            `http://127.0.0.1:${port}/v1`;
+        campaign.schedule.slots = s13Slots.map(([slotId, caseId, repetitionId]) => ({
+            slotId,
+            caseId,
+            armId: "skill-only",
+            repetitionId,
+        }));
         campaign.budgets.trials = s13Slots.length;
-        writeFileSync(
-            campaignPath,
-            `${JSON.stringify(campaign, null, 2)}\n`,
-            "utf8",
-        );
+        writeFileSync(campaignPath, `${JSON.stringify(campaign, null, 2)}\n`, "utf8");
 
         const root = join(base, "root");
         await otcMust(
@@ -1561,20 +1253,11 @@ async function s13(): Promise<string> {
             expectExampleSlot(
                 root,
                 slotId,
-                caseId === "positive-instrument"
-                    ? "target-activation"
-                    : "no-invocation",
+                caseId === "positive-instrument" ? "target-activation" : "no-invocation",
             );
         }
         const fixture = readFileSync(
-            join(
-                root,
-                "evidence",
-                "trials",
-                "pos-r0",
-                "workspace",
-                "package.json",
-            ),
+            join(root, "evidence", "trials", "pos-r0", "workspace", "package.json"),
             "utf8",
         );
         assert.ok(

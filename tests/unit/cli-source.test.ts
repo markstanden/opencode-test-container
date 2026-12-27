@@ -1,11 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-    COMMANDS,
-    USAGE,
-    parseArgs,
-    parseArgsWithDefaults,
-} from "../../src/cli/otc.ts";
+import { COMMANDS, USAGE, parseArgs, parseArgsWithDefaults } from "../../src/cli/otc.ts";
 
 describe("CLI source surface", () => {
     it("parses repeatable and comma-separated slot selectors", () => {
@@ -28,9 +23,7 @@ describe("CLI source surface", () => {
 
     it("keeps every documented command dispatchable", () => {
         // Act
-        const documented = COMMANDS.filter((command) =>
-            USAGE.includes(command),
-        );
+        const documented = COMMANDS.filter((command) => USAGE.includes(command));
 
         // Assert
         assert.deepEqual(documented, [...COMMANDS]);
@@ -55,8 +48,7 @@ describe("CLI source surface", () => {
         it(`refuses the malformed selector ${JSON.stringify(value)}`, () => {
             // Act / Assert
             assert.throws(
-                () =>
-                    parseArgs(["run", "--root", "/tmp/root", "--slot", value]),
+                () => parseArgs(["run", "--root", "/tmp/root", "--slot", value]),
                 /--slot/,
                 `accepted selector ${JSON.stringify(value)}`,
             );
@@ -64,14 +56,8 @@ describe("CLI source surface", () => {
     }
 
     for (const [args, pattern] of [
-        [
-            ["close", "--root", "/tmp/root", "--dry-run"],
-            /close does not accept --dry-run/,
-        ],
-        [
-            ["status", "--root", "/tmp/root", "--slot", "s1"],
-            /status does not accept --slot/,
-        ],
+        [["close", "--root", "/tmp/root", "--dry-run"], /close does not accept --dry-run/],
+        [["status", "--root", "/tmp/root", "--slot", "s1"], /status does not accept --slot/],
         [
             ["delivery-check", "--root", "/tmp/root", "--json"],
             /delivery-check does not accept --json/,

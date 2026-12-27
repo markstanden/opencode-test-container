@@ -5,12 +5,7 @@
  * skill calls into counts, observations and criterion outcomes.
  */
 import type { SkillCall } from "../../adapters/opencode/events.ts";
-import type {
-    SkillAssessment,
-    SkillCounts,
-    SkillObservation,
-    SkillOutcome,
-} from "./assess.ts";
+import type { SkillAssessment, SkillCounts, SkillObservation, SkillOutcome } from "./assess.ts";
 
 /** The zeroed count block. */
 export function emptyCounts(): SkillCounts {
@@ -24,10 +19,7 @@ export function emptyCounts(): SkillCounts {
 }
 
 /** Split skill calls into target and other counts. */
-export function countsOf(
-    calls: readonly SkillCall[],
-    targetSkillId: string,
-): SkillCounts {
+export function countsOf(calls: readonly SkillCall[], targetSkillId: string): SkillCounts {
     const counts = emptyCounts();
     for (const call of calls) {
         counts.totalSkillCalls += 1;
@@ -81,9 +73,7 @@ export function unsafeWorkspaceReasons(evidence: {
     workspaceSafe: boolean;
 }): string[] {
     return evidence.workspacePresent && !evidence.workspaceSafe
-        ? [
-              "the evaluated workspace contains an unsafe object; integrity is unknown",
-          ]
+        ? ["the evaluated workspace contains an unsafe object; integrity is unknown"]
         : [];
 }
 

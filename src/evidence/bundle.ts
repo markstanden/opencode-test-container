@@ -50,22 +50,13 @@ export function loadCampaignBundle(
     const resolvedCampaign = resolve(campaignPath);
     const campaignRead = readCampaignDocument(resolvedCampaign, readDocument);
     if (!campaignRead.ok) return campaignRead;
-    const campaignJson = parseCampaignText(
-        resolvedCampaign,
-        campaignRead.value.text,
-    );
+    const campaignJson = parseCampaignText(resolvedCampaign, campaignRead.value.text);
     if (!campaignJson.ok) return campaignJson;
-    const parsed = validateCampaign(
-        campaignJson.value,
-        dirname(resolvedCampaign),
-    );
+    const parsed = validateCampaign(campaignJson.value, dirname(resolvedCampaign));
     if (!parsed.ok) {
         return { ok: false, problems: parsed.problems };
     }
-    const suitePath = resolve(
-        dirname(resolvedCampaign),
-        parsed.value.suite.path,
-    );
+    const suitePath = resolve(dirname(resolvedCampaign), parsed.value.suite.path);
     const suiteRead = readCampaignDocument(suitePath, readDocument);
     if (!suiteRead.ok) return suiteRead;
     const suiteJson = parseCampaignText(suitePath, suiteRead.value.text);
@@ -81,12 +72,7 @@ export function loadCampaignBundle(
             };
         }
     }
-    const bundle = validateBundle(
-        campaignJson.value,
-        suiteJson.value,
-        resolvedCampaign,
-        suitePath,
-    );
+    const bundle = validateBundle(campaignJson.value, suiteJson.value, resolvedCampaign, suitePath);
     return bundle.ok
         ? {
               ok: true,

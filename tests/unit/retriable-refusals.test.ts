@@ -1,13 +1,6 @@
 import { after, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-    cpSync,
-    existsSync,
-    mkdtempSync,
-    readFileSync,
-    readdirSync,
-    rmSync,
-} from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,10 +23,7 @@ const IMAGE_ID = `sha256:${"d".repeat(64)}`;
 const TOKEN = "OTC_RETRY_TOKEN";
 
 /** A fake image resolver. */
-const fakeImage = async (
-    _command: string,
-    args: readonly string[],
-): Promise<CommandResult> => ({
+const fakeImage = async (_command: string, args: readonly string[]): Promise<CommandResult> => ({
     status: 0,
     signal: null,
     stdout: args.includes("inspect") ? `${IMAGE_ID}\n` : "opencode v2.2.6\n",
@@ -88,8 +78,7 @@ function docs(calls: { judge: number; trial: number }) {
                 stdout: `${textEvent(
                     JSON.stringify({
                         documentationOutcome: "none",
-                        documentationReason:
-                            "The evidence supports this outcome.",
+                        documentationReason: "The evidence supports this outcome.",
                         evidence: ["docs/notes/otel.md"],
                     }),
                 )}\n`,
@@ -123,24 +112,14 @@ async function frozen(
     cpSync(fixture, dir, { recursive: true });
     const campaignPath = join(dir, "campaign.json");
     if (mutate !== undefined) {
-        const campaign = JSON.parse(
-            readFileSync(campaignPath, "utf8"),
-        ) as Record<string, unknown>;
+        const campaign = JSON.parse(readFileSync(campaignPath, "utf8")) as Record<string, unknown>;
         mutate(campaign);
         const { writeFileSync } = await import("node:fs");
-        writeFileSync(
-            campaignPath,
-            `${JSON.stringify(campaign, null, 2)}\n`,
-            "utf8",
-        );
+        writeFileSync(campaignPath, `${JSON.stringify(campaign, null, 2)}\n`, "utf8");
     }
     const root = join(dir, "root");
     const prepared = prepareCampaign(campaignPath, root);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
     const result = await freezeCampaign(root, fakeImage as never);
     assert.equal(result.ok, true, result.ok ? "" : result.problems.join("; "));
     return { dir, root };
@@ -151,9 +130,7 @@ function names(directory: string): string[] {
     if (!existsSync(directory)) return [];
     return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
         const path = join(directory, entry.name);
-        return entry.isDirectory()
-            ? [entry.name, ...names(path)]
-            : [entry.name];
+        return entry.isDirectory() ? [entry.name, ...names(path)] : [entry.name];
     });
 }
 
@@ -183,15 +160,10 @@ describe("pre-dispatch refusal is retriable", () => {
             assert.deepEqual(refused.ran, []);
             assert.match(refused.problems.join("; "), new RegExp(TOKEN));
             assert.equal(calls.length, 0);
-            assert.equal(
-                existsSync(join(root, "evidence", "trials", "s1")),
-                false,
-            );
+            assert.equal(existsSync(join(root, "evidence", "trials", "s1")), false);
             assert.deepEqual(readClaims(join(root, "evidence"), "trial"), []);
             assert.equal(
-                readLedger(root).events.some(
-                    (event) => event.event === "trial-start",
-                ),
+                readLedger(root).events.some((event) => event.event === "trial-start"),
                 false,
             );
 
@@ -210,11 +182,7 @@ describe("pre-dispatch refusal is retriable", () => {
             const assessed = assessCampaign(root);
             assert.equal(assessed.ok, true, assessed.problems.join("; "));
             const closed = closeCampaign(root);
-            assert.equal(
-                closed.ok,
-                true,
-                closed.ok ? "" : closed.problems.join("; "),
-            );
+            assert.equal(closed.ok, true, closed.ok ? "" : closed.problems.join("; "));
         } finally {
             delete process.env[TOKEN];
             rmSync(dir, { recursive: true, force: true });
@@ -234,11 +202,7 @@ describe("pre-dispatch refusal is retriable", () => {
         const calls = { judge: 0, trial: 0 };
         process.env[TOKEN] = "safe-value";
         try {
-            const ran = await runCampaign(
-                root,
-                {},
-                { runContainer: docs(calls) },
-            );
+            const ran = await runCampaign(root, {}, { runContainer: docs(calls) });
             assert.equal(ran.ok, true, ran.problems.join("; "));
             const assessed = assessCampaign(root);
             assert.equal(assessed.ok, true, assessed.problems.join("; "));
@@ -258,15 +222,7 @@ describe("pre-dispatch refusal is retriable", () => {
             assert.equal(refused.ok, false);
             assert.equal(calls.judge, 0);
             assert.equal(
-                existsSync(
-                    join(
-                        root,
-                        "evidence",
-                        "judgements",
-                        "useful-write",
-                        "attempt-001",
-                    ),
-                ),
+                existsSync(join(root, "evidence", "judgements", "useful-write", "attempt-001")),
                 false,
             );
             assert.deepEqual(readClaims(join(root, "evidence"), "judge"), []);
@@ -282,9 +238,7 @@ describe("pre-dispatch refusal is retriable", () => {
                 "a provisional judge environment file survived",
             );
             assert.equal(
-                readLedger(root).events.some(
-                    (event) => event.event === "judge-attempt",
-                ),
+                readLedger(root).events.some((event) => event.event === "judge-attempt"),
                 false,
             );
 
@@ -300,11 +254,7 @@ describe("pre-dispatch refusal is retriable", () => {
             assert.equal(retried.ok, true, retried.problems.join("; "));
             assert.equal(calls.judge, 3);
             const closed = closeCampaign(root);
-            assert.equal(
-                closed.ok,
-                true,
-                closed.ok ? "" : closed.problems.join("; "),
-            );
+            assert.equal(closed.ok, true, closed.ok ? "" : closed.problems.join("; "));
         } finally {
             delete process.env[TOKEN];
             rmSync(dir, { recursive: true, force: true });

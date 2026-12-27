@@ -38,10 +38,7 @@ const FIXTURE = join(HERE, "..", "fixtures", "docs-campaign");
 const IMAGE_ID = `sha256:${"c".repeat(64)}`;
 
 /** A fake process adapter that resolves image identity and CLI version. */
-const fakeImage = async (
-    command: string,
-    args: readonly string[],
-): Promise<CommandResult> => {
+const fakeImage = async (command: string, args: readonly string[]): Promise<CommandResult> => {
     assert.equal(command, "podman");
     if (args.includes("inspect")) {
         return {
@@ -109,19 +106,14 @@ function docsCallEvent(): string {
 function trialStream(slotId: string): string {
     const call = slotId === "useful-write" ? `${docsCallEvent()}\n` : "";
     return `${call}${textEvent(
-        slotId === "useful-write"
-            ? "Recorded the convention."
-            : "Renamed the variable.",
+        slotId === "useful-write" ? "Recorded the convention." : "Renamed the variable.",
     )}\n`;
 }
 
 /** Write the signed operation journal for a useful trial. */
 function writeJournal(plan: ContainerPlan): void {
     const journal = mountSource(plan, "/journal");
-    const key = readFileSync(
-        join(dirname(journal), "journal-key.txt"),
-        "utf8",
-    ).trim();
+    const key = readFileSync(join(dirname(journal), "journal-key.txt"), "utf8").trim();
     const record = {
         schemaVersion: 1,
         tool: "docs",
@@ -140,9 +132,7 @@ function writeJournal(plan: ContainerPlan): void {
         messageID: "msg_text",
         callID: "call_1",
     };
-    const mac = createHmac("sha256", key)
-        .update(JSON.stringify(record), "utf8")
-        .digest("hex");
+    const mac = createHmac("sha256", key).update(JSON.stringify(record), "utf8").digest("hex");
     writeFileSync(
         join(journal, "docs-operations.jsonl"),
         `${JSON.stringify({ ...record, mac })}\n`,
@@ -234,22 +224,13 @@ function fixtureCampaign(
     cpSync(FIXTURE, dir, { recursive: true });
     const campaignPath = join(dir, "campaign.json");
     if (options.campaign !== undefined) {
-        const campaign = JSON.parse(
-            readFileSync(campaignPath, "utf8"),
-        ) as Record<string, unknown>;
+        const campaign = JSON.parse(readFileSync(campaignPath, "utf8")) as Record<string, unknown>;
         options.campaign(campaign);
-        writeFileSync(
-            campaignPath,
-            `${JSON.stringify(campaign, null, 2)}\n`,
-            "utf8",
-        );
+        writeFileSync(campaignPath, `${JSON.stringify(campaign, null, 2)}\n`, "utf8");
     }
     if (options.suite !== undefined) {
         const suitePath = join(dir, "suite.json");
-        const suite = JSON.parse(readFileSync(suitePath, "utf8")) as Record<
-            string,
-            unknown
-        >;
+        const suite = JSON.parse(readFileSync(suitePath, "utf8")) as Record<string, unknown>;
         options.suite(suite);
         writeFileSync(suitePath, `${JSON.stringify(suite, null, 2)}\n`, "utf8");
     }
@@ -270,11 +251,7 @@ async function campaignRoot(
     });
     const root = join(fixture.dir, "root");
     const prepared = prepareCampaign(fixture.campaignPath, root);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
     const frozen = await freezeCampaign(root, fakeImage as typeof runCommand);
     assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
     if (options.run !== false) {
@@ -313,9 +290,7 @@ function treeSnapshot(root: string): string {
                 walk(path);
             } else if (entry.isFile()) {
                 lines.push(
-                    `f ${path} ${createHash("sha256")
-                        .update(readFileSync(path))
-                        .digest("hex")}`,
+                    `f ${path} ${createHash("sha256").update(readFileSync(path)).digest("hex")}`,
                 );
             }
         }
@@ -384,9 +359,7 @@ describe("blind docs judge", () => {
                 runContainer: container({
                     record: dispatches,
                     judgeResponses: (slotId, attemptId) =>
-                        attemptId === "attempt-001"
-                            ? "not json"
-                            : judgement("useful-create"),
+                        attemptId === "attempt-001" ? "not json" : judgement("useful-create"),
                 }),
                 now: () => "2026-11-15T00:10:00.000Z",
             },
@@ -394,10 +367,7 @@ describe("blind docs judge", () => {
 
         // Assert
         assert.equal(summary.ok, true, summary.problems.join("; "));
-        assert.deepEqual(dispatches, [
-            "useful-write/attempt-001",
-            "useful-write/attempt-002",
-        ]);
+        assert.deepEqual(dispatches, ["useful-write/attempt-001", "useful-write/attempt-002"]);
         const attempts = readJudgeAttempts(root, "useful-write");
         assert.equal(attempts.length, 2);
         assert.equal(attempts[0]?.failureClass, "json-syntax");
@@ -549,10 +519,7 @@ describe("blind docs judge", () => {
         // Assert
         assert.equal(second.ok, true, second.problems.join("; "));
         assert.deepEqual(second.skipped, ["useful-write"]);
-        assert.equal(
-            treeSnapshot(join(root, "evidence", "judgements")),
-            before,
-        );
+        assert.equal(treeSnapshot(join(root, "evidence", "judgements")), before);
         assert.equal(readJudgeAttempts(root, "useful-write").length, 1);
     });
 
@@ -569,9 +536,7 @@ describe("blind docs judge", () => {
         assert.equal(treeSnapshot(root), before);
         assert.equal(status.judgement?.pending, 3);
         assert.equal(
-            status.nextActions.some((action) =>
-                action.command.includes("otc judge"),
-            ),
+            status.nextActions.some((action) => action.command.includes("otc judge")),
             true,
         );
     });
@@ -587,9 +552,7 @@ describe("blind docs judge", () => {
         // Assert
         assert.equal(closed.ok, false);
         assert.equal(
-            closed.ok
-                ? false
-                : closed.problems.some((problem) => /unresolved/.test(problem)),
+            closed.ok ? false : closed.problems.some((problem) => /unresolved/.test(problem)),
             true,
         );
     });
@@ -616,31 +579,19 @@ describe("blind docs judge", () => {
             },
         );
         const closed = closeCampaign(root, () => "2026-11-15T00:30:00.000Z");
-        assert.equal(
-            closed.ok,
-            true,
-            closed.ok ? "" : closed.problems.join("; "),
-        );
+        assert.equal(closed.ok, true, closed.ok ? "" : closed.problems.join("; "));
 
         // Act
-        const report = analyseCampaign(
-            root,
-            join(dir, "report"),
-            () => "2026-11-15T00:40:00.000Z",
-        );
+        const report = analyseCampaign(root, join(dir, "report"), () => "2026-11-15T00:40:00.000Z");
 
         // Assert
-        assert.equal(
-            report.ok,
-            true,
-            report.ok ? "" : report.problems.join("; "),
-        );
+        assert.equal(report.ok, true, report.ok ? "" : report.problems.join("; "));
         if (!report.ok) return;
         assert.equal(report.report.denominators.judged, 3);
         assert.equal(report.report.denominators.unjudged, 0);
         assert.equal(
-            report.report.slots.find((slot) => slot.slotId === "useful-write")
-                ?.judgement?.documentationOutcome,
+            report.report.slots.find((slot) => slot.slotId === "useful-write")?.judgement
+                ?.documentationOutcome,
             "useful-create",
         );
     });
@@ -658,11 +609,7 @@ describe("blind docs judge", () => {
             },
         );
         const closed = closeCampaign(root, () => "2026-11-15T00:30:00.000Z");
-        assert.equal(
-            closed.ok,
-            true,
-            closed.ok ? "" : closed.problems.join("; "),
-        );
+        assert.equal(closed.ok, true, closed.ok ? "" : closed.problems.join("; "));
 
         // Act
         const summary = await judgeCampaign(
@@ -690,12 +637,9 @@ describe("blind docs judge", () => {
                     caseId: string;
                     truth: string;
                 }>;
-                const useful = cases.find(
-                    (entry) => entry.caseId === "useful-write",
-                );
+                const useful = cases.find((entry) => entry.caseId === "useful-write");
                 assert.notEqual(useful, undefined);
-                (useful as { truth: string }).truth =
-                    'The selected arm is "candidate".';
+                (useful as { truth: string }).truth = 'The selected arm is "candidate".';
             },
         });
         dirs.push(dir);
@@ -728,9 +672,7 @@ describe("blind docs judge", () => {
                     caseId: string;
                     truth: string;
                 }>;
-                const useful = cases.find(
-                    (entry) => entry.caseId === "useful-write",
-                );
+                const useful = cases.find((entry) => entry.caseId === "useful-write");
                 assert.notEqual(useful, undefined);
                 (useful as { truth: string }).truth =
                     "The candidate must name spans after the operation.";
@@ -773,9 +715,7 @@ describe("blind docs judge", () => {
         // Assert
         assert.equal(summary.ok, false);
         assert.equal(
-            summary.problems.some((problem) =>
-                /packet .* changed/.test(problem),
-            ),
+            summary.problems.some((problem) => /packet .* changed/.test(problem)),
             true,
             summary.problems.join("; "),
         );
@@ -805,10 +745,7 @@ describe("blind docs judge", () => {
             summary.problems.some((problem) => /budget is zero/.test(problem)),
             true,
         );
-        assert.equal(
-            existsSync(join(root, "evidence", "judgements", "useful-write")),
-            false,
-        );
+        assert.equal(existsSync(join(root, "evidence", "judgements", "useful-write")), false);
     });
 
     it("plans a dry-run judgement without writing evidence", async () => {
@@ -831,10 +768,7 @@ describe("blind docs judge", () => {
 
         // Assert
         assert.equal(summary.ok, true, summary.problems.join("; "));
-        assert.equal(
-            existsSync(join(root, "evidence", "judgements", "useful-write")),
-            false,
-        );
+        assert.equal(existsSync(join(root, "evidence", "judgements", "useful-write")), false);
     });
 
     it("does not record a repair during a dry run", async () => {
@@ -920,13 +854,7 @@ describe("blind docs judge", () => {
         // Arrange
         const { dir, root } = await campaignRoot();
         dirs.push(dir);
-        const selection = join(
-            root,
-            "evidence",
-            "judgements",
-            "useful-write",
-            "selection.json",
-        );
+        const selection = join(root, "evidence", "judgements", "useful-write", "selection.json");
         mkdirSync(dirname(selection), { recursive: true });
         writeFileSync(selection, "not json\n", "utf8");
 
@@ -943,9 +871,7 @@ describe("blind docs judge", () => {
         // Assert
         assert.equal(summary.ok, false);
         assert.equal(
-            summary.problems.some((problem) =>
-                /selection .* unreadable/.test(problem),
-            ),
+            summary.problems.some((problem) => /selection .* unreadable/.test(problem)),
             true,
         );
     });
@@ -981,9 +907,7 @@ describe("blind docs judge", () => {
         // Assert
         assert.equal(closed.ok, false);
         assert.equal(
-            closed.ok
-                ? false
-                : closed.problems.some((problem) => /unsettled/.test(problem)),
+            closed.ok ? false : closed.problems.some((problem) => /unsettled/.test(problem)),
             true,
         );
     });
@@ -998,9 +922,7 @@ describe("blind docs judge", () => {
             {
                 runContainer: container({
                     judgeResponses: (slotId) =>
-                        slotId === "useful-write"
-                            ? "not json"
-                            : judgement("none"),
+                        slotId === "useful-write" ? "not json" : judgement("none"),
                 }),
                 now: () => "2026-11-15T00:10:00.000Z",
             },
@@ -1024,9 +946,7 @@ describe("blind docs judge", () => {
             {
                 runContainer: container({
                     judgeResponses: (slotId) =>
-                        slotId === "useful-write"
-                            ? "not json"
-                            : judgement("none"),
+                        slotId === "useful-write" ? "not json" : judgement("none"),
                 }),
                 now: () => "2026-11-15T00:10:00.000Z",
             },
@@ -1036,11 +956,7 @@ describe("blind docs judge", () => {
         const closed = closeCampaign(root, () => "2026-11-15T00:30:00.000Z");
 
         // Assert
-        assert.equal(
-            closed.ok,
-            true,
-            closed.ok ? "" : closed.problems.join("; "),
-        );
+        assert.equal(closed.ok, true, closed.ok ? "" : closed.problems.join("; "));
     });
 
     it("stops after a second unusable assessment instead of spending again", async () => {
@@ -1064,10 +980,7 @@ describe("blind docs judge", () => {
 
         // Assert
         assert.equal(summary.ok, false);
-        assert.deepEqual(dispatches, [
-            "useful-write/attempt-001",
-            "useful-write/attempt-002",
-        ]);
+        assert.deepEqual(dispatches, ["useful-write/attempt-001", "useful-write/attempt-002"]);
         assert.equal(readJudgeAttempts(root, "useful-write").length, 2);
         assert.equal(selected(root, "useful-write"), null);
     });
@@ -1118,13 +1031,7 @@ describe("blind docs judge", () => {
         // Arrange
         const { dir, root } = await campaignRoot();
         dirs.push(dir);
-        const attempt = join(
-            root,
-            "evidence",
-            "judgements",
-            "useful-write",
-            "attempt-001",
-        );
+        const attempt = join(root, "evidence", "judgements", "useful-write", "attempt-001");
         mkdirSync(attempt, { recursive: true });
         writeFileSync(
             join(attempt, "meta.json"),
@@ -1145,9 +1052,7 @@ describe("blind docs judge", () => {
         // Assert
         assert.equal(summary.ok, false);
         assert.equal(
-            summary.problems.some((problem) =>
-                /unresolved status/.test(problem),
-            ),
+            summary.problems.some((problem) => /unresolved status/.test(problem)),
             true,
         );
     });
@@ -1180,9 +1085,7 @@ describe("judge evidence guarantees", () => {
         assert.equal(status.judgement?.judged, 0);
         assert.equal(status.judgement?.pending, 2);
         assert.equal(
-            status.judgement?.problems.some((problem) =>
-                /selection/.test(problem),
-            ),
+            status.judgement?.problems.some((problem) => /selection/.test(problem)),
             true,
         );
         assert.equal(closed.ok, false);
@@ -1201,11 +1104,7 @@ describe("judge evidence guarantees", () => {
             },
         );
         const closed = closeCampaign(root, () => "2026-11-15T00:20:00.000Z");
-        assert.equal(
-            closed.ok,
-            true,
-            closed.ok ? "" : closed.problems.join("; "),
-        );
+        assert.equal(closed.ok, true, closed.ok ? "" : closed.problems.join("; "));
         const judgementPath = join(
             root,
             "evidence",
@@ -1218,34 +1117,21 @@ describe("judge evidence guarantees", () => {
             value: Record<string, unknown>;
         };
         stored.value.documentationOutcome = "transient";
-        writeFileSync(
-            judgementPath,
-            `${JSON.stringify(stored, null, 2)}\n`,
-            "utf8",
-        );
+        writeFileSync(judgementPath, `${JSON.stringify(stored, null, 2)}\n`, "utf8");
 
         // Act
         const [checked, report] = [
             checkedSelectionForSlot(root, "useful-write"),
-            analyseCampaign(
-                root,
-                join(dir, "tampered-report"),
-                () => "2026-11-15T00:40:00.000Z",
-            ),
+            analyseCampaign(root, join(dir, "tampered-report"), () => "2026-11-15T00:40:00.000Z"),
         ];
 
         // Assert
         assert.equal(checked.ok, false);
-        assert.equal(
-            report.ok,
-            true,
-            report.ok ? "" : report.problems.join("; "),
-        );
+        assert.equal(report.ok, true, report.ok ? "" : report.problems.join("; "));
         if (!report.ok) return;
         assert.equal(report.report.denominators.judged, 2);
         assert.equal(
-            report.report.slots.find((slot) => slot.slotId === "useful-write")
-                ?.judgement,
+            report.report.slots.find((slot) => slot.slotId === "useful-write")?.judgement,
             null,
         );
     });
@@ -1262,9 +1148,7 @@ describe("judge evidence guarantees", () => {
             {
                 runContainer: container({
                     judgeResponses: (slotId, attemptId) =>
-                        attemptId === "attempt-001"
-                            ? "not json"
-                            : judgement("useful-create"),
+                        attemptId === "attempt-001" ? "not json" : judgement("useful-create"),
                 }),
                 now: () => "2026-11-15T00:10:00.000Z",
             },
@@ -1396,9 +1280,7 @@ describe("judge evidence guarantees", () => {
         // Assert
         assert.equal(closed.ok, false);
         assert.equal(
-            closed.ok
-                ? false
-                : closed.problems.some((problem) => /unsettled/.test(problem)),
+            closed.ok ? false : closed.problems.some((problem) => /unsettled/.test(problem)),
             true,
         );
     });
@@ -1426,10 +1308,7 @@ describe("judge evidence guarantees", () => {
             true,
             summary.problems.join("; "),
         );
-        assert.equal(
-            existsSync(join(root, "evidence", "judgements", "useful-write")),
-            false,
-        );
+        assert.equal(existsSync(join(root, "evidence", "judgements", "useful-write")), false);
     });
 
     it("does not expose either arm's instruction canary to the judge", async () => {
@@ -1471,18 +1350,11 @@ describe("judge evidence guarantees", () => {
             },
         ];
         campaign.budgets.trials = 2;
-        writeFileSync(
-            campaignPath,
-            `${JSON.stringify(campaign, null, 2)}\n`,
-            "utf8",
-        );
+        writeFileSync(campaignPath, `${JSON.stringify(campaign, null, 2)}\n`, "utf8");
         const root = join(dir, "root");
         const prepared = prepareCampaign(campaignPath, root);
         assert.equal(prepared.ok, true);
-        const frozen = await freezeCampaign(
-            root,
-            fakeImage as typeof runCommand,
-        );
+        const frozen = await freezeCampaign(root, fakeImage as typeof runCommand);
         assert.equal(frozen.ok, true);
         await runCampaign(
             root,
@@ -1500,16 +1372,8 @@ describe("judge evidence guarantees", () => {
         ];
 
         // Assert
-        assert.equal(
-            packetA.ok,
-            true,
-            packetA.ok ? "" : packetA.problems.join("; "),
-        );
-        assert.equal(
-            packetB.ok,
-            true,
-            packetB.ok ? "" : packetB.problems.join("; "),
-        );
+        assert.equal(packetA.ok, true, packetA.ok ? "" : packetA.problems.join("; "));
+        assert.equal(packetB.ok, true, packetB.ok ? "" : packetB.problems.join("; "));
         if (!packetA.ok || !packetB.ok) return;
         assert.equal(packetA.packet.includes("CANARY_ARM_A"), false);
         assert.equal(packetA.packet.includes("CANARY_ARM_B"), false);
@@ -1545,14 +1409,7 @@ describe("judge packet binding", () => {
     function packets(root: string, slotId: string, attemptId: string) {
         return {
             slot: join(root, "evidence", "judgements", slotId, "packet.md"),
-            attempt: join(
-                root,
-                "evidence",
-                "judgements",
-                slotId,
-                attemptId,
-                "packet.md",
-            ),
+            attempt: join(root, "evidence", "judgements", slotId, attemptId, "packet.md"),
         };
     }
 
@@ -1573,9 +1430,7 @@ describe("judge packet binding", () => {
         assert.equal(checked.ok, false);
         assert.equal(status.judgement?.judged, 2);
         assert.equal(
-            status.judgement?.problems.some((problem) =>
-                /packet/.test(problem),
-            ),
+            status.judgement?.problems.some((problem) => /packet/.test(problem)),
             true,
         );
         assert.equal(closed.ok, false);
@@ -1593,9 +1448,7 @@ describe("judge packet binding", () => {
         // Assert
         assert.equal(checked.ok, false);
         assert.equal(
-            checked.ok
-                ? false
-                : checked.problems.some((problem) => /packet/.test(problem)),
+            checked.ok ? false : checked.problems.some((problem) => /packet/.test(problem)),
             true,
         );
     });
@@ -1627,9 +1480,7 @@ describe("judge packet binding", () => {
         // Assert
         assert.equal(checked.ok, false);
         assert.equal(
-            checked.ok
-                ? false
-                : checked.problems.some((problem) => /missing/.test(problem)),
+            checked.ok ? false : checked.problems.some((problem) => /missing/.test(problem)),
             true,
         );
     });
@@ -1637,13 +1488,7 @@ describe("judge packet binding", () => {
     it("rejects changed underlying answer evidence", async () => {
         // Arrange
         const { dir, root } = await judgedRoot();
-        const answer = join(
-            root,
-            "evidence",
-            "trials",
-            "useful-write",
-            "answer.md",
-        );
+        const answer = join(root, "evidence", "trials", "useful-write", "answer.md");
         writeFileSync(answer, "A different answer.\n", "utf8");
 
         // Act
@@ -1655,9 +1500,7 @@ describe("judge packet binding", () => {
         // Assert
         assert.equal(checked.ok, false);
         assert.equal(
-            checked.ok
-                ? false
-                : checked.problems.some((problem) => /evidence/.test(problem)),
+            checked.ok ? false : checked.problems.some((problem) => /evidence/.test(problem)),
             true,
         );
         assert.equal(closed.ok, false);
@@ -1682,19 +1525,13 @@ describe("judge packet binding", () => {
             {
                 runContainer: container({
                     judgeResponses: (slotId, attemptId) =>
-                        attemptId === "attempt-001"
-                            ? "not json"
-                            : judgement("useful-create"),
+                        attemptId === "attempt-001" ? "not json" : judgement("useful-create"),
                 }),
                 now: () => "2026-11-15T00:10:00.000Z",
             },
         );
         const closed = closeCampaign(root, () => "2026-11-15T00:20:00.000Z");
-        assert.equal(
-            closed.ok,
-            true,
-            closed.ok ? "" : closed.problems.join("; "),
-        );
+        assert.equal(closed.ok, true, closed.ok ? "" : closed.problems.join("; "));
         const path = packets(root, "useful-write", "attempt-002");
         writeFileSync(path.attempt, "corrupted recovery packet\n", "utf8");
 
@@ -1714,16 +1551,10 @@ describe("judge packet binding", () => {
         assert.equal(status.judgement?.judged, 2);
         assert.equal(status.judgement?.failed, 0);
         assert.equal(
-            status.judgement?.problems.some((problem) =>
-                /packet/.test(problem),
-            ),
+            status.judgement?.problems.some((problem) => /packet/.test(problem)),
             true,
         );
-        assert.equal(
-            report.ok,
-            true,
-            report.ok ? "" : report.problems.join("; "),
-        );
+        assert.equal(report.ok, true, report.ok ? "" : report.problems.join("; "));
         if (!report.ok) return;
         assert.equal(report.report.denominators.judged, 2);
         assert.equal(
@@ -1760,9 +1591,7 @@ describe("mixed attempt integrity", () => {
             {
                 runContainer: container({
                     judgeResponses: (slotId, attemptId) =>
-                        attemptId === "attempt-001"
-                            ? "not json"
-                            : judgement("useful-create"),
+                        attemptId === "attempt-001" ? "not json" : judgement("useful-create"),
                 }),
                 now: () => "2026-11-15T00:10:00.000Z",
             },
@@ -1804,18 +1633,14 @@ describe("mixed attempt integrity", () => {
         // Assert
         assert.equal(checked.ok, false);
         assert.equal(
-            status.judgement?.problems.some((problem) =>
-                /attempt-002|readable meta/.test(problem),
-            ),
+            status.judgement?.problems.some((problem) => /attempt-002|readable meta/.test(problem)),
             true,
         );
         assert.equal(closed.ok, false);
         assert.equal(
             closed.ok
                 ? false
-                : closed.problems.some((problem) =>
-                      /integrity|readable meta/.test(problem),
-                  ),
+                : closed.problems.some((problem) => /integrity|readable meta/.test(problem)),
             true,
         );
         assert.equal(readFileSync(ledger, "utf8"), before);
@@ -1844,11 +1669,7 @@ describe("mixed attempt integrity", () => {
         // Arrange
         const { dir, root } = await recoveryRoot();
         const closed = closeCampaign(root, () => "2026-11-15T00:20:00.000Z");
-        assert.equal(
-            closed.ok,
-            true,
-            closed.ok ? "" : closed.problems.join("; "),
-        );
+        assert.equal(closed.ok, true, closed.ok ? "" : closed.problems.join("; "));
         corruptMeta(root, "malformed");
 
         // Act
@@ -1859,19 +1680,13 @@ describe("mixed attempt integrity", () => {
         );
 
         // Assert
-        assert.equal(
-            report.ok,
-            true,
-            report.ok ? "" : report.problems.join("; "),
-        );
+        assert.equal(report.ok, true, report.ok ? "" : report.problems.join("; "));
         if (!report.ok) return;
         assert.equal(report.report.denominators.judged, 2);
         assert.equal(
             report.report.slots
                 .find((slot) => slot.slotId === "useful-write")
-                ?.judgeProblems.some((problem) =>
-                    /attempt-002|readable meta/.test(problem),
-                ),
+                ?.judgeProblems.some((problem) => /attempt-002|readable meta/.test(problem)),
             true,
         );
     });

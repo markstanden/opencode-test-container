@@ -26,26 +26,19 @@ function exampleCampaigns(): string[] {
     return readdirSync(examples, { recursive: true, withFileTypes: true })
         .filter(
             (entry) =>
-                entry.isFile() &&
-                entry.name.startsWith("campaign") &&
-                entry.name.endsWith(".json"),
+                entry.isFile() && entry.name.startsWith("campaign") && entry.name.endsWith(".json"),
         )
         .map((entry) => join(entry.parentPath, entry.name))
         .sort();
 }
 
 /** A fake process adapter that resolves image identity and CLI version. */
-const fakeImage = async (
-    command: string,
-    args: readonly string[],
-): Promise<CommandResult> => {
+const fakeImage = async (command: string, args: readonly string[]): Promise<CommandResult> => {
     assert.equal(command, "podman");
     return {
         status: 0,
         signal: null,
-        stdout: args.includes("inspect")
-            ? `${IMAGE_ID}\n`
-            : "opencode v2.2.6\n",
+        stdout: args.includes("inspect") ? `${IMAGE_ID}\n` : "opencode v2.2.6\n",
         stderr: "",
         timedOut: false,
         error: null,
@@ -53,12 +46,7 @@ const fakeImage = async (
 };
 
 /** The shipped repetition campaign, which the trigger-rate recipe starts from. */
-const repetitions = join(
-    repoRoot,
-    "examples",
-    "skills",
-    "campaign-repetitions.json",
-);
+const repetitions = join(repoRoot, "examples", "skills", "campaign-repetitions.json");
 
 describe("shipped example campaigns", () => {
     it("finds at least one campaign to validate", () => {
@@ -91,19 +79,14 @@ describe("shipped example campaigns", () => {
             if (!loaded.ok) return;
             const { campaign, suite } = loaded.value;
             const caseIds = new Set(suite.cases.map((entry) => entry.caseId));
-            const armIds = new Set(
-                campaign.subjects.map((entry) => entry.armId),
-            );
+            const armIds = new Set(campaign.subjects.map((entry) => entry.armId));
 
             for (const slot of campaign.schedule.slots) {
                 assert.ok(
                     caseIds.has(slot.caseId),
                     `${slot.slotId} names unknown case ${slot.caseId}`,
                 );
-                assert.ok(
-                    armIds.has(slot.armId),
-                    `${slot.slotId} names unknown arm ${slot.armId}`,
-                );
+                assert.ok(armIds.has(slot.armId), `${slot.slotId} names unknown arm ${slot.armId}`);
             }
             for (const arm of campaign.subjects) {
                 for (const skill of arm.skills ?? []) {
@@ -165,27 +148,10 @@ describe("shipped example workspaces", () => {
             );
 
             // Assert
-            assert.equal(
-                prepared.ok,
-                true,
-                prepared.ok ? "" : prepared.problems.join("; "),
-            );
-            const workspace = join(
-                root,
-                "prepare",
-                "workspaces",
-                "positive-instrument",
-            );
-            assert.equal(
-                readFileSync(join(workspace, "README.md"), "utf8").includes(
-                    "TODO",
-                ),
-                true,
-            );
-            assert.equal(
-                existsSync(join(workspace, "src", "checkout.ts")),
-                true,
-            );
+            assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
+            const workspace = join(root, "prepare", "workspaces", "positive-instrument");
+            assert.equal(readFileSync(join(workspace, "README.md"), "utf8").includes("TODO"), true);
+            assert.equal(existsSync(join(workspace, "src", "checkout.ts")), true);
             assert.equal(
                 existsSync(join(workspace, "AGENTS.md")),
                 false,
@@ -204,9 +170,10 @@ describe("shipped example workspaces", () => {
             const loaded = loadCampaignBundle(repetitions);
             assert.equal(loaded.ok, true);
             if (!loaded.ok) return;
-            const document = JSON.parse(
-                readFileSync(repetitions, "utf8"),
-            ) as Record<string, unknown> & {
+            const document = JSON.parse(readFileSync(repetitions, "utf8")) as Record<
+                string,
+                unknown
+            > & {
                 runtime: { provider: Record<string, unknown> };
             };
             document.runtime.provider = {
@@ -226,30 +193,20 @@ describe("shipped example workspaces", () => {
                 join(repoRoot, "examples", "skills", "suite.json"),
                 "utf8",
             );
-            writeFileSync(
-                campaignPath,
-                `${JSON.stringify(document, null, 2)}\n`,
-            );
+            writeFileSync(campaignPath, `${JSON.stringify(document, null, 2)}\n`);
             writeFileSync(suitePath, shipped);
             for (const path of ["skills", "fixtures"]) {
-                cpSync(
-                    join(repoRoot, "examples", "skills", path),
-                    join(dir, path),
-                    { recursive: true },
-                );
+                cpSync(join(repoRoot, "examples", "skills", path), join(dir, path), {
+                    recursive: true,
+                });
             }
-            const substituted = JSON.parse(
-                readFileSync(campaignPath, "utf8"),
-            ) as {
+            const substituted = JSON.parse(readFileSync(campaignPath, "utf8")) as {
                 suite: { path: string };
                 subjects: Array<{ skills: Array<{ path: string }> }>;
             };
             substituted.suite.path = "suite.json";
 
-            writeFileSync(
-                campaignPath,
-                `${JSON.stringify(substituted, null, 2)}\n`,
-            );
+            writeFileSync(campaignPath, `${JSON.stringify(substituted, null, 2)}\n`);
 
             const root = join(dir, "root");
 
@@ -275,16 +232,8 @@ describe("shipped example workspaces", () => {
                 [],
                 "the documented provider substitution must still validate",
             );
-            assert.equal(
-                prepared.ok,
-                true,
-                prepared.ok ? "" : prepared.problems.join("; "),
-            );
-            assert.equal(
-                frozen.ok,
-                true,
-                frozen.ok ? "" : frozen.problems.join("; "),
-            );
+            assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
+            assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
             assert.equal(dry.ok, true, dry.problems.join("; "));
             assert.equal(dry.ran.length, 9);
         } finally {

@@ -1,13 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-    existsSync,
-    mkdirSync,
-    mkdtempSync,
-    readFileSync,
-    rmSync,
-    writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -145,8 +138,7 @@ describe("claim receipt ownership", () => {
             });
 
             // Act
-            const advance = () =>
-                advanceClaim(claimed.claim, "closed", { note: "closed" });
+            const advance = () => advanceClaim(claimed.claim, "closed", { note: "closed" });
 
             // Assert
             assert.throws(advance, /changed ownership/);
@@ -318,10 +310,7 @@ describe("claim receipt ownership", () => {
         };
         try {
             // Act & Assert
-            assert.throws(
-                () => advanceClaim(ghost, "spawned"),
-                /claim lock failed/,
-            );
+            assert.throws(() => advanceClaim(ghost, "spawned"), /claim lock failed/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -367,10 +356,7 @@ describe("claim release lock cleanup", () => {
             // Assert
             assert.equal(released, true);
             assert.equal(existsSync(path), false);
-            assert.equal(
-                existsSync(join(root, keyLockName("trial", key))),
-                false,
-            );
+            assert.equal(existsSync(join(root, keyLockName("trial", key))), false);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }

@@ -14,9 +14,7 @@ export default {
      */
     async setup(ctx) {
         const marker =
-            typeof ctx.options?.marker === "string"
-                ? ctx.options.marker
-                : "missing-options";
+            typeof ctx.options?.marker === "string" ? ctx.options.marker : "missing-options";
         await ctx.tool.transform((editor) => {
             editor.add({
                 name: "otc_probe",
@@ -30,9 +28,7 @@ export default {
                     additionalProperties: false,
                 },
                 execute: async (input) => ({
-                    content: `OTC_PLUGIN_TOOL_OK:${marker}:${String(
-                        input.label ?? "no-label",
-                    )}`,
+                    content: `OTC_PLUGIN_TOOL_OK:${marker}:${String(input.label ?? "no-label")}`,
                 }),
             });
         });

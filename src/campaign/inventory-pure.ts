@@ -47,9 +47,7 @@ export function inventoryEntryDifferences(
     const expectedKind = kindOf(expected);
     const observedKind = kindOf(observed);
     if (expectedKind !== observedKind) {
-        problems.push(
-            `changed kind ${path} (${expectedKind} -> ${observedKind})`,
-        );
+        problems.push(`changed kind ${path} (${expectedKind} -> ${observedKind})`);
     }
     if ((expected.link ?? null) !== (observed.link ?? null)) {
         problems.push(
@@ -83,10 +81,7 @@ export function changedInventoryPaths(
     for (const [path, entry] of afterMap) {
         if (skip.has(path)) continue;
         const previous = beforeMap.get(path);
-        if (
-            previous === undefined ||
-            inventoryEntryDifferences(path, previous, entry).length > 0
-        ) {
+        if (previous === undefined || inventoryEntryDifferences(path, previous, entry).length > 0) {
             changed.add(path);
         }
     }

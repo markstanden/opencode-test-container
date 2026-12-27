@@ -2,12 +2,7 @@ import { appendLedgerEvent, readLedger, trialStarts } from "./ledger.ts";
 import { loadPreparedManifest, type PreparedManifest } from "./prepare.ts";
 import { deliveryCheck, loadFrozen } from "./freeze.ts";
 import { checkedAssessments } from "../evidence/assessments.ts";
-import {
-    checkedSelection,
-    packetIntegrityProblems,
-    policyOf,
-    readJudgeAttempts,
-} from "./judge.ts";
+import { checkedSelection, packetIntegrityProblems, policyOf, readJudgeAttempts } from "./judge.ts";
 import { judgeStateOf } from "./eligibility.ts";
 import type { RecoveryPolicy } from "../evaluators/docs/recovery.ts";
 import { readClaims } from "./budget.ts";
@@ -20,10 +15,7 @@ import { selectionPath } from "../evidence/paths.ts";
 /** Unsettled spend claims that must stop closure, or an empty list. */
 function unsettledClaims(root: string): string[] {
     return ["trial", "judge", "recovery"].flatMap((kind) =>
-        readClaims(
-            join(root, "evidence"),
-            kind as "trial" | "judge" | "recovery",
-        )
+        readClaims(join(root, "evidence"), kind as "trial" | "judge" | "recovery")
             .filter((claim) => claim.state !== "closed")
             .map((claim) => {
                 const stamp = claim.stamp === null ? "" : ` for ${claim.stamp}`;
@@ -47,10 +39,7 @@ function unresolvedJudgements(
     manifest: PreparedManifest,
     completed: ReadonlySet<string>,
     policy: RecoveryPolicy | null,
-    assessmentBySlot: ReadonlyMap<
-        string,
-        ReturnType<typeof checkedAssessments>["records"][number]
-    >,
+    assessmentBySlot: ReadonlyMap<string, ReturnType<typeof checkedAssessments>["records"][number]>,
 ): string[] {
     if (manifest.campaign.assessment.judge === undefined) return [];
     return manifest.campaign.schedule.slots.flatMap((slot) => {
@@ -103,20 +92,13 @@ function closureRefusals(
     }
     const claims = unsettledClaims(root);
     if (claims.length > 0) {
-        return [
-            `unsettled spend: ${claims.join("; ")}; closure would hide an unknown outcome`,
-        ];
+        return [`unsettled spend: ${claims.join("; ")}; closure would hide an unknown outcome`];
     }
     if (assessments.problems.length > 0) {
-        return [
-            "assessment evidence is not trustworthy",
-            ...assessments.problems,
-        ];
+        return ["assessment evidence is not trustworthy", ...assessments.problems];
     }
     const assessed = new Set(
-        assessments.records
-            .filter((entry) => entry.state === "valid")
-            .map((entry) => entry.slotId),
+        assessments.records.filter((entry) => entry.state === "valid").map((entry) => entry.slotId),
     );
     const missing = [...ended].filter((slotId) => !assessed.has(slotId));
     if (missing.length > 0) {
@@ -125,9 +107,7 @@ function closureRefusals(
         ];
     }
     const orphanDirectories = manifest.campaign.schedule.slots
-        .filter((slot) =>
-            existsSync(join(root, "evidence", "trials", slot.slotId)),
-        )
+        .filter((slot) => existsSync(join(root, "evidence", "trials", slot.slotId)))
         .filter((slot) => !ended.has(slot.slotId))
         .map((slot) => slot.slotId);
     if (orphanDirectories.length > 0) {
@@ -165,24 +145,17 @@ type AdmissionClose =
     | { kind: "closed"; closedAt: string };
 
 /** The slots whose trial reached a terminal record. */
-function endedSlots(
-    events: ReturnType<typeof readLedger>["events"],
-): Set<string> {
+function endedSlots(events: ReturnType<typeof readLedger>["events"]): Set<string> {
     return new Set(
         events
             .filter((event) => event.event === "trial-end")
-            .flatMap((event) =>
-                typeof event.slotId === "string" ? [event.slotId] : [],
-            ),
+            .flatMap((event) => (typeof event.slotId === "string" ? [event.slotId] : [])),
     );
 }
 
 /** The valid assessed-slot count for the close event. */
-function validAssessments(
-    assessments: ReturnType<typeof checkedAssessments>,
-): number {
-    return assessments.records.filter((entry) => entry.state === "valid")
-        .length;
+function validAssessments(assessments: ReturnType<typeof checkedAssessments>): number {
+    return assessments.records.filter((entry) => entry.state === "valid").length;
 }
 
 /** Close from inside the admission lock. */
@@ -208,13 +181,7 @@ function closeAdmitted(
     const starts = trialStarts(ledger.events);
     const ended = endedSlots(ledger.events);
     const assessments = checkedAssessments({ root, manifest, ledger });
-    const refusals = closureRefusals(
-        root,
-        manifest,
-        starts,
-        ended,
-        assessments,
-    );
+    const refusals = closureRefusals(root, manifest, starts, ended, assessments);
     if (refusals.length > 0) return { kind: "refuse", problems: refusals };
     const closedAt = now();
     appendLedgerEvent(
@@ -240,17 +207,12 @@ function closeAdmitted(
  * @param now Injected clock for tests.
  * @returns The closure outcome.
  */
-export function closeCampaign(
-    root: string,
-    now: () => string = clock.nowIso,
-): CloseResult {
+export function closeCampaign(root: string, now: () => string = clock.nowIso): CloseResult {
     const prepared = loadPreparedManifest(root);
     if (!prepared.ok) return { ok: false, problems: [prepared.problem] };
     const frozen = loadFrozen(root);
     if (!frozen.ok) return { ok: false, problems: [frozen.problem] };
-    const admitted = withAdmission(root, () =>
-        closeAdmitted(root, prepared.manifest, now),
-    );
+    const admitted = withAdmission(root, () => closeAdmitted(root, prepared.manifest, now));
     if (!admitted.ok) return { ok: false, problems: [admitted.problem] };
     if (admitted.value.kind === "malformed") {
         return { ok: false, problems: admitted.value.problems };

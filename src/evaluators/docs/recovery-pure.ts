@@ -27,8 +27,7 @@ export interface RecoveryPolicy {
 }
 
 /** The outcome of reading one registered policy. */
-export type PolicyParse =
-    { ok: true; policy: RecoveryPolicy } | { ok: false; problems: string[] };
+export type PolicyParse = { ok: true; policy: RecoveryPolicy } | { ok: false; problems: string[] };
 
 /** Whether a value is a plain JSON object. */
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -37,9 +36,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** A non-negative integer, or null. */
 function countOf(value: unknown): number | null {
-    return typeof value === "number" && Number.isInteger(value) && value >= 0
-        ? value
-        : null;
+    return typeof value === "number" && Number.isInteger(value) && value >= 0 ? value : null;
 }
 
 /**
@@ -115,9 +112,7 @@ function budgetProblems(value: Record<string, unknown>): string[] {
     if (total === null || total < 1) {
         problems.push("totalJudgeAttempts must be a positive integer");
     } else if (recovery !== null && total < recovery) {
-        problems.push(
-            "totalJudgeAttempts must be at least the recovery ceiling",
-        );
+        problems.push("totalJudgeAttempts must be at least the recovery ceiling");
     }
     return problems;
 }
@@ -133,9 +128,7 @@ function limitProblems(value: Record<string, unknown>): string[] {
     if (limit === null) return [];
     const count = countOf(limit);
     return count === null || count < 1
-        ? [
-              "providerRequestLimit must be null (not exposed) or a positive integer",
-          ]
+        ? ["providerRequestLimit must be null (not exposed) or a positive integer"]
         : [];
 }
 
@@ -149,8 +142,7 @@ function normalisedPolicy(value: Record<string, unknown>): RecoveryPolicy {
         maxRecoveriesPerSlot: 1,
         recoveryCeiling: countOf(value.recoveryCeiling) as number,
         totalJudgeAttempts: countOf(value.totalJudgeAttempts) as number,
-        providerRequestLimit:
-            limit === null || limit === undefined ? null : (limit as number),
+        providerRequestLimit: limit === null || limit === undefined ? null : (limit as number),
     };
 }
 

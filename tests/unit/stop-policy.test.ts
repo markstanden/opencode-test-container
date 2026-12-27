@@ -1,12 +1,6 @@
 import { after, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-    cpSync,
-    mkdtempSync,
-    readFileSync,
-    rmSync,
-    writeFileSync,
-} from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -30,10 +24,7 @@ const DOCS = join(HERE, "..", "fixtures", "docs-campaign");
 const SKILLS = join(HERE, "..", "fixtures", "skill-basic");
 const IMAGE_ID = `sha256:${"2".repeat(64)}`;
 
-const fakeImage = async (
-    command: string,
-    args: readonly string[],
-): Promise<CommandResult> => {
+const fakeImage = async (command: string, args: readonly string[]): Promise<CommandResult> => {
     assert.equal(command, "podman");
     return args.includes("inspect")
         ? {
@@ -94,10 +85,7 @@ function fixture(
     const dir = mkdtempSync(join(tmpdir(), "otc-stop-"));
     cpSync(source, dir, { recursive: true });
     const campaignPath = join(dir, "campaign.json");
-    const campaign = JSON.parse(readFileSync(campaignPath, "utf8")) as Record<
-        string,
-        unknown
-    >;
+    const campaign = JSON.parse(readFileSync(campaignPath, "utf8")) as Record<string, unknown>;
     patch(campaign);
     writeFileSync(campaignPath, `${JSON.stringify(campaign, null, 2)}\n`);
     return { dir, campaignPath };
@@ -111,15 +99,8 @@ async function root(
     const made = fixture(source, patch);
     const rootPath = join(made.dir, "root");
     const prepared = prepareCampaign(made.campaignPath, rootPath);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
-    const frozen = await freezeCampaign(
-        rootPath,
-        fakeImage as typeof runCommand,
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
+    const frozen = await freezeCampaign(rootPath, fakeImage as typeof runCommand);
     assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
     return { dir: made.dir, root: rootPath };
 }
@@ -229,9 +210,7 @@ describe("stop-policy execution", () => {
             campaign.stopOnFirstFailure = true;
         });
         dirs.push(stop.dir, legacy.dir);
-        const container = async (
-            plan: ContainerPlan,
-        ): Promise<CommandResult> => {
+        const container = async (plan: ContainerPlan): Promise<CommandResult> => {
             const failing = plan.argv[1]?.includes("fail.mjs") === true;
             return {
                 status: failing ? 3 : 0,
@@ -246,16 +225,8 @@ describe("stop-policy execution", () => {
 
         // Act
         const [v2, v1] = [
-            await runCampaign(
-                stop.root,
-                { slotIds: selection },
-                { runContainer: container },
-            ),
-            await runCampaign(
-                legacy.root,
-                { slotIds: selection },
-                { runContainer: container },
-            ),
+            await runCampaign(stop.root, { slotIds: selection }, { runContainer: container }),
+            await runCampaign(legacy.root, { slotIds: selection }, { runContainer: container }),
         ];
 
         // Assert
@@ -288,9 +259,7 @@ describe("stop-policy execution", () => {
             const title = plan.argv[plan.argv.indexOf("--title") + 1] ?? "";
             const useful = title.endsWith("-useful-write");
             if (useful) {
-                const mount = plan.mounts.find(
-                    (entry) => entry.target === "/workspace",
-                );
+                const mount = plan.mounts.find((entry) => entry.target === "/workspace");
                 const workspace = (mount as { source: string }).source;
                 const { mkdirSync } = await import("node:fs");
                 mkdirSync(join(workspace, "docs", "notes"), {
@@ -306,9 +275,7 @@ describe("stop-policy execution", () => {
             return {
                 status: 0,
                 signal: null,
-                stdout: `${
-                    useful ? `${docsCallEvent("ses_stop")}\n` : ""
-                }${textEvent("Done.")}\n`,
+                stdout: `${useful ? `${docsCallEvent("ses_stop")}\n` : ""}${textEvent("Done.")}\n`,
                 stderr: "",
                 timedOut: false,
                 error: null,
@@ -321,9 +288,7 @@ describe("stop-policy execution", () => {
                 documentationReason: changed
                     ? "The recorded note misstates the convention."
                     : "The change is not worth recording.",
-                evidence: [
-                    changed ? "The note is wrong." : "No document changed.",
-                ],
+                evidence: [changed ? "The note is wrong." : "No document changed."],
             };
             return {
                 status: 0,
@@ -335,40 +300,20 @@ describe("stop-policy execution", () => {
             };
         };
 
-        await runCampaign(
-            stop.root,
-            { slotIds: selection },
-            { runContainer: trial },
-        );
-        await runCampaign(
-            legacy.root,
-            { slotIds: selection },
-            { runContainer: trial },
-        );
+        await runCampaign(stop.root, { slotIds: selection }, { runContainer: trial });
+        await runCampaign(legacy.root, { slotIds: selection }, { runContainer: trial });
         await assessCampaign(stop.root);
         await assessCampaign(legacy.root);
 
         // Act
         const [v2, v1] = [
-            await judgeCampaign(
-                stop.root,
-                { slotIds: selection },
-                { runContainer: judge },
-            ),
-            await judgeCampaign(
-                legacy.root,
-                { slotIds: selection },
-                { runContainer: judge },
-            ),
+            await judgeCampaign(stop.root, { slotIds: selection }, { runContainer: judge }),
+            await judgeCampaign(legacy.root, { slotIds: selection }, { runContainer: judge }),
         ];
 
         // Assert
         assert.deepEqual(v2.judged, ["useful-write"], v2.problems.join("; "));
-        assert.deepEqual(
-            v1.judged,
-            ["useful-write", "restraint"],
-            v1.problems.join("; "),
-        );
+        assert.deepEqual(v1.judged, ["useful-write", "restraint"], v1.problems.join("; "));
     });
 
     it("version 2 stops assessment after a deterministic fail; version 1 does not", async () => {
@@ -381,9 +326,7 @@ describe("stop-policy execution", () => {
             campaign.stopOnFirstFailure = true;
         });
         dirs.push(stop.dir, legacy.dir);
-        const silent = async (
-            _plan: ContainerPlan,
-        ): Promise<CommandResult> => ({
+        const silent = async (_plan: ContainerPlan): Promise<CommandResult> => ({
             status: 0,
             signal: null,
             stdout: `${textEvent("No activation.")}\n`,

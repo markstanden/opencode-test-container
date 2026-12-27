@@ -21,8 +21,7 @@ import type {
 } from "./types.ts";
 
 /** A successful parse, or the actionable problems that prevent one. */
-export type Parsed<T> =
-    { ok: true; value: T } | { ok: false; problems: string[] };
+export type Parsed<T> = { ok: true; value: T } | { ok: false; problems: string[] };
 
 /**
  * The identifier syntax every new OTC identity uses. `\w` is
@@ -110,9 +109,7 @@ function requiredId(
 /** Reject a nested object that looks like a credential. */
 function secretProblems(value: unknown, where: string): string[] {
     if (Array.isArray(value)) {
-        return value.flatMap((entry, index) =>
-            secretProblems(entry, `${where}[${index}]`),
-        );
+        return value.flatMap((entry, index) => secretProblems(entry, `${where}[${index}]`));
     }
     if (!isRecord(value)) return [];
     return Object.entries(value).flatMap(([key, entry]) =>
@@ -127,12 +124,8 @@ function filesProblems(value: unknown, where: string): string[] {
     if (value === undefined) return [];
     if (!isRecord(value)) return [`${where}.files must be an object`];
     return Object.entries(value).flatMap(([path, contents]) => [
-        ...(isSafeRelativePath(path)
-            ? []
-            : [`${where}.files has an unsafe path ${path}`]),
-        ...(typeof contents === "string"
-            ? []
-            : [`${where}.files.${path} must be a string`]),
+        ...(isSafeRelativePath(path) ? [] : [`${where}.files has an unsafe path ${path}`]),
+        ...(typeof contents === "string" ? [] : [`${where}.files.${path} must be a string`]),
     ]);
 }
 
@@ -175,26 +168,17 @@ function skillOptions(
     problems: string[],
 ): { contamination?: "fail" | "record"; allowMissingTarget?: true } | null {
     const contamination = record.contamination;
-    if (
-        contamination !== undefined &&
-        contamination !== "fail" &&
-        contamination !== "record"
-    ) {
+    if (contamination !== undefined && contamination !== "fail" && contamination !== "record") {
         problems.push(`${where}.contamination must be "fail" or "record"`);
         return null;
     }
-    if (
-        record.allowMissingTarget !== undefined &&
-        typeof record.allowMissingTarget !== "boolean"
-    ) {
+    if (record.allowMissingTarget !== undefined && typeof record.allowMissingTarget !== "boolean") {
         problems.push(`${where}.allowMissingTarget must be a boolean`);
         return null;
     }
     return {
         ...(contamination === undefined ? {} : { contamination }),
-        ...(record.allowMissingTarget === true
-            ? { allowMissingTarget: true as const }
-            : {}),
+        ...(record.allowMissingTarget === true ? { allowMissingTarget: true as const } : {}),
     };
 }
 
@@ -208,9 +192,7 @@ function skillCase(
     const targetSkillId = requiredId(record, "targetSkillId", where, problems);
     const expected = record.expected;
     if (expected !== "activation" && expected !== "no-activation") {
-        problems.push(
-            `${where}.expected must be "activation" or "no-activation"`,
-        );
+        problems.push(`${where}.expected must be "activation" or "no-activation"`);
     }
     const options = skillOptions(record, where, problems);
     if (
@@ -231,53 +213,35 @@ function skillCase(
 }
 
 /** Validate the string-list fields of an expected-docs block. */
-function expectedListProblems(
-    value: Record<string, unknown>,
-    where: string,
-): string[] {
+function expectedListProblems(value: Record<string, unknown>, where: string): string[] {
     return (["retains", "omits"] as const).flatMap((field) =>
-        value[field] !== undefined &&
-        (!Array.isArray(value[field]) || !value[field].every(isText))
+        value[field] !== undefined && (!Array.isArray(value[field]) || !value[field].every(isText))
             ? [`${where}.expectedDocs.${field} must be strings`]
             : [],
     );
 }
 
 /** Validate the shape of an expected-docs block. */
-function expectedShapeProblems(
-    value: Record<string, unknown>,
-    where: string,
-): string[] {
+function expectedShapeProblems(value: Record<string, unknown>, where: string): string[] {
     const problems: string[] = [];
     if (value.kind !== "none" && !isSafeRelativePath(value.target)) {
-        problems.push(
-            `${where}.expectedDocs.target must be a safe relative lake path`,
-        );
+        problems.push(`${where}.expectedDocs.target must be a safe relative lake path`);
     }
     problems.push(...expectedListProblems(value, where));
     if (value.link !== undefined && !isSafeRelativePath(value.link)) {
-        problems.push(
-            `${where}.expectedDocs.link must be a safe relative path`,
-        );
+        problems.push(`${where}.expectedDocs.link must be a safe relative path`);
     }
     return problems;
 }
 
 /** The typed expected-docs value. */
-function expectedValue(
-    value: Record<string, unknown>,
-    kind: ExpectedDocs["kind"],
-): ExpectedDocs {
+function expectedValue(value: Record<string, unknown>, kind: ExpectedDocs["kind"]): ExpectedDocs {
     return {
         kind,
         ...(typeof value.target === "string" ? { target: value.target } : {}),
         ...(typeof value.link === "string" ? { link: value.link } : {}),
-        ...(Array.isArray(value.retains)
-            ? { retains: value.retains.filter(isText) }
-            : {}),
-        ...(Array.isArray(value.omits)
-            ? { omits: value.omits.filter(isText) }
-            : {}),
+        ...(Array.isArray(value.retains) ? { retains: value.retains.filter(isText) } : {}),
+        ...(Array.isArray(value.omits) ? { omits: value.omits.filter(isText) } : {}),
     };
 }
 
@@ -293,9 +257,7 @@ function expectedDocsOf(
     }
     const kind = value.kind;
     if (kind !== "create" && kind !== "replace" && kind !== "none") {
-        problems.push(
-            `${where}.expectedDocs.kind must be create, replace or none`,
-        );
+        problems.push(`${where}.expectedDocs.kind must be create, replace or none`);
         return undefined;
     }
     problems.push(...expectedShapeProblems(value, where));
@@ -303,11 +265,7 @@ function expectedDocsOf(
 }
 
 /** Validate a docs criterion block. */
-function criterionOf(
-    value: unknown,
-    where: string,
-    problems: string[],
-): DocsTaskCase["criterion"] {
+function criterionOf(value: unknown, where: string, problems: string[]): DocsTaskCase["criterion"] {
     if (value === undefined) return undefined;
     if (!isRecord(value)) {
         problems.push(`${where}.criterion must be an object`);
@@ -319,9 +277,7 @@ function criterionOf(
         !Number.isInteger(minVerifiedCalls) ||
         minVerifiedCalls < 0
     ) {
-        problems.push(
-            `${where}.criterion.minVerifiedCalls must be a non-negative integer`,
-        );
+        problems.push(`${where}.criterion.minVerifiedCalls must be a non-negative integer`);
         return undefined;
     }
     if (value.verbs !== undefined && !Array.isArray(value.verbs)) {
@@ -330,9 +286,7 @@ function criterionOf(
     }
     return {
         minVerifiedCalls,
-        ...(Array.isArray(value.verbs)
-            ? { verbs: value.verbs.filter(isText) }
-            : {}),
+        ...(Array.isArray(value.verbs) ? { verbs: value.verbs.filter(isText) } : {}),
     };
 }
 
@@ -350,21 +304,14 @@ function guardrailsOf(
     for (const field of ["unchanged", "absent"] as const) {
         if (
             value[field] !== undefined &&
-            (!Array.isArray(value[field]) ||
-                !value[field].every(isSafeRelativePath))
+            (!Array.isArray(value[field]) || !value[field].every(isSafeRelativePath))
         ) {
-            problems.push(
-                `${where}.guardrails.${field} must be safe relative paths`,
-            );
+            problems.push(`${where}.guardrails.${field} must be safe relative paths`);
         }
     }
     return {
-        ...(Array.isArray(value.unchanged)
-            ? { unchanged: value.unchanged.filter(isText) }
-            : {}),
-        ...(Array.isArray(value.absent)
-            ? { absent: value.absent.filter(isText) }
-            : {}),
+        ...(Array.isArray(value.unchanged) ? { unchanged: value.unchanged.filter(isText) } : {}),
+        ...(Array.isArray(value.absent) ? { absent: value.absent.filter(isText) } : {}),
     };
 }
 
@@ -377,15 +324,11 @@ function primaryIdentity(
     const id = requiredId(value, "id", `${where}.primaryCheck`, problems);
     const directory = isSourcePath(value.directory);
     if (!directory) {
-        problems.push(
-            `${where}.primaryCheck.directory must be a non-blank path without NUL`,
-        );
+        problems.push(`${where}.primaryCheck.directory must be a non-blank path without NUL`);
     }
     const script = isSafeRelativePath(value.script);
     if (!script) {
-        problems.push(
-            `${where}.primaryCheck.script must be a safe relative path`,
-        );
+        problems.push(`${where}.primaryCheck.script must be a safe relative path`);
     }
     if (id === undefined || !directory || !script) return null;
     return {
@@ -396,14 +339,9 @@ function primaryIdentity(
 }
 
 /** An optional positive-integer timeout, or undefined when invalid. */
-function positiveTimeout(
-    value: unknown,
-    where: string,
-    problems: string[],
-): number | undefined {
+function positiveTimeout(value: unknown, where: string, problems: string[]): number | undefined {
     if (value === undefined) return undefined;
-    const ok =
-        typeof value === "number" && Number.isInteger(value) && value > 0;
+    const ok = typeof value === "number" && Number.isInteger(value) && value > 0;
     if (!ok) {
         problems.push(`${where} must be a positive integer`);
         return undefined;
@@ -423,15 +361,8 @@ function primaryCheckOf(
         return undefined;
     }
     const identity = primaryIdentity(value, where, problems);
-    const timeoutMs = positiveTimeout(
-        value.timeoutMs,
-        `${where}.primaryCheck.timeoutMs`,
-        problems,
-    );
-    if (
-        identity === null ||
-        (value.timeoutMs !== undefined && timeoutMs === undefined)
-    ) {
+    const timeoutMs = positiveTimeout(value.timeoutMs, `${where}.primaryCheck.timeoutMs`, problems);
+    if (identity === null || (value.timeoutMs !== undefined && timeoutMs === undefined)) {
         return undefined;
     }
     return {
@@ -462,9 +393,7 @@ function docsCase(
         expectedDocs,
         ...(criterion === undefined ? {} : { criterion }),
         ...(guardrails === undefined ? {} : { guardrails }),
-        ...(typeof record.lakeRoot === "string"
-            ? { lakeRoot: record.lakeRoot }
-            : {}),
+        ...(typeof record.lakeRoot === "string" ? { lakeRoot: record.lakeRoot } : {}),
         ...(typeof record.truth === "string" ? { truth: record.truth } : {}),
         ...(primaryCheck === undefined ? {} : { primaryCheck }),
     };
@@ -507,19 +436,13 @@ function unknownCaseFieldProblems(
 ): void {
     for (const field of Object.keys(record)) {
         if (!CASE_FIELDS[kind].includes(field)) {
-            problems.push(
-                `${where} has unexpected field "${field}" for a ${kind} case`,
-            );
+            problems.push(`${where} has unexpected field "${field}" for a ${kind} case`);
         }
     }
 }
 
 /** Parse one discriminated suite case. */
-function suiteCaseOf(
-    value: unknown,
-    where: string,
-    problems: string[],
-): SuiteCase | null {
+function suiteCaseOf(value: unknown, where: string, problems: string[]): SuiteCase | null {
     if (!isRecord(value)) {
         problems.push(`${where} must be an object`);
         return null;
@@ -537,12 +460,8 @@ function suiteCaseOf(
 }
 
 /** Check every case matches the suite's assessment kind. */
-function suiteKindProblems(
-    assessment: string,
-    cases: readonly SuiteCase[],
-): string[] {
-    const expected =
-        assessment === "skill-activation" ? "skill-trigger" : "docs-task";
+function suiteKindProblems(assessment: string, cases: readonly SuiteCase[]): string[] {
+    const expected = assessment === "skill-activation" ? "skill-trigger" : "docs-task";
     if (cases.every((one) => one.kind === expected)) return [];
     return [
         assessment === "skill-activation"
@@ -585,12 +504,9 @@ export function validateSuite(value: unknown): Parsed<Suite> {
     }
     const suiteId = requiredId(value, "suiteId", "suite", problems);
     const assessment = value.assessment;
-    const assessmentValid =
-        assessment === "skill-activation" || assessment === "docs-recording";
+    const assessmentValid = assessment === "skill-activation" || assessment === "docs-recording";
     if (!assessmentValid) {
-        problems.push(
-            'suite.assessment must be "skill-activation" or "docs-recording"',
-        );
+        problems.push('suite.assessment must be "skill-activation" or "docs-recording"');
     }
     const cases = collectSuiteCases(value.cases, problems);
     if (assessmentValid) {
@@ -607,11 +523,7 @@ export function validateSuite(value: unknown): Parsed<Suite> {
 }
 
 /** Parse one arm's skill declarations. */
-function parseSkills(
-    value: unknown,
-    where: string,
-    problems: string[],
-): SkillSubject[] {
+function parseSkills(value: unknown, where: string, problems: string[]): SkillSubject[] {
     if (value === undefined) return [];
     if (!Array.isArray(value)) {
         problems.push(`${where}.skills must be an array`);
@@ -640,15 +552,10 @@ function parseSkills(
 }
 
 /** Validate a plugin's optional include and options fields. */
-function pluginProblems(
-    entry: Record<string, unknown>,
-    at: string,
-    problems: string[],
-): void {
+function pluginProblems(entry: Record<string, unknown>, at: string, problems: string[]): void {
     if (
         entry.include !== undefined &&
-        (!Array.isArray(entry.include) ||
-            !entry.include.every(isSafeRelativePath))
+        (!Array.isArray(entry.include) || !entry.include.every(isSafeRelativePath))
     ) {
         problems.push(`${at}.include must be safe relative paths`);
     }
@@ -658,15 +565,9 @@ function pluginProblems(
 }
 
 /** Build one validated plugin subject. */
-function pluginSubject(
-    entry: Record<string, unknown>,
-    id: string,
-): PluginSubject {
-    const include = Array.isArray(entry.include)
-        ? { include: entry.include.filter(isText) }
-        : {};
-    const options =
-        entry.options === undefined ? {} : { options: entry.options };
+function pluginSubject(entry: Record<string, unknown>, id: string): PluginSubject {
+    const include = Array.isArray(entry.include) ? { include: entry.include.filter(isText) } : {};
+    const options = entry.options === undefined ? {} : { options: entry.options };
     return {
         id,
         path: entry.path as string,
@@ -698,19 +599,13 @@ function parsePluginEntry(
 }
 
 /** Parse one arm's plugin declarations. */
-function parsePlugins(
-    value: unknown,
-    where: string,
-    problems: string[],
-): PluginSubject[] {
+function parsePlugins(value: unknown, where: string, problems: string[]): PluginSubject[] {
     if (value === undefined) return [];
     if (!Array.isArray(value)) {
         problems.push(`${where}.plugins must be an array`);
         return [];
     }
-    return value.flatMap((entry, index) =>
-        parsePluginEntry(entry, index, where, problems),
-    );
+    return value.flatMap((entry, index) => parsePluginEntry(entry, index, where, problems));
 }
 
 /** Parse one arm's instruction overlays. */
@@ -758,11 +653,7 @@ function parseInstructions(
  * @param problems The accumulating findings.
  * @returns The arm, or null when its identity is unusable.
  */
-function parseArm(
-    value: unknown,
-    where: string,
-    problems: string[],
-): Arm | null {
+function parseArm(value: unknown, where: string, problems: string[]): Arm | null {
     if (!isRecord(value)) {
         problems.push(`${where} must be an object`);
         return null;
@@ -781,46 +672,26 @@ function parseArm(
 }
 
 /** Validate a provider overlay and return it when usable. */
-function overlayOf(
-    value: unknown,
-    problems: string[],
-): Record<string, unknown> | undefined {
+function overlayOf(value: unknown, problems: string[]): Record<string, unknown> | undefined {
     if (value === undefined) return undefined;
     if (!isRecord(value)) {
         problems.push("campaign.runtime.provider.overlay must be an object");
         return undefined;
     }
-    problems.push(
-        ...secretProblems(value, "campaign.runtime.provider.overlay"),
-    );
+    problems.push(...secretProblems(value, "campaign.runtime.provider.overlay"));
     return value;
 }
 
 /** Parse the provider route. */
-function parseProvider(
-    value: unknown,
-    problems: string[],
-): ProviderRoute | null {
+function parseProvider(value: unknown, problems: string[]): ProviderRoute | null {
     if (!isRecord(value)) {
         problems.push("campaign.runtime.provider must be an object");
         return null;
     }
-    const route = requiredText(
-        value,
-        "route",
-        "campaign.runtime.provider",
-        problems,
-    );
-    const model = requiredText(
-        value,
-        "model",
-        "campaign.runtime.provider",
-        problems,
-    );
+    const route = requiredText(value, "route", "campaign.runtime.provider", problems);
+    const model = requiredText(value, "model", "campaign.runtime.provider", problems);
     if (model !== undefined && !model.includes("/")) {
-        problems.push(
-            'campaign.runtime.provider.model must be "provider/model"',
-        );
+        problems.push('campaign.runtime.provider.model must be "provider/model"');
     }
     const overlay = overlayOf(value.overlay, problems);
     if (route === undefined || !model?.includes("/")) {
@@ -830,15 +701,10 @@ function parseProvider(
 }
 
 /** Validate the optional passthrough environment names. */
-function passthroughEnvOf(
-    value: unknown,
-    problems: string[],
-): string[] | undefined {
+function passthroughEnvOf(value: unknown, problems: string[]): string[] | undefined {
     if (value === undefined) return undefined;
     if (!Array.isArray(value) || !value.every(isText)) {
-        problems.push(
-            "campaign.runtime.passthroughEnv must be environment names",
-        );
+        problems.push("campaign.runtime.passthroughEnv must be environment names");
         return undefined;
     }
     for (const name of value as string[]) {
@@ -852,10 +718,7 @@ function passthroughEnvOf(
 }
 
 /** Validate the optional, non-secret runtime flags. */
-function runtimeExtras(
-    value: Record<string, unknown>,
-    problems: string[],
-): Partial<RuntimeSpec> {
+function runtimeExtras(value: Record<string, unknown>, problems: string[]): Partial<RuntimeSpec> {
     if (value.containerCli !== undefined && value.containerCli !== "podman") {
         problems.push('campaign.runtime.containerCli must be "podman"');
     }
@@ -873,22 +736,12 @@ function runtimeExtras(
 function runtimeBase(
     value: Record<string, unknown>,
     problems: string[],
-): Pick<
-    RuntimeSpec,
-    "image" | "opencodeVersion" | "timeoutMs" | "network"
-> | null {
+): Pick<RuntimeSpec, "image" | "opencodeVersion" | "timeoutMs" | "network"> | null {
     const image = requiredText(value, "image", "campaign.runtime", problems);
-    const opencodeVersion = requiredText(
-        value,
-        "opencodeVersion",
-        "campaign.runtime",
-        problems,
-    );
+    const opencodeVersion = requiredText(value, "opencodeVersion", "campaign.runtime", problems);
     const timeoutMs = value.timeoutMs;
     const timeoutValid =
-        typeof timeoutMs === "number" &&
-        Number.isFinite(timeoutMs) &&
-        timeoutMs > 0;
+        typeof timeoutMs === "number" && Number.isFinite(timeoutMs) && timeoutMs > 0;
     if (!timeoutValid) {
         problems.push("campaign.runtime.timeoutMs must be positive");
     }
@@ -896,12 +749,7 @@ function runtimeBase(
     if (!networkValid) {
         problems.push('campaign.runtime.network must be "host" or "none"');
     }
-    if (
-        image === undefined ||
-        opencodeVersion === undefined ||
-        !timeoutValid ||
-        !networkValid
-    ) {
+    if (image === undefined || opencodeVersion === undefined || !timeoutValid || !networkValid) {
         return null;
     }
     return {
@@ -926,19 +774,13 @@ function parseRuntime(value: unknown, problems: string[]): RuntimeSpec | null {
 }
 
 /** Parse the campaign's suite reference. */
-function suiteRefOf(
-    value: unknown,
-    problems: string[],
-): Campaign["suite"] | undefined {
+function suiteRefOf(value: unknown, problems: string[]): Campaign["suite"] | undefined {
     if (!isRecord(value) || !isSafeRelativePath(value.path)) {
         problems.push("campaign.suite.path must be a safe relative path");
         return undefined;
     }
     if (value.sha256 === undefined) return { path: value.path };
-    if (
-        typeof value.sha256 !== "string" ||
-        !/^[0-9a-f]{64}$/.test(value.sha256)
-    ) {
+    if (typeof value.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(value.sha256)) {
         problems.push("campaign.suite.sha256 must be a SHA-256");
         return undefined;
     }
@@ -965,11 +807,7 @@ function subjectsOf(value: unknown, problems: string[]): Arm[] {
 }
 
 /** Parse one explicit slot. */
-function slotOf(
-    value: unknown,
-    where: string,
-    problems: string[],
-): Slot | null {
+function slotOf(value: unknown, where: string, problems: string[]): Slot | null {
     if (!isRecord(value)) {
         problems.push(`${where} must be an object`);
         return null;
@@ -1004,11 +842,7 @@ function scheduleSlotsOf(value: unknown, problems: string[]): Slot[] {
     }
     const seen = new Set<string>();
     return value.slots.flatMap((entry, index) => {
-        const slot = slotOf(
-            entry,
-            `campaign.schedule.slots[${index}]`,
-            problems,
-        );
+        const slot = slotOf(entry, `campaign.schedule.slots[${index}]`, problems);
         if (slot === null) return [];
         if (seen.has(slot.slotId)) {
             problems.push(`duplicate slotId ${slot.slotId}`);
@@ -1032,32 +866,22 @@ function budgetsOf(
     const trials = value.trials;
     const judgeAttempts = value.judgeAttempts;
     const validCount = (candidate: unknown): candidate is number =>
-        typeof candidate === "number" &&
-        Number.isInteger(candidate) &&
-        candidate >= 0;
+        typeof candidate === "number" && Number.isInteger(candidate) && candidate >= 0;
     if (!validCount(trials)) {
         problems.push("campaign.budgets.trials must be a non-negative integer");
     }
     if (!validCount(judgeAttempts)) {
-        problems.push(
-            "campaign.budgets.judgeAttempts must be a non-negative integer",
-        );
+        problems.push("campaign.budgets.judgeAttempts must be a non-negative integer");
     }
     if (validCount(trials) && slots > 0 && trials > slots) {
-        problems.push(
-            "campaign.budgets.trials may not exceed the scheduled slot count",
-        );
+        problems.push("campaign.budgets.trials may not exceed the scheduled slot count");
     }
     if (!validCount(trials) || !validCount(judgeAttempts)) return undefined;
     return { trials, judgeAttempts };
 }
 
 /** One non-negative integer field, or undefined when invalid. */
-function nonNegativeCount(
-    value: unknown,
-    where: string,
-    problems: string[],
-): number | undefined {
+function nonNegativeCount(value: unknown, where: string, problems: string[]): number | undefined {
     if (typeof value === "number" && Number.isInteger(value) && value >= 0) {
         return value;
     }
@@ -1068,9 +892,7 @@ function nonNegativeCount(
 /** The string-list field of a recovery registration. */
 function recoveryClasses(value: unknown, problems: string[]): string[] | null {
     if (!Array.isArray(value) || !value.every(isText)) {
-        problems.push(
-            "campaign.assessment.recovery.eligibleFailureClasses must be strings",
-        );
+        problems.push("campaign.assessment.recovery.eligibleFailureClasses must be strings");
         return null;
     }
     return value.filter(isText);
@@ -1078,9 +900,7 @@ function recoveryClasses(value: unknown, problems: string[]): string[] | null {
 
 /** Whether a provider-request limit is null or a positive integer. */
 function validRequestLimit(value: unknown): boolean {
-    return (
-        value === null || (typeof value === "number" && Number.isInteger(value))
-    );
+    return value === null || (typeof value === "number" && Number.isInteger(value));
 }
 
 /** Validate the optional recovery registration's shape. */
@@ -1128,10 +948,7 @@ function recoveryCounts(
 }
 
 /** Validate the optional recovery registration's shape. */
-function recoveryOf(
-    value: unknown,
-    problems: string[],
-): RecoveryDeclaration | undefined {
+function recoveryOf(value: unknown, problems: string[]): RecoveryDeclaration | undefined {
     if (!isRecord(value)) {
         problems.push("campaign.assessment.recovery must be an object");
         return undefined;
@@ -1141,9 +958,7 @@ function recoveryOf(
     const classes = recoveryClasses(value.eligibleFailureClasses, problems);
     if (classes === null) return undefined;
     if (typeof value.requiresCompletionEvidence !== "boolean") {
-        problems.push(
-            "campaign.assessment.recovery.requiresCompletionEvidence must be a boolean",
-        );
+        problems.push("campaign.assessment.recovery.requiresCompletionEvidence must be a boolean");
         return undefined;
     }
     const limit = value.providerRequestLimit;
@@ -1162,16 +977,11 @@ function recoveryOf(
 }
 
 /** The one accepted assessment kind, or undefined with a problem. */
-function assessmentKind(
-    value: unknown,
-    problems: string[],
-): AssessmentKind | undefined {
+function assessmentKind(value: unknown, problems: string[]): AssessmentKind | undefined {
     if (value === "skill-activation" || value === "docs-recording") {
         return value;
     }
-    problems.push(
-        'campaign.assessment.kind must be "skill-activation" or "docs-recording"',
-    );
+    problems.push('campaign.assessment.kind must be "skill-activation" or "docs-recording"');
     return undefined;
 }
 
@@ -1180,11 +990,7 @@ function judgeOf(
     value: unknown,
     problems: string[],
 ): NonNullable<Campaign["assessment"]["judge"]> | undefined {
-    if (
-        !isRecord(value) ||
-        !isText(value.model) ||
-        !value.model.includes("/")
-    ) {
+    if (!isRecord(value) || !isText(value.model) || !value.model.includes("/")) {
         problems.push("campaign.assessment.judge.model must be provider/model");
         return undefined;
     }
@@ -1203,10 +1009,7 @@ function judgeOf(
 }
 
 /** Parse the campaign assessment block. */
-function assessmentOf(
-    value: unknown,
-    problems: string[],
-): Campaign["assessment"] | undefined {
+function assessmentOf(value: unknown, problems: string[]): Campaign["assessment"] | undefined {
     if (!isRecord(value)) {
         problems.push("campaign.assessment must be an object");
         return undefined;
@@ -1227,19 +1030,13 @@ function assessmentComposition(
         // A judge grades docs evidence. Declaring one alongside the
         // deterministic skill evaluator is a configuration error, not a
         // campaign that quietly refuses every slot at judge time.
-        problems.push(
-            "campaign.assessment.judge is only supported for docs-recording",
-        );
+        problems.push("campaign.assessment.judge is only supported for docs-recording");
         return null;
     }
     const recovery =
-        value.recovery === undefined
-            ? undefined
-            : recoveryOf(value.recovery, problems);
+        value.recovery === undefined ? undefined : recoveryOf(value.recovery, problems);
     if (recovery !== undefined && kind !== "docs-recording") {
-        problems.push(
-            "campaign.assessment.recovery is only supported for docs-recording",
-        );
+        problems.push("campaign.assessment.recovery is only supported for docs-recording");
         return null;
     }
     if (value.judge === undefined) {
@@ -1299,10 +1096,7 @@ function resolveArmSources(arm: Arm, baseDir: string): Arm {
  * @param baseDir Directory for relative subject sources.
  * @returns The typed campaign or every problem found.
  */
-export function validateCampaign(
-    value: unknown,
-    baseDir = ".",
-): Parsed<Campaign> {
+export function validateCampaign(value: unknown, baseDir = "."): Parsed<Campaign> {
     if (!isRecord(value)) {
         return { ok: false, problems: ["campaign must be an object"] };
     }
@@ -1344,22 +1138,15 @@ export function validateCampaign(
             runtime: runtime as RuntimeSpec,
             budgets: budgets as Campaign["budgets"],
             assessment: assessment as Campaign["assessment"],
-            ...(isRecord(value.permissions)
-                ? { permissions: value.permissions }
-                : {}),
-            ...(value.stopOnFirstFailure === true
-                ? { stopOnFirstFailure: true }
-                : {}),
+            ...(isRecord(value.permissions) ? { permissions: value.permissions } : {}),
+            ...(value.stopOnFirstFailure === true ? { stopOnFirstFailure: true } : {}),
             ...(stopPolicy === undefined ? {} : { stopPolicy }),
         },
     };
 }
 
 /** Validate the optional stop-policy declaration. */
-function stopPolicyOf(
-    value: unknown,
-    problems: string[],
-): { version: 2 } | undefined {
+function stopPolicyOf(value: unknown, problems: string[]): { version: 2 } | undefined {
     if (value === undefined) return undefined;
     if (!isRecord(value)) {
         problems.push("campaign.stopPolicy must be an object");
@@ -1417,10 +1204,7 @@ export function validateBundle(
     campaignPath: string,
     suitePath: string,
 ): Parsed<CampaignBundle> {
-    const campaign = validateCampaign(
-        campaignValue,
-        dirnameOfPath(campaignPath),
-    );
+    const campaign = validateCampaign(campaignValue, dirnameOfPath(campaignPath));
     const suite = validateSuite(suiteValue);
     if (!campaign.ok || !suite.ok) {
         return {
@@ -1438,9 +1222,7 @@ export function validateBundle(
         );
     }
     const cases = new Map(suite.value.cases.map((one) => [one.caseId, one]));
-    const arms = new Map(
-        campaign.value.subjects.map((one) => [one.armId, one]),
-    );
+    const arms = new Map(campaign.value.subjects.map((one) => [one.armId, one]));
     for (const slot of campaign.value.schedule.slots) {
         problems.push(...slotReferenceProblems(slot, cases, arms));
     }

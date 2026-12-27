@@ -6,9 +6,7 @@ import { type ContainerPlan, type Mount } from "./plan.ts";
 export function mountSyntaxProblems(mount: Mount): string[] {
     const problems: string[] = [];
     if (!isAbsolutePath(mount.source) || !isAbsolutePath(mount.target)) {
-        problems.push(
-            `mount ${mount.source} -> ${mount.target} must use absolute paths`,
-        );
+        problems.push(`mount ${mount.source} -> ${mount.target} must use absolute paths`);
     }
     for (const [field, value] of [
         ["source", mount.source],
@@ -25,19 +23,13 @@ export function mountSyntaxProblems(mount: Mount): string[] {
 }
 
 /** Check for a read-write mount nested under a read-only target. */
-export function nestedMountProblems(
-    targets: ReadonlyMap<string, boolean>,
-): string[] {
-    const readOnly = [...targets.entries()]
-        .filter(([, value]) => value)
-        .map(([target]) => target);
+export function nestedMountProblems(targets: ReadonlyMap<string, boolean>): string[] {
+    const readOnly = [...targets.entries()].filter(([, value]) => value).map(([target]) => target);
     const problems: string[] = [];
     for (const [target, value] of targets) {
         if (value) continue;
         if (readOnly.some((parent) => target.startsWith(`${parent}/`))) {
-            problems.push(
-                `read-write mount ${target} sits under a read-only mount`,
-            );
+            problems.push(`read-write mount ${target} sits under a read-only mount`);
         }
     }
     return problems;
@@ -92,11 +84,7 @@ export function containerArgv(plan: ContainerPlan): string[] {
  * @param nonce A random suffix supplied by the caller.
  * @returns The owned name.
  */
-export function ownedContainerName(
-    campaignId: string,
-    attempt: string,
-    nonce: string,
-): string {
+export function ownedContainerName(campaignId: string, attempt: string, nonce: string): string {
     const clean = `${campaignId}-${attempt}`
         .replace(/[^a-zA-Z0-9_.-]/g, "-")
         .replace(/^-+/, "")
@@ -111,14 +99,8 @@ export function ownedContainerName(
  * @returns The owned name only when a timeout, error, signal or non-zero exit
  *   may have left that container behind.
  */
-export function ownedContainerToClean(
-    plan: ContainerPlan,
-    result: CommandResult,
-): string | null {
+export function ownedContainerToClean(plan: ContainerPlan, result: CommandResult): string | null {
     const failed =
-        result.timedOut ||
-        result.error !== null ||
-        result.signal !== null ||
-        result.status !== 0;
+        result.timedOut || result.error !== null || result.signal !== null || result.status !== 0;
     return plan.name !== undefined && failed ? plan.name : null;
 }

@@ -106,9 +106,7 @@ function takeOptionValue(name: string, args: string[]): string {
 function slotSelector(name: string, raw: string): string[] {
     const parts = raw.split(",").map((entry) => entry.trim());
     if (parts.includes("")) {
-        throw new UsageError(
-            `${name} needs comma-separated slot ids with no empty entry`,
-        );
+        throw new UsageError(`${name} needs comma-separated slot ids with no empty entry`);
     }
     const unique = new Set(parts);
     if (unique.size !== parts.length) {
@@ -118,11 +116,7 @@ function slotSelector(name: string, raw: string): string[] {
 }
 
 /** Apply one value-bearing option; null when the argument is unknown. */
-function applyOption(
-    options: CliOptions,
-    arg: string,
-    args: string[],
-): CliOptions | null {
+function applyOption(options: CliOptions, arg: string, args: string[]): CliOptions | null {
     switch (arg) {
         case "--campaign":
             return { ...options, campaign: takeOptionValue(arg, args) };
@@ -133,18 +127,12 @@ function applyOption(
         case "--slot":
             return {
                 ...options,
-                slots: [
-                    ...options.slots,
-                    ...slotSelector(arg, takeOptionValue(arg, args)),
-                ],
+                slots: [...options.slots, ...slotSelector(arg, takeOptionValue(arg, args))],
             };
         case "--passthrough":
             return {
                 ...options,
-                passthrough: [
-                    ...options.passthrough,
-                    takeOptionValue(arg, args),
-                ],
+                passthrough: [...options.passthrough, takeOptionValue(arg, args)],
             };
         default:
             return null;
@@ -236,10 +224,7 @@ export function defaultOptions(defaults: CliDefaults): CliOptions {
  * @param defaults The campaign and root defaults.
  * @returns The parsed options.
  */
-export function parseArgsWithDefaults(
-    argv: readonly string[],
-    defaults: CliDefaults,
-): CliOptions {
+export function parseArgsWithDefaults(argv: readonly string[], defaults: CliDefaults): CliOptions {
     const args = [...argv];
     const first = args.shift();
     if (first === undefined || first === "--help" || first === "-h") {

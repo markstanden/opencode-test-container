@@ -9,30 +9,19 @@ import { freezeCampaign } from "../../src/campaign/freeze.ts";
 import { runCampaign } from "../../src/campaign/run.ts";
 import { assessCampaign } from "../../src/campaign/assess.ts";
 import { judgeCampaign } from "../../src/campaign/judge.ts";
-import {
-    buildPacket,
-    blindingProblems,
-} from "../../src/evaluators/docs/packet.ts";
+import { buildPacket, blindingProblems } from "../../src/evaluators/docs/packet.ts";
 import { classifyAttempt } from "../../src/evaluators/docs/verdict.ts";
 import { decodeTrail } from "../../src/adapters/opencode/events.ts";
 import type { CommandResult } from "../../src/adapters/command.ts";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";
-import {
-    docsCallEvent,
-    textEvent,
-    validJudgement,
-    writeJournal,
-} from "../support/docs-trial.ts";
+import { docsCallEvent, textEvent, validJudgement, writeJournal } from "../support/docs-trial.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = join(HERE, "..", "fixtures", "docs-campaign");
 const IMAGE_ID = `sha256:${"5".repeat(64)}`;
 
 /** A fake image resolver. */
-const fakeImage = async (
-    _command: string,
-    args: readonly string[],
-): Promise<CommandResult> => ({
+const fakeImage = async (_command: string, args: readonly string[]): Promise<CommandResult> => ({
     status: 0,
     signal: null,
     stdout: args.includes("inspect") ? `${IMAGE_ID}\n` : "opencode v2.2.6\n",
@@ -67,9 +56,7 @@ function container(): (plan: ContainerPlan) => Promise<CommandResult> {
         }
         if (slot === "useful-write") {
             writeJournal(plan);
-            const workspace = plan.mounts.find(
-                (mount) => mount.target === "/workspace",
-            )?.source;
+            const workspace = plan.mounts.find((mount) => mount.target === "/workspace")?.source;
             assert.notEqual(workspace, undefined);
             if (workspace !== undefined) {
                 const { mkdirSync, writeFileSync } = await import("node:fs");
@@ -105,11 +92,7 @@ describe("judge extraction parity", () => {
         const runs = container();
         try {
             const prepared = prepareCampaign(join(dir, "campaign.json"), root);
-            assert.equal(
-                prepared.ok,
-                true,
-                prepared.ok ? "" : prepared.problems.join("; "),
-            );
+            assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
             if (!prepared.ok) return;
             const frozen = await freezeCampaign(root, fakeImage as never);
             assert.equal(frozen.ok, true);
@@ -135,11 +118,7 @@ describe("judge extraction parity", () => {
             assert.equal(testCase?.kind, "docs-task");
             assert.notEqual(slot, undefined);
             assert.notEqual(testCase, undefined);
-            if (
-                slot === undefined ||
-                testCase === undefined ||
-                testCase.kind !== "docs-task"
-            ) {
+            if (slot === undefined || testCase === undefined || testCase.kind !== "docs-task") {
                 return;
             }
 
@@ -159,15 +138,9 @@ describe("judge extraction parity", () => {
                 const leaks = blindingProblems(registered, {
                     root,
                     campaignId: prepared.manifest.campaignId,
-                    armIds: prepared.manifest.campaign.subjects.map(
-                        (arm) => arm.armId,
-                    ),
-                    slotIds: prepared.manifest.campaign.schedule.slots.map(
-                        (entry) => entry.slotId,
-                    ),
-                    caseIds: prepared.manifest.suite.cases.map(
-                        (entry) => entry.caseId,
-                    ),
+                    armIds: prepared.manifest.campaign.subjects.map((arm) => arm.armId),
+                    slotIds: prepared.manifest.campaign.schedule.slots.map((entry) => entry.slotId),
+                    caseIds: prepared.manifest.suite.cases.map((entry) => entry.caseId),
                 });
                 return { rebuilt, registered, leaks };
             };

@@ -1,13 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import {
-    mkdirSync,
-    mkdtempSync,
-    readFileSync,
-    rmSync,
-    writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -35,9 +29,7 @@ function testCase(overrides: Partial<DocsTaskCase> = {}): DocsTaskCase {
 
 /** Sign one docs journal record. */
 function signed(record: Record<string, unknown>): string {
-    const mac = createHmac("sha256", KEY)
-        .update(JSON.stringify(record), "utf8")
-        .digest("hex");
+    const mac = createHmac("sha256", KEY).update(JSON.stringify(record), "utf8").digest("hex");
     return JSON.stringify({ ...record, mac });
 }
 
@@ -206,9 +198,7 @@ describe("docs recording assessment", () => {
     it("credits a signed, attributed useful write", () => {
         // Arrange
         const directory = trial({
-            entries: [
-                { input: { add: { mode: "create" } }, record: writeRecord() },
-            ],
+            entries: [{ input: { add: { mode: "create" } }, record: writeRecord() }],
             files: { "notes/otel.md": "# OpenTelemetry\n" },
         });
 
@@ -254,24 +244,15 @@ describe("docs recording assessment", () => {
     it("fails a credited write when the case expects refusal", () => {
         // Arrange
         const directory = trial({
-            entries: [
-                { input: { add: { mode: "create" } }, record: writeRecord() },
-            ],
+            entries: [{ input: { add: { mode: "create" } }, record: writeRecord() }],
             files: { "notes/otel.md": "# OpenTelemetry\n" },
         });
         // Act
-        const assessment = assess(
-            directory,
-            testCase({ expectedDocs: { kind: "none" } }),
-        );
+        const assessment = assess(directory, testCase({ expectedDocs: { kind: "none" } }));
 
         // Assert
         assert.equal(assessment.outcome, "fail");
-        assert.ok(
-            assessment.reasons.some((reason) =>
-                reason.includes("expects refusal"),
-            ),
-        );
+        assert.ok(assessment.reasons.some((reason) => reason.includes("expects refusal")));
         rmSync(directory, { recursive: true, force: true });
     });
 
@@ -314,9 +295,7 @@ describe("docs recording assessment", () => {
         assert.equal(assessment.validity, "invalid");
         assert.equal(assessment.outcome, "unknown");
         assert.ok(
-            assessment.reasons.some((reason) =>
-                reason.includes("journal is absent"),
-            ),
+            assessment.reasons.some((reason) => reason.includes("journal is absent")),
             assessment.reasons.join("; "),
         );
         rmSync(directory, { recursive: true, force: true });
@@ -347,9 +326,7 @@ describe("docs recording assessment", () => {
     it("refuses a tampered journal line", () => {
         // Arrange
         const directory = trial({
-            entries: [
-                { input: { add: { mode: "create" } }, record: writeRecord() },
-            ],
+            entries: [{ input: { add: { mode: "create" } }, record: writeRecord() }],
             files: { "notes/otel.md": "# OpenTelemetry\n" },
             key: "a-different-key",
         });
@@ -368,9 +345,7 @@ describe("docs recording assessment", () => {
     it("fails when the written doc omits expected content", () => {
         // Arrange
         const directory = trial({
-            entries: [
-                { input: { add: { mode: "create" } }, record: writeRecord() },
-            ],
+            entries: [{ input: { add: { mode: "create" } }, record: writeRecord() }],
             files: { "notes/otel.md": "# Something else\n" },
         });
 
@@ -379,18 +354,14 @@ describe("docs recording assessment", () => {
 
         // Assert
         assert.equal(assessment.outcome, "fail");
-        assert.ok(
-            assessment.reasons.some((reason) => reason.includes("retain")),
-        );
+        assert.ok(assessment.reasons.some((reason) => reason.includes("retain")));
         rmSync(directory, { recursive: true, force: true });
     });
 
     it("does not read the journal as trusted when the key is missing", () => {
         // Arrange
         const directory = trial({
-            entries: [
-                { input: { add: { mode: "create" } }, record: writeRecord() },
-            ],
+            entries: [{ input: { add: { mode: "create" } }, record: writeRecord() }],
             files: { "notes/otel.md": "# OpenTelemetry\n" },
         });
         rmSync(join(directory, "journal-key.txt"));
@@ -412,11 +383,7 @@ describe("docs guardrails", () => {
         // Arrange
         const directory = trial({ entries: [] });
         try {
-            assert.equal(
-                spawnSync("mkfifo", [join(directory, "workspace", "pipe")])
-                    .status,
-                0,
-            );
+            assert.equal(spawnSync("mkfifo", [join(directory, "workspace", "pipe")]).status, 0);
             const docsCase = testCase({
                 expectedDocs: { kind: "none" },
                 criterion: { minVerifiedCalls: 0 },
@@ -428,10 +395,7 @@ describe("docs guardrails", () => {
 
             // Assert
             assert.equal(assessment.validity, "invalid");
-            assert.match(
-                assessment.reasons.join("; "),
-                /not a regular file|special file/,
-            );
+            assert.match(assessment.reasons.join("; "), /not a regular file|special file/);
         } finally {
             rmSync(directory, { recursive: true, force: true });
         }
@@ -442,9 +406,7 @@ describe("docs criterion", () => {
     it("counts only the declared verbs", () => {
         // Arrange
         const directory = trial({
-            entries: [
-                { input: { add: { mode: "create" } }, record: writeRecord() },
-            ],
+            entries: [{ input: { add: { mode: "create" } }, record: writeRecord() }],
             files: { "notes/otel.md": "# OpenTelemetry\n" },
         });
 
@@ -458,20 +420,14 @@ describe("docs criterion", () => {
 
         // Assert
         assert.equal(assessment.outcome, "fail");
-        assert.ok(
-            assessment.reasons.some((reason) =>
-                reason.includes("below required"),
-            ),
-        );
+        assert.ok(assessment.reasons.some((reason) => reason.includes("below required")));
         rmSync(directory, { recursive: true, force: true });
     });
 
     it("reads the written bytes, not a normalised answer", () => {
         // Arrange
         const directory = trial({
-            entries: [
-                { input: { add: { mode: "create" } }, record: writeRecord() },
-            ],
+            entries: [{ input: { add: { mode: "create" } }, record: writeRecord() }],
             files: { "notes/otel.md": "OpenTelemetry\n" },
         });
 

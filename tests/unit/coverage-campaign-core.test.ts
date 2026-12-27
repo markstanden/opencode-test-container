@@ -83,10 +83,7 @@ const DOCS = join(HERE, "..", "fixtures", "docs-campaign");
 const IMAGE_ID = `sha256:${"d".repeat(64)}`;
 const NOW = "2026-11-20T00:00:00.000Z";
 
-const fakeImage = async (
-    command: string,
-    args: readonly string[],
-): Promise<CommandResult> => {
+const fakeImage = async (command: string, args: readonly string[]): Promise<CommandResult> => {
     assert.equal(command, "podman");
     return args.includes("inspect")
         ? {
@@ -119,45 +116,29 @@ function patchCampaign(
     campaignPath: string,
     mutate: (campaign: Record<string, unknown>) => void,
 ): void {
-    const campaign = JSON.parse(readFileSync(campaignPath, "utf8")) as Record<
-        string,
-        unknown
-    >;
+    const campaign = JSON.parse(readFileSync(campaignPath, "utf8")) as Record<string, unknown>;
     mutate(campaign);
-    writeFileSync(
-        campaignPath,
-        `${JSON.stringify(campaign, null, 2)}\n`,
-        "utf8",
-    );
+    writeFileSync(campaignPath, `${JSON.stringify(campaign, null, 2)}\n`, "utf8");
 }
 
 /** Read and patch a suite document in place. */
-function patchSuite(
-    suitePath: string,
-    mutate: (suite: Record<string, unknown>) => void,
-): void {
-    const suite = JSON.parse(readFileSync(suitePath, "utf8")) as Record<
-        string,
-        unknown
-    >;
+function patchSuite(suitePath: string, mutate: (suite: Record<string, unknown>) => void): void {
+    const suite = JSON.parse(readFileSync(suitePath, "utf8")) as Record<string, unknown>;
     mutate(suite);
     writeFileSync(suitePath, `${JSON.stringify(suite, null, 2)}\n`, "utf8");
 }
 
 /** Prepare a fixture and return its disposable directory. */
-function preparedSkill(
-    mutateCampaign?: (campaign: Record<string, unknown>) => void,
-): { dir: string; root: string; campaignPath: string } {
+function preparedSkill(mutateCampaign?: (campaign: Record<string, unknown>) => void): {
+    dir: string;
+    root: string;
+    campaignPath: string;
+} {
     const { dir, campaignPath } = fixtureCopy(SKILLS);
-    if (mutateCampaign !== undefined)
-        patchCampaign(campaignPath, mutateCampaign);
+    if (mutateCampaign !== undefined) patchCampaign(campaignPath, mutateCampaign);
     const root = join(dir, "root");
     const prepared = prepareCampaign(campaignPath, root);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
     return { dir, root, campaignPath };
 }
 
@@ -166,20 +147,13 @@ async function frozenSkill(
     mutateCampaign?: (campaign: Record<string, unknown>) => void,
 ): Promise<{ dir: string; root: string; campaignPath: string }> {
     const made = preparedSkill(mutateCampaign);
-    const frozen = await freezeCampaign(
-        made.root,
-        fakeImage as typeof runCommand,
-        () => NOW,
-    );
+    const frozen = await freezeCampaign(made.root, fakeImage as typeof runCommand, () => NOW);
     assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
     return made;
 }
 
 /** Rewrite the prepared manifest and re-sign the frozen receipt. */
-function editManifest(
-    root: string,
-    mutate: (manifest: PreparedManifest) => void,
-): void {
+function editManifest(root: string, mutate: (manifest: PreparedManifest) => void): void {
     const path = join(root, "prepare", "manifest.json");
     const manifest = JSON.parse(readFileSync(path, "utf8")) as PreparedManifest;
     mutate(manifest);
@@ -192,11 +166,7 @@ function editManifest(
         manifestSha256: manifestSha256(manifest),
     };
     record.freezeSha256 = freezeIdentity(identityOf(record));
-    writeFileSync(
-        frozenPath(root),
-        `${JSON.stringify(record, null, 2)}\n`,
-        "utf8",
-    );
+    writeFileSync(frozenPath(root), `${JSON.stringify(record, null, 2)}\n`, "utf8");
 }
 
 /** A scripted container for docs trials and judge dispatches. */
@@ -224,9 +194,7 @@ function docsContainer(
             const response =
                 options.judgeResponses?.(slotId, attemptId) ??
                 JSON.stringify({
-                    documentationOutcome: slotId.includes("useful")
-                        ? "useful-create"
-                        : "none",
+                    documentationOutcome: slotId.includes("useful") ? "useful-create" : "none",
                     documentationReason: "The evidence supports this outcome.",
                     evidence: ["docs/notes/otel.md"],
                 });
@@ -260,9 +228,7 @@ function docsContainer(
             status: 0,
             signal: null,
             stdout: `${slotId === "useful-write" ? `${docsCallEvent()}\n` : ""}${textEvent(
-                slotId === "useful-write"
-                    ? "Recorded the convention."
-                    : "Renamed the variable.",
+                slotId === "useful-write" ? "Recorded the convention." : "Renamed the variable.",
             )}\n`,
             stderr: "",
             timedOut: false,
@@ -310,10 +276,7 @@ function mountSource(plan: ContainerPlan, target: string): string {
 /** Write the signed operation journal for one useful trial. */
 function writeJournal(plan: ContainerPlan): void {
     const journal = mountSource(plan, "/journal");
-    const key = readFileSync(
-        join(dirname(journal), "journal-key.txt"),
-        "utf8",
-    ).trim();
+    const key = readFileSync(join(dirname(journal), "journal-key.txt"), "utf8").trim();
     const record = {
         schemaVersion: 1,
         tool: "docs",
@@ -332,9 +295,7 @@ function writeJournal(plan: ContainerPlan): void {
         messageID: "msg_cov",
         callID: "call_1",
     };
-    const mac = createHmac("sha256", key)
-        .update(JSON.stringify(record), "utf8")
-        .digest("hex");
+    const mac = createHmac("sha256", key).update(JSON.stringify(record), "utf8").digest("hex");
     writeFileSync(
         join(journal, "docs-operations.jsonl"),
         `${JSON.stringify({ ...record, mac })}\n`,
@@ -347,20 +308,11 @@ async function frozenDocs(
     mutateCampaign?: (campaign: Record<string, unknown>) => void,
 ): Promise<{ dir: string; root: string }> {
     const { dir, campaignPath } = fixtureCopy(DOCS);
-    if (mutateCampaign !== undefined)
-        patchCampaign(campaignPath, mutateCampaign);
+    if (mutateCampaign !== undefined) patchCampaign(campaignPath, mutateCampaign);
     const root = join(dir, "root");
     const prepared = prepareCampaign(campaignPath, root);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
-    const frozen = await freezeCampaign(
-        root,
-        fakeImage as typeof runCommand,
-        () => NOW,
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
+    const frozen = await freezeCampaign(root, fakeImage as typeof runCommand, () => NOW);
     assert.equal(frozen.ok, true);
     return { dir, root };
 }
@@ -370,22 +322,10 @@ async function assessedDocs(): Promise<{ dir: string; root: string }> {
     const { dir, campaignPath } = fixtureCopy(DOCS);
     const root = join(dir, "root");
     const prepared = prepareCampaign(campaignPath, root);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
-    const frozen = await freezeCampaign(
-        root,
-        fakeImage as typeof runCommand,
-        () => NOW,
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
+    const frozen = await freezeCampaign(root, fakeImage as typeof runCommand, () => NOW);
     assert.equal(frozen.ok, true);
-    const ran = await runCampaign(
-        root,
-        {},
-        { runContainer: docsContainer(), now: () => NOW },
-    );
+    const ran = await runCampaign(root, {}, { runContainer: docsContainer(), now: () => NOW });
     assert.equal(ran.ok, true, ran.problems.join("; "));
     const assessed = assessCampaign(root, { now: () => NOW });
     assert.equal(assessed.ok, true, assessed.problems.join("; "));
@@ -393,10 +333,7 @@ async function assessedDocs(): Promise<{ dir: string; root: string }> {
 }
 
 describe("assessment publication refusal", () => {
-    const ledger = (
-        state: "open" | "closed" | "malformed",
-        problems: string[] = [],
-    ) => ({
+    const ledger = (state: "open" | "closed" | "malformed", problems: string[] = []) => ({
         state,
         events: [],
         problems,
@@ -416,10 +353,7 @@ describe("assessment publication refusal", () => {
 
     it("refuses a malformed ledger", () => {
         // Act
-        const refusal = publicationRefusal(
-            ledger("malformed", ["line 1 is not JSON"]),
-            "s1",
-        );
+        const refusal = publicationRefusal(ledger("malformed", ["line 1 is not JSON"]), "s1");
 
         // Assert
         assert.deepEqual(refusal, {
@@ -444,11 +378,7 @@ describe("durable claims", () => {
         try {
             const evidence = join(dir, "evidence");
             mkdirSync(join(evidence, "trial"), { recursive: true });
-            writeFileSync(
-                join(evidence, "trial", "trial-0001.claim"),
-                "{ not json",
-                "utf8",
-            );
+            writeFileSync(join(evidence, "trial", "trial-0001.claim"), "{ not json", "utf8");
 
             // Act
             const claims = readClaims(evidence, "trial");
@@ -456,10 +386,7 @@ describe("durable claims", () => {
             // Assert
             assert.equal(claims.length, 1);
             assert.equal(claims[0]?.state, "reserved");
-            assert.equal(
-                claims[0]?.note,
-                "unreadable claim treated as reserved",
-            );
+            assert.equal(claims[0]?.note, "unreadable claim treated as reserved");
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -471,11 +398,7 @@ describe("durable claims", () => {
         try {
             const evidence = join(dir, "evidence");
             mkdirSync(join(evidence, "trial"), { recursive: true });
-            writeFileSync(
-                join(evidence, "trial", "trial-0001.claim"),
-                "[]\n",
-                "utf8",
-            );
+            writeFileSync(join(evidence, "trial", "trial-0001.claim"), "[]\n", "utf8");
 
             // Act
             const claims = readClaims(evidence, "trial");
@@ -483,10 +406,7 @@ describe("durable claims", () => {
             // Assert
             assert.equal(claims.length, 1);
             assert.equal(claims[0]?.state, "reserved");
-            assert.equal(
-                claims[0]?.note,
-                "unreadable claim treated as reserved",
-            );
+            assert.equal(claims[0]?.note, "unreadable claim treated as reserved");
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -559,11 +479,7 @@ describe("durable claims", () => {
             });
             assert.equal(claimed.ok, true);
             if (!claimed.ok) return;
-            const lock = join(
-                evidence,
-                "trial",
-                keyLockName("trial", "slot:s1"),
-            );
+            const lock = join(evidence, "trial", keyLockName("trial", "slot:s1"));
             unlinkSync(lock);
 
             // Act
@@ -613,8 +529,8 @@ describe("durable claims", () => {
         };
 
         // Act
-        const observed = (["reserved", "spawned", "closed"] as const).map(
-            (state) => restartDisposition({ ...base, state }),
+        const observed = (["reserved", "spawned", "closed"] as const).map((state) =>
+            restartDisposition({ ...base, state }),
         );
 
         // Assert
@@ -629,21 +545,15 @@ describe("durable claims", () => {
             const claimed = claimBudget(evidence, "trial", 1, { at: NOW });
             assert.equal(claimed.ok, true);
             if (!claimed.ok) return;
-            const current = JSON.parse(
-                readFileSync(claimed.claim.path, "utf8"),
-            ) as Record<string, unknown>;
+            const current = JSON.parse(readFileSync(claimed.claim.path, "utf8")) as Record<
+                string,
+                unknown
+            >;
             current.stamp = "other";
-            writeFileSync(
-                claimed.claim.path,
-                `${JSON.stringify(current, null, 2)}\n`,
-                "utf8",
-            );
+            writeFileSync(claimed.claim.path, `${JSON.stringify(current, null, 2)}\n`, "utf8");
 
             // Act & Assert
-            assert.throws(
-                () => advanceClaim(claimed.claim, "spawned"),
-                /changed ownership/,
-            );
+            assert.throws(() => advanceClaim(claimed.claim, "spawned"), /changed ownership/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -664,11 +574,7 @@ describe("preparation refusals", () => {
             const prepared = prepareCampaign(campaignPath, root);
 
             // Assert
-            assert.equal(
-                prepared.ok,
-                true,
-                prepared.ok ? "" : prepared.problems.join("; "),
-            );
+            assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
             if (!prepared.ok) return;
             assert.deepEqual(prepared.manifest.campaign.permissions, {
                 edit: "allow",
@@ -720,12 +626,8 @@ describe("preparation refusals", () => {
         const { dir, campaignPath } = fixtureCopy(SKILLS);
         try {
             patchCampaign(campaignPath, (campaign) => {
-                const subjects = campaign.subjects as Array<
-                    Record<string, unknown>
-                >;
-                subjects[0]!.plugins = [
-                    { id: "otel-plugin", path: "plugins/missing" },
-                ];
+                const subjects = campaign.subjects as Array<Record<string, unknown>>;
+                subjects[0]!.plugins = [{ id: "otel-plugin", path: "plugins/missing" }];
             });
 
             // Act
@@ -745,12 +647,8 @@ describe("preparation refusals", () => {
         const { dir, campaignPath } = fixtureCopy(SKILLS);
         try {
             patchCampaign(campaignPath, (campaign) => {
-                const subjects = campaign.subjects as Array<
-                    Record<string, unknown>
-                >;
-                subjects[0]!.plugins = [
-                    { id: "otel-plugin", path: "skills/otel-helper" },
-                ];
+                const subjects = campaign.subjects as Array<Record<string, unknown>>;
+                subjects[0]!.plugins = [{ id: "otel-plugin", path: "skills/otel-helper" }];
             });
 
             // Act
@@ -759,10 +657,7 @@ describe("preparation refusals", () => {
             // Assert
             assert.equal(prepared.ok, false);
             if (prepared.ok) return;
-            assert.match(
-                prepared.problems.join("; "),
-                /package\.json is missing/,
-            );
+            assert.match(prepared.problems.join("; "), /package\.json is missing/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -773,20 +668,10 @@ describe("preparation refusals", () => {
         const { dir, campaignPath } = fixtureCopy(SKILLS);
         try {
             mkdirSync(join(dir, "plugins", "otel-plugin"), { recursive: true });
-            writeFileSync(
-                join(dir, "plugins", "otel-plugin", "package.json"),
-                "{}\n",
-                "utf8",
-            );
-            writeFileSync(
-                join(dir, "plugins", "otel-plugin", "index.js"),
-                "export {};\n",
-                "utf8",
-            );
+            writeFileSync(join(dir, "plugins", "otel-plugin", "package.json"), "{}\n", "utf8");
+            writeFileSync(join(dir, "plugins", "otel-plugin", "index.js"), "export {};\n", "utf8");
             patchCampaign(campaignPath, (campaign) => {
-                const subjects = campaign.subjects as Array<
-                    Record<string, unknown>
-                >;
+                const subjects = campaign.subjects as Array<Record<string, unknown>>;
                 subjects[0]!.plugins = [
                     {
                         id: "otel-plugin",
@@ -801,11 +686,7 @@ describe("preparation refusals", () => {
             const prepared = prepareCampaign(campaignPath, join(dir, "root"));
 
             // Assert
-            assert.equal(
-                prepared.ok,
-                true,
-                prepared.ok ? "" : prepared.problems.join("; "),
-            );
+            assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
             if (!prepared.ok) return;
             assert.deepEqual(prepared.manifest.subjects[0]?.plugins, [
                 {
@@ -824,19 +705,10 @@ describe("preparation refusals", () => {
         const { dir, campaignPath } = fixtureCopy(SKILLS);
         try {
             mkdirSync(join(dir, "plugins", "otel-plugin"), { recursive: true });
-            writeFileSync(
-                join(dir, "plugins", "otel-plugin", "package.json"),
-                "{}\n",
-                "utf8",
-            );
-            symlinkSync(
-                "/etc/passwd",
-                join(dir, "plugins", "otel-plugin", "escape"),
-            );
+            writeFileSync(join(dir, "plugins", "otel-plugin", "package.json"), "{}\n", "utf8");
+            symlinkSync("/etc/passwd", join(dir, "plugins", "otel-plugin", "escape"));
             patchCampaign(campaignPath, (campaign) => {
-                const subjects = campaign.subjects as Array<
-                    Record<string, unknown>
-                >;
+                const subjects = campaign.subjects as Array<Record<string, unknown>>;
                 subjects[0]!.plugins = [
                     {
                         id: "otel-plugin",
@@ -863,12 +735,8 @@ describe("preparation refusals", () => {
         const { dir, campaignPath } = fixtureCopy(SKILLS);
         try {
             patchCampaign(campaignPath, (campaign) => {
-                const subjects = campaign.subjects as Array<
-                    Record<string, unknown>
-                >;
-                subjects[0]!.instructions = [
-                    { id: "house", path: "AGENTS-missing.md" },
-                ];
+                const subjects = campaign.subjects as Array<Record<string, unknown>>;
+                subjects[0]!.instructions = [{ id: "house", path: "AGENTS-missing.md" }];
             });
 
             // Act
@@ -888,9 +756,7 @@ describe("preparation refusals", () => {
         const { dir, campaignPath } = fixtureCopy(SKILLS);
         try {
             patchCampaign(campaignPath, (campaign) => {
-                const subjects = campaign.subjects as Array<
-                    Record<string, unknown>
-                >;
+                const subjects = campaign.subjects as Array<Record<string, unknown>>;
                 subjects[0]!.instructions = [{ id: "house", path: "skills" }];
             });
 
@@ -911,23 +777,15 @@ describe("preparation refusals", () => {
         const { dir, campaignPath } = fixtureCopy(SKILLS);
         try {
             patchCampaign(campaignPath, (campaign) => {
-                const subjects = campaign.subjects as Array<
-                    Record<string, unknown>
-                >;
-                subjects[0]!.instructions = [
-                    { id: "house", path: "suite.json" },
-                ];
+                const subjects = campaign.subjects as Array<Record<string, unknown>>;
+                subjects[0]!.instructions = [{ id: "house", path: "suite.json" }];
             });
 
             // Act
             const prepared = prepareCampaign(campaignPath, join(dir, "root"));
 
             // Assert
-            assert.equal(
-                prepared.ok,
-                true,
-                prepared.ok ? "" : prepared.problems.join("; "),
-            );
+            assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
             if (!prepared.ok) return;
             assert.deepEqual(prepared.manifest.subjects[0]?.instructions, [
                 {
@@ -946,9 +804,7 @@ describe("preparation refusals", () => {
         const { dir, campaignPath } = fixtureCopy(SKILLS);
         try {
             patchCampaign(campaignPath, (campaign) => {
-                const subjects = campaign.subjects as Array<
-                    Record<string, unknown>
-                >;
+                const subjects = campaign.subjects as Array<Record<string, unknown>>;
                 subjects[0]!.instructions = [
                     { id: "house", path: "suite.json" },
                     { id: "house", path: "suite.json" },
@@ -1011,10 +867,7 @@ describe("preparation refusals", () => {
             // Assert
             assert.equal(prepared.ok, false);
             if (prepared.ok) return;
-            assert.match(
-                prepared.problems.join("; "),
-                /directory is not a directory/,
-            );
+            assert.match(prepared.problems.join("; "), /directory is not a directory/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -1107,10 +960,7 @@ describe("preparation refusals", () => {
             // Assert
             assert.equal(prepared.ok, false);
             if (prepared.ok) return;
-            assert.match(
-                prepared.problems.join("; "),
-                /fixture is not a directory/,
-            );
+            assert.match(prepared.problems.join("; "), /fixture is not a directory/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -1163,10 +1013,7 @@ describe("preparation refusals", () => {
             writeFileSync(blocker, "not a directory\n", "utf8");
 
             // Act
-            const prepared = prepareCampaign(
-                campaignPath,
-                join(blocker, "root"),
-            );
+            const prepared = prepareCampaign(campaignPath, join(blocker, "root"));
 
             // Assert
             assert.equal(prepared.ok, false);
@@ -1181,11 +1028,7 @@ describe("preparation refusals", () => {
         // Arrange
         const made = preparedSkill();
         try {
-            writeFileSync(
-                join(made.root, "prepare", "manifest.json"),
-                "{ not json",
-                "utf8",
-            );
+            writeFileSync(join(made.root, "prepare", "manifest.json"), "{ not json", "utf8");
 
             // Act
             const loaded = loadPreparedManifest(made.root);
@@ -1348,10 +1191,7 @@ describe("preparation refusals", () => {
             // Assert
             assert.equal(prepared.ok, false);
             if (prepared.ok) return;
-            assert.match(
-                prepared.problems.join("; "),
-                /could not be created: ENAMETOOLONG/,
-            );
+            assert.match(prepared.problems.join("; "), /could not be created: ENAMETOOLONG/);
             assert.equal(existsSync(root), false);
         } finally {
             rmSync(dir, { recursive: true, force: true });
@@ -1384,9 +1224,7 @@ describe("preparation refusals", () => {
             mkdirSync(join(dir, "plugins", "p"), { recursive: true });
             writeFileSync(join(dir, "plugins", "p", "package.json"), "{}\n");
             patchCampaign(campaignPath, (campaign) => {
-                const subjects = campaign.subjects as Array<
-                    Record<string, unknown>
-                >;
+                const subjects = campaign.subjects as Array<Record<string, unknown>>;
                 subjects[0]!.plugins = [
                     { id: "p", path: "plugins/p" },
                     { id: "p", path: "plugins/p" },
@@ -1399,10 +1237,7 @@ describe("preparation refusals", () => {
             // Assert
             assert.equal(prepared.ok, false);
             if (prepared.ok) return;
-            assert.match(
-                prepared.problems.join("; "),
-                /arm skill-only has colliding subject p/,
-            );
+            assert.match(prepared.problems.join("; "), /arm skill-only has colliding subject p/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -1413,18 +1248,13 @@ describe("preparation refusals", () => {
         const { dir, campaignPath } = fixtureCopy(SKILLS);
         try {
             patchCampaign(campaignPath, (campaign) => {
-                const subjects = campaign.subjects as Array<
-                    Record<string, unknown>
-                >;
-                subjects[0]!.instructions = [
-                    { id: "house", path: "suite.json", as: "AGENTS.md" },
-                ];
+                const subjects = campaign.subjects as Array<Record<string, unknown>>;
+                subjects[0]!.instructions = [{ id: "house", path: "suite.json", as: "AGENTS.md" }];
             });
             const loaded = loadCampaignBundle(campaignPath);
             assert.equal(loaded.ok, true);
             if (!loaded.ok) return;
-            const declared =
-                loaded.value.campaign.subjects[0]?.instructions?.[0];
+            const declared = loaded.value.campaign.subjects[0]?.instructions?.[0];
             assert.notEqual(declared, undefined);
             if (declared === undefined) return;
             delete declared.as;
@@ -1456,21 +1286,11 @@ describe("preparation refusals", () => {
             const prepared = prepareCampaign(campaignPath, join(dir, "root"));
 
             // Assert
-            assert.equal(
-                prepared.ok,
-                true,
-                prepared.ok ? "" : prepared.problems.join("; "),
-            );
+            assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
             if (!prepared.ok) return;
             assert.equal(
                 readFileSync(
-                    join(
-                        dir,
-                        "root",
-                        "prepare",
-                        "prompts",
-                        "positive-instrument.txt",
-                    ),
+                    join(dir, "root", "prepare", "prompts", "positive-instrument.txt"),
                     "utf8",
                 ),
                 "Instrument it.\n",
@@ -1479,10 +1299,7 @@ describe("preparation refusals", () => {
                 (entry) => entry.caseId === "positive-instrument",
             );
             assert.notEqual(testCase, undefined);
-            assert.equal(
-                testCase?.promptSha256,
-                sha256Bytes(Buffer.from("Instrument it.\n")),
-            );
+            assert.equal(testCase?.promptSha256, sha256Bytes(Buffer.from("Instrument it.\n")));
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -1577,15 +1394,12 @@ describe("freeze refusals", () => {
         // Arrange
         const made = await frozenSkill();
         try {
-            const record = JSON.parse(
-                readFileSync(frozenPath(made.root), "utf8"),
-            ) as Record<string, unknown>;
+            const record = JSON.parse(readFileSync(frozenPath(made.root), "utf8")) as Record<
+                string,
+                unknown
+            >;
             record.imageId = `sha256:${"f".repeat(64)}`;
-            writeFileSync(
-                frozenPath(made.root),
-                `${JSON.stringify(record, null, 2)}\n`,
-                "utf8",
-            );
+            writeFileSync(frozenPath(made.root), `${JSON.stringify(record, null, 2)}\n`, "utf8");
 
             // Act
             const loaded = loadFrozen(made.root);
@@ -1615,10 +1429,7 @@ describe("freeze refusals", () => {
             // Assert
             assert.equal(frozen.ok, false);
             if (frozen.ok) return;
-            assert.match(
-                frozen.problems.join("; "),
-                /missing prepare\/campaign\.json/,
-            );
+            assert.match(frozen.problems.join("; "), /missing prepare\/campaign\.json/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -1628,11 +1439,7 @@ describe("freeze refusals", () => {
         // Arrange
         const made = preparedSkill();
         try {
-            writeFileSync(
-                join(made.root, "prepare", "campaign.json"),
-                "changed\n",
-                "utf8",
-            );
+            writeFileSync(join(made.root, "prepare", "campaign.json"), "changed\n", "utf8");
 
             // Act
             const frozen = await freezeCampaign(
@@ -1644,10 +1451,7 @@ describe("freeze refusals", () => {
             // Assert
             assert.equal(frozen.ok, false);
             if (frozen.ok) return;
-            assert.match(
-                frozen.problems.join("; "),
-                /changed prepare\/campaign\.json/,
-            );
+            assert.match(frozen.problems.join("; "), /changed prepare\/campaign\.json/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -1671,10 +1475,7 @@ describe("freeze refusals", () => {
             // Assert
             assert.equal(frozen.ok, false);
             if (frozen.ok) return;
-            assert.match(
-                frozen.problems.join("; "),
-                /already frozen with different inputs/,
-            );
+            assert.match(frozen.problems.join("; "), /already frozen with different inputs/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -1789,10 +1590,7 @@ describe("freeze refusals", () => {
             // Assert
             assert.equal(frozen.ok, false);
             if (frozen.ok) return;
-            assert.match(
-                frozen.problems.join("; "),
-                /different executing tool/,
-            );
+            assert.match(frozen.problems.join("; "), /different executing tool/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -1803,25 +1601,15 @@ describe("freeze refusals", () => {
         const made = await frozenSkill();
         try {
             const path = join(made.root, "prepare", "manifest.json");
-            const manifest = JSON.parse(readFileSync(path, "utf8")) as Record<
-                string,
-                unknown
-            >;
+            const manifest = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
             manifest.campaignId = "other-campaign";
-            writeFileSync(
-                path,
-                `${JSON.stringify(manifest, null, 2)}\n`,
-                "utf8",
-            );
+            writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
 
             // Act
             const problems = deliveryCheck(made.root);
 
             // Assert
-            assert.match(
-                problems.join("; "),
-                /prepared manifest does not match the freeze/,
-            );
+            assert.match(problems.join("; "), /prepared manifest does not match the freeze/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -1831,18 +1619,10 @@ describe("freeze refusals", () => {
         // Arrange
         const { dir, campaignPath } = fixtureCopy(SKILLS);
         mkdirSync(join(dir, "plugins", "otel-plugin"), { recursive: true });
-        writeFileSync(
-            join(dir, "plugins", "otel-plugin", "package.json"),
-            "{}\n",
-            "utf8",
-        );
+        writeFileSync(join(dir, "plugins", "otel-plugin", "package.json"), "{}\n", "utf8");
         patchCampaign(campaignPath, (campaign) => {
-            const subjects = campaign.subjects as Array<
-                Record<string, unknown>
-            >;
-            subjects[0]!.plugins = [
-                { id: "otel-plugin", path: "plugins/otel-plugin" },
-            ];
+            const subjects = campaign.subjects as Array<Record<string, unknown>>;
+            subjects[0]!.plugins = [{ id: "otel-plugin", path: "plugins/otel-plugin" }];
         });
         const made = { dir, root: join(dir, "root") };
         try {
@@ -1901,14 +1681,10 @@ function firstTrialInputs(root: string) {
     const slot = loaded.manifest.campaign.schedule.slots[0];
     assert.notEqual(slot, undefined);
     if (slot === undefined) throw new Error("no slot");
-    const testCase = loaded.manifest.suite.cases.find(
-        (entry) => entry.caseId === slot.caseId,
-    );
+    const testCase = loaded.manifest.suite.cases.find((entry) => entry.caseId === slot.caseId);
     assert.notEqual(testCase, undefined);
     if (testCase === undefined) throw new Error("no case");
-    const arm = loaded.manifest.subjects.find(
-        (entry) => entry.armId === slot.armId,
-    );
+    const arm = loaded.manifest.subjects.find((entry) => entry.armId === slot.armId);
     assert.notEqual(arm, undefined);
     if (arm === undefined) throw new Error("no arm");
     return {
@@ -1952,10 +1728,7 @@ describe("run refusals and cancellation", () => {
                 ran.problems.join("; "),
                 /attempt ledger is malformed: line 1 is not JSON/,
             );
-            assert.equal(
-                readClaims(join(made.root, "evidence"), "trial").length,
-                0,
-            );
+            assert.equal(readClaims(join(made.root, "evidence"), "trial").length, 0);
             assert.equal(existsSync(trialDirectory(made.root, "s1")), false);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
@@ -1966,21 +1739,14 @@ describe("run refusals and cancellation", () => {
         // Arrange
         const made = await frozenSkill();
         try {
-            writeFileSync(
-                join(made.root, "prepare", "manifest.json"),
-                "{ not json\n",
-                "utf8",
-            );
+            writeFileSync(join(made.root, "prepare", "manifest.json"), "{ not json\n", "utf8");
 
             // Act
             const ran = await runCampaign(made.root, { slotIds: ["s1"] });
 
             // Assert
             assert.equal(ran.ok, false);
-            assert.match(
-                ran.problems.join("; "),
-                /manifest\.json is not a readable manifest/,
-            );
+            assert.match(ran.problems.join("; "), /manifest\.json is not a readable manifest/);
             assert.doesNotMatch(ran.problems.join("; "), /unknown slotId/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
@@ -1996,10 +1762,7 @@ describe("run refusals and cancellation", () => {
 
             // Assert
             assert.equal(ran.ok, false);
-            assert.match(
-                ran.problems.join("; "),
-                /frozen\.json is missing; run otc freeze/,
-            );
+            assert.match(ran.problems.join("; "), /frozen\.json is missing; run otc freeze/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -2044,10 +1807,7 @@ describe("run refusals and cancellation", () => {
             // Assert
             assert.equal(summary.preview?.length, 2);
             assert.equal(summary.preview?.[1]?.admissible, false);
-            assert.match(
-                summary.preview?.[1]?.reason ?? "",
-                /selected more than once/,
-            );
+            assert.match(summary.preview?.[1]?.reason ?? "", /selected more than once/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -2069,10 +1829,7 @@ describe("run refusals and cancellation", () => {
 
             // Assert
             assert.equal(summary.preview?.[0]?.admissible, false);
-            assert.match(
-                summary.preview?.[0]?.reason ?? "",
-                /no staged case or arm/,
-            );
+            assert.match(summary.preview?.[0]?.reason ?? "", /no staged case or arm/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -2083,14 +1840,7 @@ describe("run refusals and cancellation", () => {
         const made = await frozenSkill();
         try {
             const inputs = firstTrialInputs(made.root);
-            rmSync(
-                join(
-                    made.root,
-                    "prepare",
-                    "prompts",
-                    `${inputs.testCase.caseId}.txt`,
-                ),
-            );
+            rmSync(join(made.root, "prepare", "prompts", `${inputs.testCase.caseId}.txt`));
 
             // Act
             const planned = planTrial({
@@ -2102,10 +1852,7 @@ describe("run refusals and cancellation", () => {
             // Assert
             assert.equal(planned.ok, false);
             if (planned.ok) return;
-            assert.match(
-                planned.problems.join("; "),
-                /prompt for .* is missing/,
-            );
+            assert.match(planned.problems.join("; "), /prompt for .* is missing/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -2139,15 +1886,10 @@ describe("run refusals and cancellation", () => {
         const made = await frozenSkill();
         try {
             const inputs = firstTrialInputs(made.root);
-            rmSync(
-                join(
-                    made.root,
-                    "prepare",
-                    "workspaces",
-                    inputs.testCase.caseId,
-                ),
-                { recursive: true, force: true },
-            );
+            rmSync(join(made.root, "prepare", "workspaces", inputs.testCase.caseId), {
+                recursive: true,
+                force: true,
+            });
 
             // Act
             const planned = planTrial({
@@ -2169,14 +1911,7 @@ describe("run refusals and cancellation", () => {
         try {
             const inputs = firstTrialInputs(made.root);
             rmSync(
-                join(
-                    made.root,
-                    "prepare",
-                    "subjects",
-                    inputs.arm.armId,
-                    "skills",
-                    "otel-helper",
-                ),
+                join(made.root, "prepare", "subjects", inputs.arm.armId, "skills", "otel-helper"),
                 { recursive: true, force: true },
             );
 
@@ -2211,10 +1946,7 @@ describe("run refusals and cancellation", () => {
             );
 
             // Assert
-            assert.match(
-                summary.problems.join("; "),
-                /container error: adapter exploded/,
-            );
+            assert.match(summary.problems.join("; "), /container error: adapter exploded/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -2248,9 +1980,7 @@ describe("run refusals and cancellation", () => {
         const docs = await frozenDocs();
         try {
             editManifest(docs.root, (manifest) => {
-                manifest.cases = manifest.cases.filter(
-                    (entry) => entry.caseId !== "useful-write",
-                );
+                manifest.cases = manifest.cases.filter((entry) => entry.caseId !== "useful-write");
             });
 
             // Act
@@ -2261,10 +1991,7 @@ describe("run refusals and cancellation", () => {
             );
 
             // Assert
-            assert.match(
-                ran.problems.join("; "),
-                /no prepared primary checker/,
-            );
+            assert.match(ran.problems.join("; "), /no prepared primary checker/);
         } finally {
             rmSync(docs.dir, { recursive: true, force: true });
         }
@@ -2275,11 +2002,7 @@ describe("run refusals and cancellation", () => {
         const made = await frozenSkill();
         try {
             mkdirSync(join(made.root, "evidence"), { recursive: true });
-            writeFileSync(
-                join(made.root, "evidence", "ATTEMPTS.jsonl"),
-                "{ not json\n",
-                "utf8",
-            );
+            writeFileSync(join(made.root, "evidence", "ATTEMPTS.jsonl"), "{ not json\n", "utf8");
 
             // Act
             const summary = await runCampaign(made.root, { slotIds: ["s1"] });
@@ -2317,11 +2040,7 @@ describe("run refusals and cancellation", () => {
         const made = await frozenSkill();
         try {
             mkdirSync(join(made.root, "evidence"), { recursive: true });
-            writeFileSync(
-                join(made.root, "evidence", "trials"),
-                "not a directory\n",
-                "utf8",
-            );
+            writeFileSync(join(made.root, "evidence", "trials"), "not a directory\n", "utf8");
 
             // Act & Assert
             await assert.rejects(
@@ -2381,10 +2100,7 @@ describe("run refusals and cancellation", () => {
 
             // Assert
             assert.deepEqual(summary.refused, ["s1"]);
-            assert.match(
-                summary.problems.join("; "),
-                /cancelled before dispatch/,
-            );
+            assert.match(summary.problems.join("; "), /cancelled before dispatch/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -2412,21 +2128,14 @@ describe("assessment refusals", () => {
         const made = await frozenSkill();
         try {
             mkdirSync(join(made.root, "evidence"), { recursive: true });
-            writeFileSync(
-                join(made.root, "evidence", "ATTEMPTS.jsonl"),
-                "{ not json\n",
-                "utf8",
-            );
+            writeFileSync(join(made.root, "evidence", "ATTEMPTS.jsonl"), "{ not json\n", "utf8");
 
             // Act
             const assessed = assessCampaign(made.root);
 
             // Assert
             assert.equal(assessed.ok, false);
-            assert.match(
-                assessed.problems.join("; "),
-                /attempt ledger is malformed/,
-            );
+            assert.match(assessed.problems.join("; "), /attempt ledger is malformed/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -2436,17 +2145,8 @@ describe("assessment refusals", () => {
         // Arrange
         const made = await frozenSkill();
         try {
-            const prompt = join(
-                made.root,
-                "prepare",
-                "prompts",
-                "positive-instrument.txt",
-            );
-            writeFileSync(
-                prompt,
-                `${readFileSync(prompt, "utf8")}drift\n`,
-                "utf8",
-            );
+            const prompt = join(made.root, "prepare", "prompts", "positive-instrument.txt");
+            writeFileSync(prompt, `${readFileSync(prompt, "utf8")}drift\n`, "utf8");
 
             // Act
             const assessed = assessCampaign(made.root);
@@ -2528,10 +2228,7 @@ describe("assessment refusals", () => {
 
             // Assert
             assert.equal(assessed.ok, false);
-            assert.match(
-                assessed.problems.join("; "),
-                /could not be published/,
-            );
+            assert.match(assessed.problems.join("; "), /could not be published/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -2593,10 +2290,7 @@ describe("assessment refusals", () => {
 
             // Assert
             assert.equal(assessed.ok, false);
-            assert.match(
-                assessed.problems.join("; "),
-                /more than one assessment ledger binding/,
-            );
+            assert.match(assessed.problems.join("; "), /more than one assessment ledger binding/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -2621,10 +2315,7 @@ describe("assessment refusals", () => {
 
             // Assert
             assert.equal(assessed.ok, false);
-            assert.match(
-                assessed.problems.join("; "),
-                /binding did not settle/,
-            );
+            assert.match(assessed.problems.join("; "), /binding did not settle/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -2640,10 +2331,7 @@ describe("assessment refusals", () => {
                 { runContainer: skillContainer(), now: () => NOW },
             );
             assert.equal(ran.ok, true);
-            assert.equal(
-                assessCampaign(made.root, { now: () => NOW }).ok,
-                true,
-            );
+            assert.equal(assessCampaign(made.root, { now: () => NOW }).ok, true);
             const directory = join(made.root, "evidence", "assessments");
             writeFileSync(join(directory, "s1.binding"), "stale\n", "utf8");
 
@@ -2668,19 +2356,14 @@ describe("assessment refusals", () => {
                 { runContainer: skillContainer(), now: () => NOW },
             );
             assert.equal(ran.ok, true);
-            assert.equal(
-                assessCampaign(made.root, { now: () => NOW }).ok,
-                true,
-            );
+            assert.equal(assessCampaign(made.root, { now: () => NOW }).ok, true);
             const ledger = join(made.root, "evidence", "ATTEMPTS.jsonl");
             const kept = readFileSync(ledger, "utf8")
                 .split("\n")
                 .filter((line) => line !== "")
                 .filter((line) => {
                     const event = JSON.parse(line) as Record<string, unknown>;
-                    return !(
-                        event.event === "assessment" && event.slotId === "s1"
-                    );
+                    return !(event.event === "assessment" && event.slotId === "s1");
                 })
                 .join("\n");
             writeFileSync(ledger, `${kept}\n`, "utf8");
@@ -2709,10 +2392,7 @@ describe("assessment refusals", () => {
                 { runContainer: skillContainer(), now: () => NOW },
             );
             assert.equal(ran.ok, true);
-            assert.equal(
-                assessCampaign(made.root, { now: () => NOW }).ok,
-                true,
-            );
+            assert.equal(assessCampaign(made.root, { now: () => NOW }).ok, true);
             assert.equal(closeCampaign(made.root, () => NOW).ok, true);
             const record = JSON.parse(
                 readFileSync(assessmentPath(made.root, "s1"), "utf8"),
@@ -2743,10 +2423,7 @@ describe("assessment refusals", () => {
 
             // Assert
             assert.equal(assessed.ok, true, assessed.problems.join("; "));
-            assert.match(
-                assessed.skipped.join("; "),
-                /historical assessment; read only/,
-            );
+            assert.match(assessed.skipped.join("; "), /historical assessment; read only/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -2762,10 +2439,7 @@ describe("assessment refusals", () => {
                 { runContainer: skillContainer(), now: () => NOW },
             );
             assert.equal(ran.ok, true);
-            assert.equal(
-                assessCampaign(made.root, { now: () => NOW }).ok,
-                true,
-            );
+            assert.equal(assessCampaign(made.root, { now: () => NOW }).ok, true);
             assert.equal(closeCampaign(made.root, () => NOW).ok, true);
 
             // Act
@@ -2800,9 +2474,7 @@ describe("assessment refusals", () => {
         const made = await frozenDocs();
         try {
             editManifest(made.root, (manifest) => {
-                manifest.cases = manifest.cases.filter(
-                    (entry) => entry.caseId !== "restraint",
-                );
+                manifest.cases = manifest.cases.filter((entry) => entry.caseId !== "restraint");
             });
 
             // Act
@@ -2935,9 +2607,7 @@ describe("judge refusals and corrupted selections", () => {
         let armed = effect !== undefined;
         return {
             dispatches: () => dispatches,
-            runContainer: async (
-                plan: ContainerPlan,
-            ): Promise<CommandResult> => {
+            runContainer: async (plan: ContainerPlan): Promise<CommandResult> => {
                 dispatches += 1;
                 if (armed) {
                     armed = false;
@@ -2951,16 +2621,10 @@ describe("judge refusals and corrupted selections", () => {
     /** Create the admission lock an external holder would own. */
     function holdAdmissionLock(root: string): void {
         mkdirSync(join(root, "evidence"), { recursive: true });
-        writeFileSync(
-            join(root, "evidence", "ADMISSION.lock"),
-            "held\n",
-            "utf8",
-        );
+        writeFileSync(join(root, "evidence", "ADMISSION.lock"), "held\n", "utf8");
     }
 
-    type DeclaredRecovery = NonNullable<
-        PreparedManifest["campaign"]["assessment"]["recovery"]
-    >;
+    type DeclaredRecovery = NonNullable<PreparedManifest["campaign"]["assessment"]["recovery"]>;
 
     /** Remove the recovery policy, returning the declaration to restore later. */
     function dropRecoveryPolicy(root: string): DeclaredRecovery | undefined {
@@ -2975,10 +2639,7 @@ describe("judge refusals and corrupted selections", () => {
     }
 
     /** Restore the recovery policy a first, unrecoverable run removed. */
-    function restoreRecoveryPolicy(
-        root: string,
-        recovery: DeclaredRecovery | undefined,
-    ): void {
+    function restoreRecoveryPolicy(root: string, recovery: DeclaredRecovery | undefined): void {
         if (recovery === undefined) return;
         editManifest(root, (manifest) => {
             manifest.campaign.assessment.recovery = recovery;
@@ -2996,21 +2657,12 @@ describe("judge refusals and corrupted selections", () => {
         field: "answerSha256" | "primarySha256",
     ): void {
         rmSync(join(root, "evidence", "trials", slotId, fileName));
-        const recordPath = join(
-            root,
-            "evidence",
-            "assessments",
-            `${slotId}.json`,
-        );
+        const recordPath = join(root, "evidence", "assessments", `${slotId}.json`);
         const record = JSON.parse(readFileSync(recordPath, "utf8")) as {
             evidence: Record<string, unknown>;
         };
         record.evidence[field] = null;
-        writeFileSync(
-            recordPath,
-            `${JSON.stringify(record, null, 2)}\n`,
-            "utf8",
-        );
+        writeFileSync(recordPath, `${JSON.stringify(record, null, 2)}\n`, "utf8");
         const assessmentSha256 = sha256Of(record);
         const ledger = join(root, "evidence", "ATTEMPTS.jsonl");
         const lines = readFileSync(ledger, "utf8").split("\n");
@@ -3062,11 +2714,7 @@ describe("judge refusals and corrupted selections", () => {
         const { dir, root } = copyRoot(assessed);
         try {
             const prompt = join(root, "prepare", "prompts", "useful-write.txt");
-            writeFileSync(
-                prompt,
-                `${readFileSync(prompt, "utf8")}drift\n`,
-                "utf8",
-            );
+            writeFileSync(prompt, `${readFileSync(prompt, "utf8")}drift\n`, "utf8");
 
             // Act
             const summary = await judgeCampaign(root);
@@ -3084,21 +2732,14 @@ describe("judge refusals and corrupted selections", () => {
         const { dir, root } = copyRoot(assessed);
         try {
             const ledger = join(root, "evidence", "ATTEMPTS.jsonl");
-            writeFileSync(
-                ledger,
-                `${readFileSync(ledger, "utf8")}{ not json\n`,
-                "utf8",
-            );
+            writeFileSync(ledger, `${readFileSync(ledger, "utf8")}{ not json\n`, "utf8");
 
             // Act
             const summary = await judgeCampaign(root);
 
             // Assert
             assert.equal(summary.ok, false);
-            assert.match(
-                summary.problems.join("; "),
-                /attempt ledger is malformed/,
-            );
+            assert.match(summary.problems.join("; "), /attempt ledger is malformed/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -3217,11 +2858,7 @@ describe("judge refusals and corrupted selections", () => {
         const made = await frozenSkill();
         try {
             // Act
-            const planned = judgeSandboxPlanForSlot(
-                made.root,
-                "s1",
-                "attempt-001",
-            );
+            const planned = judgeSandboxPlanForSlot(made.root, "s1", "attempt-001");
 
             // Assert
             assert.equal(planned.ok, false);
@@ -3241,20 +2878,14 @@ describe("judge refusals and corrupted selections", () => {
             });
 
             // Act
-            const planned = judgeSandboxPlanForSlot(
-                root,
-                "useful-write",
-                "attempt-001",
-                { workDirectory: dir },
-            );
+            const planned = judgeSandboxPlanForSlot(root, "useful-write", "attempt-001", {
+                workDirectory: dir,
+            });
 
             // Assert
             assert.equal(planned.ok, false);
             if (planned.ok) return;
-            assert.match(
-                planned.problems.join("; "),
-                /declares no judge model/,
-            );
+            assert.match(planned.problems.join("; "), /declares no judge model/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -3268,12 +2899,9 @@ describe("judge refusals and corrupted selections", () => {
             mkdirSync(work, { recursive: true });
 
             // Act
-            const planned = judgeSandboxPlanForSlot(
-                root,
-                "useful-write",
-                "attempt-001",
-                { workDirectory: work },
-            );
+            const planned = judgeSandboxPlanForSlot(root, "useful-write", "attempt-001", {
+                workDirectory: work,
+            });
 
             // Assert
             assert.equal(planned.ok, true);
@@ -3360,10 +2988,7 @@ describe("judge refusals and corrupted selections", () => {
 
             // Assert
             assert.equal(second.ok, false);
-            assert.match(
-                second.problems.join("; "),
-                /no recovery policy is registered/,
-            );
+            assert.match(second.problems.join("; "), /no recovery policy is registered/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -3405,9 +3030,7 @@ describe("judge refusals and corrupted selections", () => {
         const { dir, root } = copyRoot(assessed);
         try {
             editManifest(root, (manifest) => {
-                manifest.cases = manifest.cases.filter(
-                    (entry) => entry.caseId !== "useful-write",
-                );
+                manifest.cases = manifest.cases.filter((entry) => entry.caseId !== "useful-write");
             });
 
             // Act
@@ -3516,16 +3139,9 @@ describe("judge refusals and corrupted selections", () => {
                 "attempt-001",
                 "judgement.json",
             );
-            const judgement = JSON.parse(readFileSync(path, "utf8")) as Record<
-                string,
-                unknown
-            >;
+            const judgement = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
             judgement.status = "refused";
-            writeFileSync(
-                path,
-                `${JSON.stringify(judgement, null, 2)}\n`,
-                "utf8",
-            );
+            writeFileSync(path, `${JSON.stringify(judgement, null, 2)}\n`, "utf8");
 
             // Act
             const checked = checkedSelectionForSlot(root, "useful-write");
@@ -3533,10 +3149,7 @@ describe("judge refusals and corrupted selections", () => {
             // Assert
             assert.equal(checked.ok, false);
             if (checked.ok) return;
-            assert.match(
-                checked.problems.join("; "),
-                /does not hold a usable judgement/,
-            );
+            assert.match(checked.problems.join("; "), /does not hold a usable judgement/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -3572,11 +3185,7 @@ describe("judge refusals and corrupted selections", () => {
                 "attempt-001",
                 "packet.md",
             );
-            writeFileSync(
-                packet,
-                `${readFileSync(packet, "utf8")}tampered\n`,
-                "utf8",
-            );
+            writeFileSync(packet, `${readFileSync(packet, "utf8")}tampered\n`, "utf8");
 
             // Act
             const checked = checkedSelectionForSlot(root, "useful-write");
@@ -3584,10 +3193,7 @@ describe("judge refusals and corrupted selections", () => {
             // Assert
             assert.equal(checked.ok, false);
             if (checked.ok) return;
-            assert.match(
-                checked.problems.join("; "),
-                /does not match its registered identity/,
-            );
+            assert.match(checked.problems.join("; "), /does not match its registered identity/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -3616,9 +3222,7 @@ describe("judge refusals and corrupted selections", () => {
         // Arrange
         const { dir, root } = copyRoot(judged);
         try {
-            rmSync(
-                join(root, "evidence", "trials", "useful-write", "answer.md"),
-            );
+            rmSync(join(root, "evidence", "trials", "useful-write", "answer.md"));
 
             // Act
             const checked = checkedSelectionForSlot(root, "useful-write");
@@ -3693,12 +3297,9 @@ describe("judge refusals and corrupted selections", () => {
         const dir = mkdtempSync(join(tmpdir(), "otc-judge-cov-"));
         try {
             // Act
-            const planned = judgeSandboxPlanForSlot(
-                dir,
-                "useful-write",
-                "attempt-001",
-                { workDirectory: dir },
-            );
+            const planned = judgeSandboxPlanForSlot(dir, "useful-write", "attempt-001", {
+                workDirectory: dir,
+            });
 
             // Assert
             assert.equal(planned.ok, false);
@@ -3716,12 +3317,9 @@ describe("judge refusals and corrupted selections", () => {
             rmSync(frozenPath(root));
 
             // Act
-            const planned = judgeSandboxPlanForSlot(
-                root,
-                "useful-write",
-                "attempt-001",
-                { workDirectory: dir },
-            );
+            const planned = judgeSandboxPlanForSlot(root, "useful-write", "attempt-001", {
+                workDirectory: dir,
+            });
 
             // Assert
             assert.equal(planned.ok, false);
@@ -3736,17 +3334,12 @@ describe("judge refusals and corrupted selections", () => {
         // Arrange
         const { dir, root } = copyRoot(judged);
         try {
-            rmSync(
-                join(root, "evidence", "trials", "useful-write", "answer.md"),
-            );
+            rmSync(join(root, "evidence", "trials", "useful-write", "answer.md"));
 
             // Act
-            const planned = judgeSandboxPlanForSlot(
-                root,
-                "useful-write",
-                "attempt-001",
-                { workDirectory: dir },
-            );
+            const planned = judgeSandboxPlanForSlot(root, "useful-write", "attempt-001", {
+                workDirectory: dir,
+            });
 
             // Assert
             assert.equal(planned.ok, false);
@@ -3763,13 +3356,7 @@ describe("judge refusals and corrupted selections", () => {
         try {
             const held = join(dir, "held-attempt");
             mkdirSync(held, { recursive: true });
-            const attempt = join(
-                root,
-                "evidence",
-                "judgements",
-                "useful-write",
-                "attempt-001",
-            );
+            const attempt = join(root, "evidence", "judgements", "useful-write", "attempt-001");
             mkdirSync(dirname(attempt), { recursive: true });
             symlinkSync(held, attempt);
 
@@ -3782,10 +3369,7 @@ describe("judge refusals and corrupted selections", () => {
 
             // Assert
             assert.equal(summary.ok, false);
-            assert.match(
-                summary.problems.join("; "),
-                /refusing to overwrite judge attempt/,
-            );
+            assert.match(summary.problems.join("; "), /refusing to overwrite judge attempt/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -3796,20 +3380,8 @@ describe("judge refusals and corrupted selections", () => {
         const { dir, root } = copyRoot(judged);
         try {
             cpSync(
-                join(
-                    root,
-                    "evidence",
-                    "judgements",
-                    "useful-write",
-                    "attempt-001",
-                ),
-                join(
-                    root,
-                    "evidence",
-                    "judgements",
-                    "useful-write",
-                    "attempt-002",
-                ),
+                join(root, "evidence", "judgements", "useful-write", "attempt-001"),
+                join(root, "evidence", "judgements", "useful-write", "attempt-002"),
                 { recursive: true },
             );
             const metaPath = join(
@@ -3820,16 +3392,9 @@ describe("judge refusals and corrupted selections", () => {
                 "attempt-002",
                 "meta.json",
             );
-            const meta = JSON.parse(readFileSync(metaPath, "utf8")) as Record<
-                string,
-                unknown
-            >;
+            const meta = JSON.parse(readFileSync(metaPath, "utf8")) as Record<string, unknown>;
             meta.packetSha256 = "0".repeat(64);
-            writeFileSync(
-                metaPath,
-                `${JSON.stringify(meta, null, 2)}\n`,
-                "utf8",
-            );
+            writeFileSync(metaPath, `${JSON.stringify(meta, null, 2)}\n`, "utf8");
 
             // Act
             const checked = checkedSelectionForSlot(root, "useful-write");
@@ -3837,10 +3402,7 @@ describe("judge refusals and corrupted selections", () => {
             // Assert
             assert.equal(checked.ok, false);
             if (checked.ok) return;
-            assert.match(
-                checked.problems.join("; "),
-                /judged from different packets/,
-            );
+            assert.match(checked.problems.join("; "), /judged from different packets/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -3858,16 +3420,9 @@ describe("judge refusals and corrupted selections", () => {
                 "attempt-001",
                 "meta.json",
             );
-            const meta = JSON.parse(readFileSync(metaPath, "utf8")) as Record<
-                string,
-                unknown
-            >;
+            const meta = JSON.parse(readFileSync(metaPath, "utf8")) as Record<string, unknown>;
             meta.judgementStatus = "judge-error";
-            writeFileSync(
-                metaPath,
-                `${JSON.stringify(meta, null, 2)}\n`,
-                "utf8",
-            );
+            writeFileSync(metaPath, `${JSON.stringify(meta, null, 2)}\n`, "utf8");
 
             // Act
             const checked = checkedSelectionForSlot(root, "useful-write");
@@ -3914,20 +3469,14 @@ describe("judge refusals and corrupted selections", () => {
             mkdirSync(work, { recursive: true });
 
             // Act
-            const planned = judgeSandboxPlanForSlot(
-                root,
-                "useful-write",
-                "attempt-001",
-                { workDirectory: work },
-            );
+            const planned = judgeSandboxPlanForSlot(root, "useful-write", "attempt-001", {
+                workDirectory: work,
+            });
 
             // Assert
             assert.equal(planned.ok, true);
             if (!planned.ok) return;
-            assert.equal(
-                planned.plan.envNames?.includes("OPENCODE_CONFIG_CONTENT"),
-                true,
-            );
+            assert.equal(planned.plan.envNames?.includes("OPENCODE_CONFIG_CONTENT"), true);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -3979,9 +3528,7 @@ describe("judge refusals and corrupted selections", () => {
             );
             assert.ok(malformed.length >= 2, summary.problems.join("; "));
             assert.ok(
-                malformed.some((problem) =>
-                    problem.startsWith("slot useful-write:"),
-                ),
+                malformed.some((problem) => problem.startsWith("slot useful-write:")),
                 summary.problems.join("; "),
             );
         } finally {
@@ -4036,11 +3583,7 @@ describe("judge refusals and corrupted selections", () => {
                 selectedAttemptId: "attempt-001",
             });
             const writing = observingContainer(() => {
-                writeFileSync(
-                    selectionPath(root, "useful-write"),
-                    inFlight,
-                    "utf8",
-                );
+                writeFileSync(selectionPath(root, "useful-write"), inFlight, "utf8");
             });
 
             // Act
@@ -4052,14 +3595,8 @@ describe("judge refusals and corrupted selections", () => {
 
             // Assert
             assert.equal(summary.ok, false);
-            assert.match(
-                summary.problems.join("; "),
-                /historical selections are immutable/,
-            );
-            assert.equal(
-                readFileSync(selectionPath(root, "useful-write"), "utf8"),
-                inFlight,
-            );
+            assert.match(summary.problems.join("; "), /historical selections are immutable/);
+            assert.equal(readFileSync(selectionPath(root, "useful-write"), "utf8"), inFlight);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -4083,14 +3620,9 @@ describe("judge refusals and corrupted selections", () => {
             const problems = summary.problems.join("; ");
             assert.match(problems, /terminal judge publication was refused/);
             assert.match(problems, /admission lock/);
+            assert.equal(existsSync(selectionPath(root, "useful-write")), false);
             assert.equal(
-                existsSync(selectionPath(root, "useful-write")),
-                false,
-            );
-            assert.equal(
-                readLedger(root).events.filter(
-                    (event) => event.event === "judge-attempt",
-                ).length,
+                readLedger(root).events.filter((event) => event.event === "judge-attempt").length,
                 0,
             );
             assert.equal(
@@ -4144,10 +3676,7 @@ describe("judge refusals and corrupted selections", () => {
             const recoveryDir = join(root, "evidence", "recovery");
             mkdirSync(recoveryDir, { recursive: true });
             writeFileSync(
-                join(
-                    recoveryDir,
-                    keyLockName("recovery", "useful-write/attempt-002"),
-                ),
+                join(recoveryDir, keyLockName("recovery", "useful-write/attempt-002")),
                 "held\n",
                 "utf8",
             );
@@ -4164,10 +3693,7 @@ describe("judge refusals and corrupted selections", () => {
 
             // Assert
             assert.equal(summary.ok, false);
-            assert.match(
-                summary.problems.join("; "),
-                /recovery budget refused/,
-            );
+            assert.match(summary.problems.join("; "), /recovery budget refused/);
             assert.equal(observed.dispatches(), 1);
         } finally {
             rmSync(dir, { recursive: true, force: true });
@@ -4180,13 +3706,7 @@ describe("judge refusals and corrupted selections", () => {
         try {
             const held = join(dir, "held-attempt");
             mkdirSync(held, { recursive: true });
-            const attempt = join(
-                root,
-                "evidence",
-                "judgements",
-                "useful-write",
-                "attempt-002",
-            );
+            const attempt = join(root, "evidence", "judgements", "useful-write", "attempt-002");
             mkdirSync(dirname(attempt), { recursive: true });
             symlinkSync(held, attempt);
             const invalid = docsContainer({
@@ -4229,10 +3749,7 @@ describe("judge refusals and corrupted selections", () => {
             // Assert
             assert.equal(summary.ok, false);
             assert.match(summary.problems.join("; "), /admission lock/);
-            assert.equal(
-                existsSync(selectionPath(root, "useful-write")),
-                false,
-            );
+            assert.equal(existsSync(selectionPath(root, "useful-write")), false);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -4242,12 +3759,7 @@ describe("judge refusals and corrupted selections", () => {
         // Arrange
         const { dir, root } = copyRoot(assessed);
         try {
-            removeBoundEvidence(
-                root,
-                "useful-write",
-                "primary-check.json",
-                "primarySha256",
-            );
+            removeBoundEvidence(root, "useful-write", "primary-check.json", "primarySha256");
 
             // Act
             const summary = await judgeCampaign(
@@ -4258,10 +3770,7 @@ describe("judge refusals and corrupted selections", () => {
 
             // Assert
             assert.equal(summary.ok, false);
-            assert.match(
-                summary.problems.join("; "),
-                /has no primary-check result to judge/,
-            );
+            assert.match(summary.problems.join("; "), /has no primary-check result to judge/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -4282,10 +3791,7 @@ describe("judge refusals and corrupted selections", () => {
 
             // Assert
             assert.equal(summary.ok, false);
-            assert.match(
-                summary.problems.join("; "),
-                /judge packet for restraint is unavailable/,
-            );
+            assert.match(summary.problems.join("; "), /judge packet for restraint is unavailable/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -4300,20 +3806,14 @@ describe("judge refusals and corrupted selections", () => {
             });
 
             // Act
-            const planned = judgeSandboxPlanForSlot(
-                root,
-                "useful-write",
-                "attempt-001",
-                { workDirectory: dir },
-            );
+            const planned = judgeSandboxPlanForSlot(root, "useful-write", "attempt-001", {
+                workDirectory: dir,
+            });
 
             // Assert
             assert.equal(planned.ok, false);
             if (planned.ok) return;
-            assert.match(
-                planned.problems.join("; "),
-                /not a valid environment name/,
-            );
+            assert.match(planned.problems.join("; "), /not a valid environment name/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -4325,11 +3825,7 @@ describe("judge refusals and corrupted selections", () => {
         let disposable = "";
         try {
             // Act
-            const planned = judgeSandboxPlanForSlot(
-                root,
-                "useful-write",
-                "attempt-001",
-            );
+            const planned = judgeSandboxPlanForSlot(root, "useful-write", "attempt-001");
 
             // Assert
             assert.equal(planned.ok, true);
@@ -4352,11 +3848,7 @@ describe("judge refusals and corrupted selections", () => {
         const dir = mkdtempSync(join(tmpdir(), "otc-judge-cov-"));
         try {
             mkdirSync(join(dir, "prepare"), { recursive: true });
-            writeFileSync(
-                join(dir, "prepare", "manifest.json"),
-                "{ not json",
-                "utf8",
-            );
+            writeFileSync(join(dir, "prepare", "manifest.json"), "{ not json", "utf8");
 
             // Act
             const summary = await judgeCampaign(dir, {
@@ -4365,10 +3857,7 @@ describe("judge refusals and corrupted selections", () => {
 
             // Assert
             assert.equal(summary.ok, false);
-            assert.match(
-                summary.problems.join("; "),
-                /is not a readable manifest/,
-            );
+            assert.match(summary.problems.join("; "), /is not a readable manifest/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }

@@ -1,27 +1,13 @@
 import { after, describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import {
-    cpSync,
-    existsSync,
-    mkdtempSync,
-    readFileSync,
-    rmSync,
-    writeFileSync,
-} from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-    loadPreparedManifest,
-    prepareCampaign,
-} from "../../src/campaign/prepare.ts";
+import { loadPreparedManifest, prepareCampaign } from "../../src/campaign/prepare.ts";
 import { freezeCampaign, loadFrozen } from "../../src/campaign/freeze.ts";
-import {
-    runCampaign,
-    planTrial,
-    trialDirectory,
-} from "../../src/campaign/run.ts";
+import { runCampaign, planTrial, trialDirectory } from "../../src/campaign/run.ts";
 import { closeCampaign } from "../../src/campaign/close.ts";
 import {
     containerArgv,
@@ -34,20 +20,14 @@ import {
     environmentFileProblems,
     environmentFileText,
 } from "../../src/adapters/opencode/runtime.ts";
-import {
-    environmentNameProblem,
-    environmentValueProblem,
-} from "../../src/contracts/env.ts";
+import { environmentNameProblem, environmentValueProblem } from "../../src/contracts/env.ts";
 import { runCommand, type CommandResult } from "../../src/adapters/command.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = join(HERE, "..", "fixtures", "skill-basic");
 const IMAGE_ID = `sha256:${"3".repeat(64)}`;
 
-const fakeImage = async (
-    command: string,
-    args: readonly string[],
-): Promise<CommandResult> => {
+const fakeImage = async (command: string, args: readonly string[]): Promise<CommandResult> => {
     assert.equal(command, "podman");
     return args.includes("inspect")
         ? {
@@ -74,11 +54,7 @@ async function frozenRoot(): Promise<{ dir: string; root: string }> {
     cpSync(FIXTURE, dir, { recursive: true });
     const root = join(dir, "root");
     const prepared = prepareCampaign(join(dir, "campaign.json"), root);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
     const frozen = await freezeCampaign(root, fakeImage as typeof runCommand);
     assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
     return { dir, root };
@@ -122,20 +98,14 @@ describe("environment rules", () => {
                 runtime: Record<string, unknown>;
             };
             campaign.runtime.passthroughEnv = ["HOME"];
-            writeFileSync(
-                campaignPath,
-                `${JSON.stringify(campaign, null, 2)}\n`,
-            );
+            writeFileSync(campaignPath, `${JSON.stringify(campaign, null, 2)}\n`);
 
             // Act
             const prepared = prepareCampaign(campaignPath, join(dir, "root"));
 
             // Assert
             assert.equal(prepared.ok, false);
-            assert.match(
-                prepared.ok ? "" : prepared.problems.join("; "),
-                /reserved by OTC/,
-            );
+            assert.match(prepared.ok ? "" : prepared.problems.join("; "), /reserved by OTC/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -177,9 +147,7 @@ describe("environment rules", () => {
                 /OTC_TEST_UNSAFE contains a newline/,
             );
             assert.equal(
-                (planned.ok ? "" : planned.problems.join("; ")).includes(
-                    "line\nbreak",
-                ),
+                (planned.ok ? "" : planned.problems.join("; ")).includes("line\nbreak"),
                 false,
             );
         } finally {
@@ -231,12 +199,8 @@ describe("container ownership and mount syntax", () => {
     it("rejects comma and NUL mount sources", () => {
         // Act
         const [comma, nul] = [
-            mountProblems([
-                { source: "/tmp/a,b", target: "/workspace", readOnly: false },
-            ]),
-            mountProblems([
-                { source: "/tmp/a\0b", target: "/workspace", readOnly: false },
-            ]),
+            mountProblems([{ source: "/tmp/a,b", target: "/workspace", readOnly: false }]),
+            mountProblems([{ source: "/tmp/a\0b", target: "/workspace", readOnly: false }]),
         ];
 
         // Assert
@@ -301,9 +265,7 @@ describe("container ownership and mount syntax", () => {
                 { encoding: "utf8" },
             ).trim();
             assert.notEqual(claims, "");
-            const claim = JSON.parse(
-                readFileSync(claims.split("\n")[0]!, "utf8"),
-            ) as {
+            const claim = JSON.parse(readFileSync(claims.split("\n")[0]!, "utf8")) as {
                 state: string;
             };
             assert.equal(claim.state, "spawned");

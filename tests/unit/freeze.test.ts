@@ -13,10 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-    loadPreparedManifest,
-    prepareCampaign,
-} from "../../src/campaign/prepare.ts";
+import { loadPreparedManifest, prepareCampaign } from "../../src/campaign/prepare.ts";
 import { deliveryCheck, freezeCampaign } from "../../src/campaign/freeze.ts";
 import { runCommand, type CommandResult } from "../../src/adapters/command.ts";
 import { loadCampaignBundle } from "../../src/evidence/bundle.ts";
@@ -36,10 +33,7 @@ const fakeImage = async (): Promise<CommandResult> => ({
 });
 
 /** A fake inspect that still resolves the image identity. */
-const fakeRun = async (
-    _command: string,
-    args: readonly string[],
-): Promise<CommandResult> => {
+const fakeRun = async (_command: string, args: readonly string[]): Promise<CommandResult> => {
     if (args.includes("inspect")) {
         return {
             status: 0,
@@ -65,11 +59,7 @@ async function frozenFixture(): Promise<{ dir: string; root: string }> {
     const { dir, campaignPath } = fixture();
     const root = join(dir, "root");
     const prepared = prepareCampaign(campaignPath, root);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
     const frozen = await freezeCampaign(root, fakeRun as typeof runCommand);
     assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
     return { dir, root };
@@ -79,16 +69,10 @@ describe("freeze and isolation", () => {
     it("records a declared suite hash and refuses drift", () => {
         // Arrange
         const { dir, campaignPath } = fixture();
-        const campaign = JSON.parse(
-            readFileSync(campaignPath, "utf8"),
-        ) as Record<string, unknown>;
+        const campaign = JSON.parse(readFileSync(campaignPath, "utf8")) as Record<string, unknown>;
         const suite = campaign.suite as Record<string, unknown>;
         suite.sha256 = "0".repeat(64);
-        writeFileSync(
-            campaignPath,
-            `${JSON.stringify(campaign, null, 2)}\n`,
-            "utf8",
-        );
+        writeFileSync(campaignPath, `${JSON.stringify(campaign, null, 2)}\n`, "utf8");
         // Act
         const loaded = loadCampaignBundle(campaignPath);
         // Assert
@@ -96,9 +80,7 @@ describe("freeze and isolation", () => {
         assert.ok(
             loaded.ok
                 ? false
-                : loaded.problems.some((problem) =>
-                      problem.includes("sha256 mismatch"),
-                  ),
+                : loaded.problems.some((problem) => problem.includes("sha256 mismatch")),
         );
         rmSync(dir, { recursive: true, force: true });
     });
@@ -106,20 +88,13 @@ describe("freeze and isolation", () => {
     it("refuses a symlink that escapes the subject root", () => {
         // Arrange
         const { dir, campaignPath } = fixture();
-        symlinkSync(
-            "/etc/passwd",
-            join(dir, "skills", "otel-helper", "escape"),
-        );
+        symlinkSync("/etc/passwd", join(dir, "skills", "otel-helper", "escape"));
         // Act
         const prepared = prepareCampaign(campaignPath, join(dir, "root"));
         // Assert
         assert.equal(prepared.ok, false);
         assert.ok(
-            prepared.ok
-                ? false
-                : prepared.problems.some((problem) =>
-                      problem.includes("escapes"),
-                  ),
+            prepared.ok ? false : prepared.problems.some((problem) => problem.includes("escapes")),
         );
         rmSync(dir, { recursive: true, force: true });
     });
@@ -144,9 +119,7 @@ describe("freeze and isolation", () => {
         assert.ok(
             frozen.ok
                 ? false
-                : frozen.problems.some((problem) =>
-                      problem.includes("does not match"),
-                  ),
+                : frozen.problems.some((problem) => problem.includes("does not match")),
         );
         rmSync(dir, { recursive: true, force: true });
     });
@@ -178,14 +151,7 @@ describe("freeze and isolation", () => {
             recursive: true,
         });
         writeFileSync(
-            join(
-                root,
-                "prepare",
-                "subjects",
-                "skill-only",
-                "extra",
-                "file.txt",
-            ),
+            join(root, "prepare", "subjects", "skill-only", "extra", "file.txt"),
             "x",
             "utf8",
         );
@@ -219,10 +185,7 @@ describe("freeze and isolation", () => {
 
         // Assert
         assert.equal(frozen.ok, false);
-        assert.match(
-            frozen.ok ? "" : frozen.problems.join("; "),
-            /cannot inspect image/,
-        );
+        assert.match(frozen.ok ? "" : frozen.problems.join("; "), /cannot inspect image/);
         assert.equal(existsSync(join(root, "prepare", "frozen.json")), false);
         rmSync(dir, { recursive: true, force: true });
     });
@@ -238,9 +201,7 @@ describe("freeze and isolation", () => {
 
         // Assert
         assert.ok(
-            problems.some((problem) =>
-                /frozen\.json is missing; run otc freeze/.test(problem),
-            ),
+            problems.some((problem) => /frozen\.json is missing; run otc freeze/.test(problem)),
             problems.join("; "),
         );
         rmSync(dir, { recursive: true, force: true });
@@ -256,9 +217,7 @@ describe("freeze and isolation", () => {
 
         // Assert
         assert.ok(
-            problems.some((problem) =>
-                /manifest\.json is missing; run otc prepare/.test(problem),
-            ),
+            problems.some((problem) => /manifest\.json is missing; run otc prepare/.test(problem)),
             problems.join("; "),
         );
         rmSync(dir, { recursive: true, force: true });
@@ -268,36 +227,16 @@ describe("freeze and isolation", () => {
         // Arrange
         const { dir, campaignPath } = fixture();
         mkdirSync(join(dir, "plugins", "otel-plugin"), { recursive: true });
-        writeFileSync(
-            join(dir, "plugins", "otel-plugin", "package.json"),
-            "{}\n",
-            "utf8",
-        );
-        writeFileSync(
-            join(dir, "plugins", "otel-plugin", "index.js"),
-            "export {};\n",
-            "utf8",
-        );
-        const campaign = JSON.parse(
-            readFileSync(campaignPath, "utf8"),
-        ) as Record<string, unknown>;
+        writeFileSync(join(dir, "plugins", "otel-plugin", "package.json"), "{}\n", "utf8");
+        writeFileSync(join(dir, "plugins", "otel-plugin", "index.js"), "export {};\n", "utf8");
+        const campaign = JSON.parse(readFileSync(campaignPath, "utf8")) as Record<string, unknown>;
         const subjects = campaign.subjects as Array<Record<string, unknown>>;
-        subjects[0]!.plugins = [
-            { id: "otel-plugin", path: "plugins/otel-plugin" },
-        ];
-        writeFileSync(
-            campaignPath,
-            `${JSON.stringify(campaign, null, 2)}\n`,
-            "utf8",
-        );
+        subjects[0]!.plugins = [{ id: "otel-plugin", path: "plugins/otel-plugin" }];
+        writeFileSync(campaignPath, `${JSON.stringify(campaign, null, 2)}\n`, "utf8");
         const root = join(dir, "root");
         assert.equal(prepareCampaign(campaignPath, root).ok, true);
         const frozen = await freezeCampaign(root, fakeRun as typeof runCommand);
-        assert.equal(
-            frozen.ok,
-            true,
-            frozen.ok ? "" : frozen.problems.join("; "),
-        );
+        assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
         const loaded = loadPreparedManifest(root);
         assert.equal(loaded.ok, true);
         if (!loaded.ok) return;
@@ -306,9 +245,7 @@ describe("freeze and isolation", () => {
 
         // Act & Assert — present
         assert.equal(
-            deliveryCheck(root).some((problem) =>
-                problem.includes("has no package.json"),
-            ),
+            deliveryCheck(root).some((problem) => problem.includes("has no package.json")),
             false,
         );
 
@@ -337,9 +274,7 @@ describe("freeze and isolation", () => {
         assert.ok(
             prepared.ok
                 ? false
-                : prepared.problems.some((problem) =>
-                      problem.includes("fresh root"),
-                  ),
+                : prepared.problems.some((problem) => problem.includes("fresh root")),
         );
         rmSync(dir, { recursive: true, force: true });
     });

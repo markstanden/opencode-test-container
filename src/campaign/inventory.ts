@@ -20,10 +20,7 @@ import { pathWithin } from "../evidence/paths.ts";
 import { compareCodeUnits } from "../contracts/ordering.ts";
 import { entryPath, inventoryEntryDifferences } from "./inventory-pure.ts";
 
-export {
-    changedInventoryPaths,
-    inventoryEntryDifferences,
-} from "./inventory-pure.ts";
+export { changedInventoryPaths, inventoryEntryDifferences } from "./inventory-pure.ts";
 
 /** One file identity in an immutable inventory. */
 export interface InventoryEntry {
@@ -103,10 +100,7 @@ export function containedRealPath(
 export function fileSha256(path: string): string {
     let fd: number | null = null;
     try {
-        fd = openSync(
-            path,
-            constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
-        );
+        fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
         if (!fstatSync(fd).isFile()) {
             throw new Error(`${path} is not a regular file`);
         }
@@ -194,11 +188,7 @@ function walkEntry(options: {
 }): string | null {
     const stat = lstatSync(options.path);
     if (stat.isSymbolicLink()) {
-        const linked = symlinkEntry(
-            options.realRoot,
-            options.root,
-            options.path,
-        );
+        const linked = symlinkEntry(options.realRoot, options.root, options.path);
         if (!linked.ok) return linked.problem;
         options.entries.push(linked.entry);
         return null;
@@ -242,9 +232,7 @@ export function inventory(
     if (problem !== null) return { ok: false, problem };
     return {
         ok: true,
-        entries: entries.toSorted((left, right) =>
-            left.path.localeCompare(right.path),
-        ),
+        entries: entries.toSorted((left, right) => left.path.localeCompare(right.path)),
     };
 }
 
@@ -257,14 +245,10 @@ function walk(options: {
     path?: string;
 }): string | null {
     const directory = options.path ?? options.realRoot;
-    const members = readdirSync(directory, { withFileTypes: true }).sort(
-        (left, right) => left.name.localeCompare(right.name),
+    const members = readdirSync(directory, { withFileTypes: true }).sort((left, right) =>
+        left.name.localeCompare(right.name),
     );
-    if (
-        options.version === 2 &&
-        members.length === 0 &&
-        directory !== options.realRoot
-    ) {
+    if (options.version === 2 && members.length === 0 && directory !== options.realRoot) {
         options.entries.push({
             path: entryPath(options.realRoot, directory),
             sha256: "",
@@ -300,9 +284,7 @@ export function inventoryDifferences(
     const observed = inventory(root, options);
     if (!observed.ok) return [observed.problem];
     const expectedMap = new Map(expected.map((entry) => [entry.path, entry]));
-    const observedMap = new Map(
-        observed.entries.map((entry) => [entry.path, entry]),
-    );
+    const observedMap = new Map(observed.entries.map((entry) => [entry.path, entry]));
     const problems: string[] = [];
     for (const [path, entry] of expectedMap) {
         const found = observedMap.get(path);
@@ -316,11 +298,7 @@ export function inventoryDifferences(
 }
 
 /** Copy one symlink after checking that its target stays inside the source. */
-function copySymlink(
-    realSource: string,
-    from: string,
-    to: string,
-): string | null {
+function copySymlink(realSource: string, from: string, to: string): string | null {
     const target = readlinkSync(from);
     const resolved = resolve(dirname(from), target);
     if (!isContained(realSource, resolved)) {
@@ -332,31 +310,19 @@ function copySymlink(
 }
 
 /** Copy one directory recursively, preserving sorted order. */
-function copyDirectory(
-    realSource: string,
-    from: string,
-    to: string,
-): string | null {
+function copyDirectory(realSource: string, from: string, to: string): string | null {
     mkdirSync(to, { recursive: true });
-    for (const entry of readdirSync(from, { withFileTypes: true }).sort(
-        (left, right) => left.name.localeCompare(right.name),
+    for (const entry of readdirSync(from, { withFileTypes: true }).sort((left, right) =>
+        left.name.localeCompare(right.name),
     )) {
-        const problem = copyEntry(
-            realSource,
-            join(from, entry.name),
-            join(to, entry.name),
-        );
+        const problem = copyEntry(realSource, join(from, entry.name), join(to, entry.name));
         if (problem !== null) return problem;
     }
     return null;
 }
 
 /** Copy one filesystem entry, dispatching on its kind. */
-function copyEntry(
-    realSource: string,
-    from: string,
-    to: string,
-): string | null {
+function copyEntry(realSource: string, from: string, to: string): string | null {
     const stat = lstatSync(from);
     if (stat.isSymbolicLink()) return copySymlink(realSource, from, to);
     if (stat.isDirectory()) return copyDirectory(realSource, from, to);
@@ -370,10 +336,7 @@ function copyEntry(
 }
 
 /** The sorted top-level members to stage. */
-function includedMembers(
-    realSource: string,
-    include: readonly string[] | undefined,
-): string[] {
+function includedMembers(realSource: string, include: readonly string[] | undefined): string[] {
     if (include !== undefined) return [...include].sort(compareCodeUnits);
     return readdirSync(realSource, { withFileTypes: true })
         .map((entry) => entry.name)

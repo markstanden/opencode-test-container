@@ -16,11 +16,7 @@ import type { DocsAssessment, DocsBase, DocsCounts } from "./assess.ts";
 type DocsCase = Extract<SuiteCase, { kind: "docs-task" }>;
 
 /** Build an unrun response without inventing evidence. */
-export function unrunDocs(
-    base: DocsBase,
-    problems: string[],
-    assessedAt: string,
-): DocsAssessment {
+export function unrunDocs(base: DocsBase, problems: string[], assessedAt: string): DocsAssessment {
     return {
         ...base,
         validity: "unrun",
@@ -74,27 +70,17 @@ export function invalidDocs(options: {
 }
 
 /** Build an unknown-validity response (separation could not establish more). */
-export function unknownDocs(
-    options: Parameters<typeof invalidDocs>[0],
-): DocsAssessment {
+export function unknownDocs(options: Parameters<typeof invalidDocs>[0]): DocsAssessment {
     return { ...invalidDocs(options), validity: "unknown" };
 }
 
 /** Check retained and omitted text in one written file. */
-export function textReasons(
-    target: string,
-    text: string,
-    testCase: DocsCase,
-): string[] {
+export function textReasons(target: string, text: string, testCase: DocsCase): string[] {
     const retained = (testCase.expectedDocs.retains ?? []).flatMap((value) =>
-        text.includes(value)
-            ? []
-            : [`${target} does not retain ${JSON.stringify(value)}`],
+        text.includes(value) ? [] : [`${target} does not retain ${JSON.stringify(value)}`],
     );
     const omitted = (testCase.expectedDocs.omits ?? []).flatMap((value) =>
-        text.includes(value)
-            ? [`${target} contains forbidden ${JSON.stringify(value)}`]
-            : [],
+        text.includes(value) ? [`${target} contains forbidden ${JSON.stringify(value)}`] : [],
     );
     const link = testCase.expectedDocs.link;
     return [
@@ -109,8 +95,7 @@ export function textReasons(
 /** The readable parts of one docs operation input. */
 export function operationInputParts(input: Record<string, unknown>): string[] {
     const parts: string[] = [];
-    if (typeof input.search === "string")
-        parts.push(`search "${input.search}"`);
+    if (typeof input.search === "string") parts.push(`search "${input.search}"`);
     if (typeof input.read === "string") parts.push(`read ${input.read}`);
     if (typeof input.check === "string") parts.push(`check ${input.check}`);
     const add = input.add;
@@ -147,8 +132,7 @@ export function journalAbsenceProblem(
     }
     const dispatched = host.nativeCalls.length + host.dispatches.length;
     const expectsOperations =
-        (testCase.criterion?.minVerifiedCalls ?? 0) > 0 ||
-        testCase.expectedDocs.kind !== "none";
+        (testCase.criterion?.minVerifiedCalls ?? 0) > 0 || testCase.expectedDocs.kind !== "none";
     return dispatched > 0 || expectsOperations
         ? "docs journal is absent; no operation is credited"
         : null;
@@ -183,9 +167,7 @@ export function primarySeparation(
             ? null
             : {
                   validity: "invalid",
-                  reasons: [
-                      `primary check ${testCase.primaryCheck.id} has no recorded result`,
-                  ],
+                  reasons: [`primary check ${testCase.primaryCheck.id} has no recorded result`],
               };
     }
     return record.status === "timeout" || record.status === "error"
@@ -206,10 +188,6 @@ export function primaryFailure(record: PrimaryCheckRecord | null): string[] {
 }
 
 /** The compact primary-check summary a docs assessment carries. */
-export function primarySummary(
-    record: PrimaryCheckRecord | null,
-): DocsAssessment["primary"] {
-    return record === null
-        ? null
-        : { id: record.id, status: record.status, exit: record.exit };
+export function primarySummary(record: PrimaryCheckRecord | null): DocsAssessment["primary"] {
+    return record === null ? null : { id: record.id, status: record.status, exit: record.exit };
 }

@@ -1,7 +1,4 @@
-import {
-    parseRecoveryPolicy,
-    type RecoveryPolicy,
-} from "../evaluators/docs/recovery-pure.ts";
+import { parseRecoveryPolicy, type RecoveryPolicy } from "../evaluators/docs/recovery-pure.ts";
 import type { SelectionRecord } from "../evaluators/docs/recovery.ts";
 import type { DocsTaskCase, Slot } from "../contracts/types.ts";
 import type { PreparedCase, PreparedManifest } from "./prepare.ts";
@@ -11,9 +8,7 @@ import type { JudgeTally, RecordedAttempt } from "./judge.ts";
 /** The registered recovery policy, or a parse refusal. */
 export function policyOf(
     manifest: PreparedManifest,
-):
-    | { ok: true; policy: RecoveryPolicy | null }
-    | { ok: false; problems: string[] } {
+): { ok: true; policy: RecoveryPolicy | null } | { ok: false; problems: string[] } {
     const declared = manifest.campaign.assessment.recovery;
     if (declared === undefined) return { ok: true, policy: null };
     const parsed = parseRecoveryPolicy(declared);
@@ -23,29 +18,18 @@ export function policyOf(
 }
 
 /** The judge budget ceiling that also respects the campaign's declared spend. */
-export function judgeCeiling(
-    manifest: PreparedManifest,
-    policy: RecoveryPolicy | null,
-): number {
+export function judgeCeiling(manifest: PreparedManifest, policy: RecoveryPolicy | null): number {
     const campaign = manifest.campaign.budgets.judgeAttempts;
-    return policy === null
-        ? campaign
-        : Math.min(campaign, policy.totalJudgeAttempts);
+    return policy === null ? campaign : Math.min(campaign, policy.totalJudgeAttempts);
 }
 
 /** Resolve one slot's case, prepared payload and judge model. */
 export function resolveCase(
     manifest: PreparedManifest,
     slot: Slot,
-):
-    | { testCase: DocsTaskCase; prepared: PreparedCase; judgeModel: string }
-    | { problem: string } {
-    const testCase = manifest.suite.cases.find(
-        (entry) => entry.caseId === slot.caseId,
-    );
-    const prepared = manifest.cases.find(
-        (entry) => entry.caseId === slot.caseId,
-    );
+): { testCase: DocsTaskCase; prepared: PreparedCase; judgeModel: string } | { problem: string } {
+    const testCase = manifest.suite.cases.find((entry) => entry.caseId === slot.caseId);
+    const prepared = manifest.cases.find((entry) => entry.caseId === slot.caseId);
     if (testCase === undefined || prepared === undefined) {
         return { problem: `slot ${slot.slotId} has no staged case` };
     }
@@ -65,9 +49,7 @@ export function selectedAttempt(
     attempts: RecordedAttempt[],
     selection: SelectionRecord,
 ): { problems: string[]; selected: RecordedAttempt | null } {
-    const selected = attempts.find(
-        (entry) => entry.attemptId === selection.selectedAttemptId,
-    );
+    const selected = attempts.find((entry) => entry.attemptId === selection.selectedAttemptId);
     return selected === undefined
         ? {
               problems: [
@@ -91,9 +73,7 @@ export function lastFailure(
         status: "refused",
         problems: [
             `slot ${slot.slotId} judge attempt ${last.attemptId} was ${last.meta.judgementStatus}` +
-                (last.meta.failureClass === null
-                    ? ""
-                    : ` (${last.meta.failureClass})`),
+                (last.meta.failureClass === null ? "" : ` (${last.meta.failureClass})`),
         ],
     };
 }
@@ -108,14 +88,8 @@ export function tallyResult(
     },
 ): JudgeTally {
     return {
-        judged:
-            result.status === "judged"
-                ? [...tally.judged, slotId]
-                : tally.judged,
-        skipped:
-            result.status === "skipped"
-                ? [...tally.skipped, slotId]
-                : tally.skipped,
+        judged: result.status === "judged" ? [...tally.judged, slotId] : tally.judged,
+        skipped: result.status === "skipped" ? [...tally.skipped, slotId] : tally.skipped,
         refused:
             result.status === "judged" || result.status === "skipped"
                 ? tally.refused
@@ -131,9 +105,7 @@ export function judgeSlots(
 ): Slot[] {
     if (slotIds === undefined) return manifest.campaign.schedule.slots;
     return slotIds.map((slotId) => {
-        const found = manifest.campaign.schedule.slots.find(
-            (entry) => entry.slotId === slotId,
-        );
+        const found = manifest.campaign.schedule.slots.find((entry) => entry.slotId === slotId);
         if (found === undefined) throw new Error(`unknown slotId ${slotId}`);
         return found;
     });
@@ -163,12 +135,8 @@ export function resolveSandboxCase(
 ):
     | { ok: true; slot: Slot; testCase: DocsTaskCase; judgeModel: string }
     | { ok: false; problems: string[] } {
-    const slot = manifest.campaign.schedule.slots.find(
-        (entry) => entry.slotId === slotId,
-    );
-    const testCase = manifest.suite.cases.find(
-        (entry) => entry.caseId === slot?.caseId,
-    );
+    const slot = manifest.campaign.schedule.slots.find((entry) => entry.slotId === slotId);
+    const testCase = manifest.suite.cases.find((entry) => entry.caseId === slot?.caseId);
     if (slot === undefined || testCase?.kind !== "docs-task") {
         return { ok: false, problems: [`slot ${slotId} has no docs case`] };
     }

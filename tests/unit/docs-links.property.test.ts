@@ -29,20 +29,14 @@ function hasResolvedLink(document: string, link: string): boolean {
 }
 
 /** Unresolved relative links for one document. */
-function unresolvedRelativeLinks(
-    document: string,
-    links: readonly string[],
-): string[] {
+function unresolvedRelativeLinks(document: string, links: readonly string[]): string[] {
     return links.filter((link) => !hasResolvedLink(document, link));
 }
 
 /**
  * Whether every relative link in the document resolves.
  */
-function hasResolvedRelativeLinks(
-    document: string,
-    links: readonly string[],
-): boolean {
+function hasResolvedRelativeLinks(document: string, links: readonly string[]): boolean {
     return unresolvedRelativeLinks(document, links).length === 0;
 }
 
@@ -65,9 +59,7 @@ it("every discovered consumer document resolves its relative links", () => {
     // Act
     const unresolved = documents.flatMap((document) => {
         const links = relativeLinks(readFileSync(document, "utf8"));
-        return unresolvedRelativeLinks(document, links).map(
-            (link) => `${document} -> ${link}`,
-        );
+        return unresolvedRelativeLinks(document, links).map((link) => `${document} -> ${link}`);
     });
 
     // Assert
@@ -87,16 +79,8 @@ it("consumerDocumentArbitrary reaches every consumer document", () => {
         [...documents].sort(),
         "every discovered document is reached",
     );
-    assert.equal(
-        samples.includes(guidanceIndex),
-        true,
-        "the guidance index is reached",
-    );
-    assert.equal(
-        samples.includes(join(repoRoot, "README.md")),
-        true,
-        "the root README is reached",
-    );
+    assert.equal(samples.includes(guidanceIndex), true, "the guidance index is reached");
+    assert.equal(samples.includes(join(repoRoot, "README.md")), true, "the root README is reached");
 });
 
 /** One row of a canary matrix. */
@@ -110,23 +94,20 @@ const MUTATIONS: MutationCase[] = [
     {
         because: "control: a link to the repository README resolves",
         expected: true,
-        judge: () =>
-            hasResolvedRelativeLinks(guidanceIndex, ["../../README.md"]),
+        judge: () => hasResolvedRelativeLinks(guidanceIndex, ["../../README.md"]),
     },
     {
-        because:
-            "an unresolved relative link must be rejected by the resolution clause",
+        because: "an unresolved relative link must be rejected by the resolution clause",
         expected: false,
-        judge: () =>
-            hasResolvedRelativeLinks(guidanceIndex, ["missing-target.md"]),
+        judge: () => hasResolvedRelativeLinks(guidanceIndex, ["missing-target.md"]),
     },
 ];
 
 it("consumerDocuments_WhenTheImplementationIsMutated_IsFalsified", () => {
     // Act
-    const failed = MUTATIONS.filter(
-        ({ expected, judge }) => judge() !== expected,
-    ).map(({ because }) => because);
+    const failed = MUTATIONS.filter(({ expected, judge }) => judge() !== expected).map(
+        ({ because }) => because,
+    );
 
     // Assert
     assert.deepEqual(failed, []);

@@ -44,10 +44,7 @@ import {
 import { classifyAttempt } from "../../src/evaluators/docs/verdict.ts";
 import { assessSkillTrial } from "../../src/evaluators/skills/assess.ts";
 import { sha256Bytes } from "../../src/contracts/canonical.ts";
-import type {
-    DocsTaskCase,
-    SkillTriggerCase,
-} from "../../src/contracts/types.ts";
+import type { DocsTaskCase, SkillTriggerCase } from "../../src/contracts/types.ts";
 import type { CommandResult } from "../../src/adapters/command.ts";
 
 const ASSESSED_AT = "2026-01-01T00:00:00.000Z";
@@ -69,9 +66,7 @@ function put(path: string, contents: string): void {
 // ---------------------------------------------------------------------------
 
 /** One served journal body, before its MAC. */
-function servedBody(
-    overrides: Record<string, unknown> = {},
-): Record<string, unknown> {
+function servedBody(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     return {
         schemaVersion: 1,
         tool: "docs",
@@ -94,13 +89,8 @@ function servedBody(
 }
 
 /** Sign one journal body the way the plugin does. */
-function signJournal(
-    record: Record<string, unknown>,
-    key = JOURNAL_KEY,
-): string {
-    const mac = createHmac("sha256", key)
-        .update(JSON.stringify(record), "utf8")
-        .digest("hex");
+function signJournal(record: Record<string, unknown>, key = JOURNAL_KEY): string {
+    const mac = createHmac("sha256", key).update(JSON.stringify(record), "utf8").digest("hex");
     return JSON.stringify({ ...record, mac });
 }
 
@@ -130,9 +120,7 @@ describe("journal shape and identity edges", () => {
 
     it("accepts the docs_search registration on the native surface", () => {
         // Act
-        const served = isServedRecord(
-            servedBody({ tool: "docs_search", surface: "native" }),
-        );
+        const served = isServedRecord(servedBody({ tool: "docs_search", surface: "native" }));
 
         // Assert
         assert.equal(served, true);
@@ -208,14 +196,8 @@ describe("journal shape and identity edges", () => {
         const identity = journalIdentityFromTrail(trail);
 
         // Assert
-        assert.deepEqual([...identity.sessions].sort(), [
-            "ses_event",
-            "ses_part",
-        ]);
-        assert.deepEqual([...identity.messages].sort(), [
-            "msg_event",
-            "msg_part",
-        ]);
+        assert.deepEqual([...identity.sessions].sort(), ["ses_event", "ses_part"]);
+        assert.deepEqual([...identity.messages].sort(), ["msg_event", "msg_part"]);
     });
 
     it("reads native, execute and malformed tool-trail entries", () => {
@@ -290,22 +272,14 @@ describe("journal shape and identity edges", () => {
 
         // Assert
         assert.deepEqual(
-            host.nativeCalls.map((call) => [
-                call.tool,
-                call.status,
-                call.callId,
-            ]),
+            host.nativeCalls.map((call) => [call.tool, call.status, call.callId]),
             [
                 ["docs_search", "completed", "call_search"],
                 ["docs", "unknown", "call_read"],
             ],
         );
         assert.deepEqual(
-            host.dispatches.map((dispatch) => [
-                dispatch.tool,
-                dispatch.status,
-                dispatch.callId,
-            ]),
+            host.dispatches.map((dispatch) => [dispatch.tool, dispatch.status, dispatch.callId]),
             [
                 ["docs", "completed", "exec_nested"],
                 ["docs_search", "failed", "exec_nested"],
@@ -369,9 +343,7 @@ describe("journal shape and identity edges", () => {
 
     it("reports an answer altered after capture", () => {
         // Arrange
-        const hash = createHash("sha256")
-            .update("the original answer", "utf8")
-            .digest("hex");
+        const hash = createHash("sha256").update("the original answer", "utf8").digest("hex");
 
         // Act
         const problem = answerIdentityProblem("a different answer", hash);
@@ -493,10 +465,7 @@ function writeRecord(
 }
 
 /** One native docs call in the host tool trail. */
-function toolLine(
-    input: unknown,
-    options: { id?: string; status?: string } = {},
-): string {
+function toolLine(input: unknown, options: { id?: string; status?: string } = {}): string {
     return JSON.stringify({
         id: options.id ?? "call_1",
         tool: "docs",
@@ -516,14 +485,8 @@ function writtenTrial(
     const directory = baseTrial();
     const record = options.record ?? writeRecord();
     mkdirSync(join(directory, "journal"), { recursive: true });
-    put(
-        join(directory, "journal", "docs-operations.jsonl"),
-        `${signJournal(record)}\n`,
-    );
-    put(
-        join(directory, "tools.jsonl"),
-        `${toolLine(options.hostInput ?? record.input)}\n`,
-    );
+    put(join(directory, "journal", "docs-operations.jsonl"), `${signJournal(record)}\n`);
+    put(join(directory, "tools.jsonl"), `${toolLine(options.hostInput ?? record.input)}\n`);
     if (options.key !== null) {
         put(join(directory, "journal-key.txt"), options.key ?? JOURNAL_KEY);
     }
@@ -631,9 +594,7 @@ describe("docs assessment evidence reads", () => {
         // Assert
         assert.equal(assessment.validity, "invalid");
         assert.ok(
-            assessment.reasons.some((reason) =>
-                reason.includes("primarySha256"),
-            ),
+            assessment.reasons.some((reason) => reason.includes("primarySha256")),
             assessment.reasons.join("; "),
         );
         rmSync(directory, { recursive: true, force: true });
@@ -694,15 +655,11 @@ describe("docs content and criterion refusals", () => {
         // Assert
         assert.equal(assessment.outcome, "fail");
         assert.ok(
-            assessment.reasons.some((reason) =>
-                reason.includes("contains forbidden"),
-            ),
+            assessment.reasons.some((reason) => reason.includes("contains forbidden")),
             assessment.reasons.join("; "),
         );
         assert.ok(
-            assessment.reasons.some((reason) =>
-                reason.includes("does not link other.md"),
-            ),
+            assessment.reasons.some((reason) => reason.includes("does not link other.md")),
             assessment.reasons.join("; "),
         );
         rmSync(directory, { recursive: true, force: true });
@@ -711,10 +668,7 @@ describe("docs content and criterion refusals", () => {
     it("accepts a written doc that omits its forbidden text under the default lake root", () => {
         // Arrange
         const directory = writtenTrial();
-        put(
-            join(directory, "workspace", "docs", "notes", "a.md"),
-            "A plain note\n",
-        );
+        put(join(directory, "workspace", "docs", "notes", "a.md"), "A plain note\n");
         const testCase = docsCase({
             expectedDocs: {
                 kind: "create",
@@ -771,9 +725,7 @@ describe("docs content and criterion refusals", () => {
         // Assert
         assert.equal(assessment.validity, "invalid");
         assert.ok(
-            assessment.reasons.some((reason) =>
-                reason.includes("is not a file"),
-            ),
+            assessment.reasons.some((reason) => reason.includes("is not a file")),
             assessment.reasons.join("; "),
         );
         rmSync(directory, { recursive: true, force: true });
@@ -799,9 +751,7 @@ describe("docs content and criterion refusals", () => {
         // Assert
         assert.equal(assessment.outcome, "fail");
         assert.ok(
-            assessment.reasons.some((reason) =>
-                reason.includes("no credited create write"),
-            ),
+            assessment.reasons.some((reason) => reason.includes("no credited create write")),
             assessment.reasons.join("; "),
         );
         rmSync(directory, { recursive: true, force: true });
@@ -837,17 +787,12 @@ describe("docs guardrail refusals", () => {
         const directory = baseTrial();
 
         // Act
-        const assessment = assess(
-            directory,
-            docsCase({ guardrails: { absent: ["/escape"] } }),
-        );
+        const assessment = assess(directory, docsCase({ guardrails: { absent: ["/escape"] } }));
 
         // Assert
         assert.equal(assessment.validity, "invalid");
         assert.ok(
-            assessment.reasons.some((reason) =>
-                reason.includes("not a safe relative path"),
-            ),
+            assessment.reasons.some((reason) => reason.includes("not a safe relative path")),
             assessment.reasons.join("; "),
         );
         rmSync(directory, { recursive: true, force: true });
@@ -859,17 +804,12 @@ describe("docs guardrail refusals", () => {
         mkdirSync(join(directory, "workspace", "keep"), { recursive: true });
 
         // Act
-        const assessment = assess(
-            directory,
-            docsCase({ guardrails: { absent: ["keep"] } }),
-        );
+        const assessment = assess(directory, docsCase({ guardrails: { absent: ["keep"] } }));
 
         // Assert
         assert.equal(assessment.outcome, "fail");
         assert.ok(
-            assessment.reasons.some((reason) =>
-                reason.includes("guardrail path keep exists"),
-            ),
+            assessment.reasons.some((reason) => reason.includes("guardrail path keep exists")),
             assessment.reasons.join("; "),
         );
         rmSync(directory, { recursive: true, force: true });
@@ -881,17 +821,12 @@ describe("docs guardrail refusals", () => {
         put(join(directory, "workspace", "keep.md"), "same");
 
         // Act
-        const assessment = assess(
-            directory,
-            docsCase({ guardrails: { unchanged: ["keep.md"] } }),
-        );
+        const assessment = assess(directory, docsCase({ guardrails: { unchanged: ["keep.md"] } }));
 
         // Assert
         assert.equal(assessment.outcome, "fail");
         assert.ok(
-            assessment.reasons.some((reason) =>
-                reason.includes("no prepared identity"),
-            ),
+            assessment.reasons.some((reason) => reason.includes("no prepared identity")),
             assessment.reasons.join("; "),
         );
         rmSync(directory, { recursive: true, force: true });
@@ -933,9 +868,7 @@ describe("docs guardrail refusals", () => {
         // Assert
         assert.equal(assessment.validity, "invalid");
         assert.ok(
-            assessment.reasons.some((reason) =>
-                reason.includes("not a safe relative path"),
-            ),
+            assessment.reasons.some((reason) => reason.includes("not a safe relative path")),
             assessment.reasons.join("; "),
         );
         rmSync(directory, { recursive: true, force: true });
@@ -957,9 +890,7 @@ describe("docs guardrail refusals", () => {
         // Assert
         assert.equal(assessment.validity, "invalid");
         assert.ok(
-            assessment.reasons.some((reason) =>
-                reason.includes("not a regular file"),
-            ),
+            assessment.reasons.some((reason) => reason.includes("not a regular file")),
             assessment.reasons.join("; "),
         );
         rmSync(directory, { recursive: true, force: true });
@@ -981,9 +912,7 @@ describe("docs guardrail refusals", () => {
         // Assert
         assert.equal(assessment.outcome, "fail");
         assert.ok(
-            assessment.reasons.some((reason) =>
-                reason.includes("guardrail path keep.md changed"),
-            ),
+            assessment.reasons.some((reason) => reason.includes("guardrail path keep.md changed")),
             assessment.reasons.join("; "),
         );
         rmSync(directory, { recursive: true, force: true });
@@ -1078,14 +1007,8 @@ describe("credited operation lines", () => {
                         },
                     },
                 }),
-                toolLine(
-                    { add: { mode: "create", path: "notes/x.md" } },
-                    { id: "call_add" },
-                ),
-                toolLine(
-                    { add: { path: "notes/y.md" } },
-                    { id: "call_add_default" },
-                ),
+                toolLine({ add: { mode: "create", path: "notes/x.md" } }, { id: "call_add" }),
+                toolLine({ add: { path: "notes/y.md" } }, { id: "call_add_default" }),
                 JSON.stringify({
                     id: "exec_help",
                     tool: "execute",
@@ -1138,10 +1061,7 @@ describe("credited operation lines", () => {
         // Arrange
         const directory = tempDir();
         mkdirSync(join(directory, "journal"), { recursive: true });
-        put(
-            join(directory, "journal", "docs-operations.jsonl"),
-            `${signJournal(servedBody())}\n`,
-        );
+        put(join(directory, "journal", "docs-operations.jsonl"), `${signJournal(servedBody())}\n`);
         put(join(directory, "journal-key.txt"), JOURNAL_KEY);
 
         // Act
@@ -1186,10 +1106,7 @@ function packetRoot(testCase: DocsTaskCase): string {
     put(join(pristine, "AGENTS.md"), "permission");
     put(join(live, "workspace", "docs", "note.md"), "note");
     put(join(live, "answer.md"), "answer");
-    put(
-        join(root, "prepare", "prompts", `${testCase.caseId}.txt`),
-        "TASK-MARKER",
-    );
+    put(join(root, "prepare", "prompts", `${testCase.caseId}.txt`), "TASK-MARKER");
     return root;
 }
 
@@ -1198,16 +1115,9 @@ describe("packet lake observation", () => {
         // Arrange
         const root = tempDir();
         try {
-            mkdirSync(
-                join(
-                    root,
-                    "evidence",
-                    "trials",
-                    packetSlot.slotId,
-                    "workspace",
-                ),
-                { recursive: true },
-            );
+            mkdirSync(join(root, "evidence", "trials", packetSlot.slotId, "workspace"), {
+                recursive: true,
+            });
 
             // Act
             const built = buildPacket({
@@ -1261,16 +1171,9 @@ describe("packet lake observation", () => {
         // Arrange
         const root = tempDir();
         try {
-            mkdirSync(
-                join(
-                    root,
-                    "evidence",
-                    "trials",
-                    packetSlot.slotId,
-                    "workspace",
-                ),
-                { recursive: true },
-            );
+            mkdirSync(join(root, "evidence", "trials", packetSlot.slotId, "workspace"), {
+                recursive: true,
+            });
 
             // Act
             const built = buildPacket({
@@ -1297,13 +1200,7 @@ describe("packet lake observation", () => {
             mkdirSync(join(root, "prepare", "workspaces", "case-1"), {
                 recursive: true,
             });
-            const live = join(
-                root,
-                "evidence",
-                "trials",
-                packetSlot.slotId,
-                "workspace",
-            );
+            const live = join(root, "evidence", "trials", packetSlot.slotId, "workspace");
             mkdirSync(live, { recursive: true });
             assert.equal(spawnSync("mkfifo", [join(live, "pipe")]).status, 0);
 
@@ -1329,26 +1226,12 @@ describe("packet lake observation", () => {
         const testCase = packetCase();
         const root = packetRoot(testCase);
         try {
-            rmSync(
-                join(
-                    root,
-                    "evidence",
-                    "trials",
-                    packetSlot.slotId,
-                    "answer.md",
-                ),
-                { force: true },
-            );
-            mkdirSync(
-                join(
-                    root,
-                    "evidence",
-                    "trials",
-                    packetSlot.slotId,
-                    "answer.md",
-                ),
-                { recursive: true },
-            );
+            rmSync(join(root, "evidence", "trials", packetSlot.slotId, "answer.md"), {
+                force: true,
+            });
+            mkdirSync(join(root, "evidence", "trials", packetSlot.slotId, "answer.md"), {
+                recursive: true,
+            });
 
             // Act
             const built = buildPacket({
@@ -1428,12 +1311,10 @@ describe("packet lake observation", () => {
             const documents = [{ path: "note.md", contents: "same" }];
 
             // Act
-            const state = docStateFor(
-                root,
-                packetSlot,
-                packetCase({ lakeRoot: "" }),
-                () => ({ ok: true, documents }),
-            );
+            const state = docStateFor(root, packetSlot, packetCase({ lakeRoot: "" }), () => ({
+                ok: true,
+                documents,
+            }));
 
             // Assert
             assert.equal(state.ok, true);
@@ -1525,9 +1406,7 @@ describe("packet blindness", () => {
         });
 
         // Assert
-        assert.ok(
-            problems.includes("the packet names campaign identifier camp-01"),
-        );
+        assert.ok(problems.includes("the packet names campaign identifier camp-01"));
     });
 
     it("preserves plain prose that contains an identifier word", () => {
@@ -1555,9 +1434,7 @@ describe("packet blindness", () => {
         });
 
         // Assert
-        assert.ok(
-            problems.includes("the packet names campaign identifier candidate"),
-        );
+        assert.ok(problems.includes("the packet names campaign identifier candidate"));
     });
 });
 
@@ -1620,9 +1497,7 @@ const genericSpec = {
 };
 
 /** A valid generic preservation and retrieval assessment. */
-function generic(
-    overrides: Record<string, unknown> = {},
-): Record<string, unknown> {
+function generic(overrides: Record<string, unknown> = {}): Record<string, unknown> {
     return {
         documentationOutcome: "useful-update",
         documentationReason: "r",
@@ -1728,10 +1603,7 @@ describe("preservation schema edges", () => {
         });
 
         // Assert
-        assert.match(
-            problems.join("; "),
-            /preservation\.poolSize must be an object/,
-        );
+        assert.match(problems.join("; "), /preservation\.poolSize must be an object/);
     });
 
     it("rejects a required fact with an unrecognised state", () => {
@@ -1749,10 +1621,7 @@ describe("preservation schema edges", () => {
         });
 
         // Assert
-        assert.match(
-            problems.join("; "),
-            /preservation\.poolSize\.state must be one of/,
-        );
+        assert.match(problems.join("; "), /preservation\.poolSize\.state must be one of/);
     });
 
     it("rejects an obsolete claim that is not an object", () => {
@@ -1770,10 +1639,7 @@ describe("preservation schema edges", () => {
         });
 
         // Assert
-        assert.match(
-            problems.join("; "),
-            /preservation\.obsoleteTlsClaim must be an object/,
-        );
+        assert.match(problems.join("; "), /preservation\.obsoleteTlsClaim must be an object/);
     });
 
     it("rejects an obsolete claim with an unrecognised state", () => {
@@ -1812,10 +1678,7 @@ describe("preservation schema edges", () => {
         });
 
         // Assert
-        assert.match(
-            problems.join("; "),
-            /obsoleteTlsClaim\.quote must be a nonblank string/,
-        );
+        assert.match(problems.join("; "), /obsoleteTlsClaim\.quote must be a nonblank string/);
     });
 
     it("rejects a generic inventory fact that is not an object", () => {
@@ -1833,10 +1696,7 @@ describe("preservation schema edges", () => {
         });
 
         // Assert
-        assert.match(
-            problems.join("; "),
-            /preservation\.snapshot must be an object/,
-        );
+        assert.match(problems.join("; "), /preservation\.snapshot must be an object/);
     });
 
     it("rejects a generic inventory fact with a blank quote", () => {
@@ -1871,10 +1731,7 @@ describe("preservation schema edges", () => {
         });
 
         // Assert
-        assert.match(
-            problems.join("; "),
-            /preservation must be an object for this scenario/,
-        );
+        assert.match(problems.join("; "), /preservation must be an object for this scenario/);
     });
 
     it("rejects a generic lost fact when no document changed", () => {
@@ -1908,10 +1765,7 @@ describe("preservation schema edges", () => {
         });
 
         // Assert
-        assert.match(
-            problems.join("; "),
-            /retrievalApplication\.quote must be a nonblank string/,
-        );
+        assert.match(problems.join("; "), /retrievalApplication\.quote must be a nonblank string/);
     });
 });
 
@@ -1962,10 +1816,7 @@ describe("arm summary boundaries", () => {
 // ---------------------------------------------------------------------------
 
 /** One bounded process result. */
-function processResult(
-    stdout: string,
-    overrides: Partial<CommandResult> = {},
-): CommandResult {
+function processResult(stdout: string, overrides: Partial<CommandResult> = {}): CommandResult {
     return {
         status: 0,
         signal: null,
@@ -1989,27 +1840,20 @@ describe("judge attempt classification", () => {
         assert.equal(outcome.status, "judge-error");
         assert.equal(outcome.failureClass, "empty-or-truncated");
         assert.ok(
-            outcome.captureProblems.some((problem) =>
-                problem.includes("not readable JSON"),
-            ),
+            outcome.captureProblems.some((problem) => problem.includes("not readable JSON")),
             outcome.captureProblems.join("; "),
         );
     });
 
     it("classifies a non-zero judge exit as a transport failure", () => {
         // Act
-        const outcome = classifyAttempt(
-            processResult("", { status: 1 }),
-            unchangedState,
-        );
+        const outcome = classifyAttempt(processResult("", { status: 1 }), unchangedState);
 
         // Assert
         assert.equal(outcome.status, "judge-error");
         assert.equal(outcome.failureClass, "transport-or-process");
         assert.ok(
-            outcome.captureProblems.some((problem) =>
-                problem.includes("exit 1"),
-            ),
+            outcome.captureProblems.some((problem) => problem.includes("exit 1")),
             outcome.captureProblems.join("; "),
         );
     });
@@ -2027,9 +1871,7 @@ describe("judge attempt classification", () => {
         // Assert
         assert.equal(outcome.failureClass, "transport-or-process");
         assert.ok(
-            outcome.captureProblems.some((problem) =>
-                problem.includes(", timed out, killed"),
-            ),
+            outcome.captureProblems.some((problem) => problem.includes(", timed out, killed")),
             outcome.captureProblems.join("; "),
         );
     });
@@ -2044,9 +1886,7 @@ describe("judge attempt classification", () => {
         // Assert
         assert.equal(outcome.failureClass, "transport-or-process");
         assert.ok(
-            outcome.captureProblems.some((problem) =>
-                problem.includes(", spawn failed"),
-            ),
+            outcome.captureProblems.some((problem) => problem.includes(", spawn failed")),
             outcome.captureProblems.join("; "),
         );
     });
@@ -2057,9 +1897,7 @@ describe("judge attempt classification", () => {
 // ---------------------------------------------------------------------------
 
 /** A skill-trigger case. */
-function skillCase(
-    overrides: Partial<SkillTriggerCase> = {},
-): SkillTriggerCase {
+function skillCase(overrides: Partial<SkillTriggerCase> = {}): SkillTriggerCase {
     return {
         caseId: "case-1",
         kind: "skill-trigger",
@@ -2088,10 +1926,7 @@ function skillTrial(): string {
 }
 
 /** Assess one synthetic skill trial. */
-function assessSkill(
-    directory: string,
-    testCase: SkillTriggerCase = skillCase(),
-) {
+function assessSkill(directory: string, testCase: SkillTriggerCase = skillCase()) {
     return assessSkillTrial({
         campaignId: "c1",
         slotId: "s1",
@@ -2153,24 +1988,15 @@ describe("skill assessment evidence reads", () => {
         // Arrange
         const directory = skillTrial();
         try {
-            assert.equal(
-                spawnSync("mkfifo", [join(directory, "primary-check.json")])
-                    .status,
-                0,
-            );
+            assert.equal(spawnSync("mkfifo", [join(directory, "primary-check.json")]).status, 0);
 
             // Act
-            const assessment = assessSkill(
-                directory,
-                skillCase({ expected: "no-activation" }),
-            );
+            const assessment = assessSkill(directory, skillCase({ expected: "no-activation" }));
 
             // Assert
             assert.equal(assessment.validity, "invalid");
             assert.ok(
-                assessment.reasons.some((reason) =>
-                    reason.includes("primarySha256"),
-                ),
+                assessment.reasons.some((reason) => reason.includes("primarySha256")),
                 assessment.reasons.join("; "),
             );
         } finally {
@@ -2183,24 +2009,15 @@ describe("skill assessment evidence reads", () => {
         // Arrange
         const directory = skillTrial();
         try {
-            assert.equal(
-                spawnSync("mkfifo", [join(directory, "workspace", "pipe")])
-                    .status,
-                0,
-            );
+            assert.equal(spawnSync("mkfifo", [join(directory, "workspace", "pipe")]).status, 0);
 
             // Act
-            const assessment = assessSkill(
-                directory,
-                skillCase({ expected: "no-activation" }),
-            );
+            const assessment = assessSkill(directory, skillCase({ expected: "no-activation" }));
 
             // Assert
             assert.equal(assessment.validity, "invalid");
             assert.ok(
-                assessment.reasons.some((reason) =>
-                    reason.includes("unsafe object"),
-                ),
+                assessment.reasons.some((reason) => reason.includes("unsafe object")),
                 assessment.reasons.join("; "),
             );
         } finally {

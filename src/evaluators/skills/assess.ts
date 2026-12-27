@@ -1,11 +1,7 @@
 import { existsSync, readFileSync } from "../../adapters/fs.ts";
 import { join } from "node:path";
 import type { SuiteCase } from "../../contracts/types.ts";
-import {
-    bodyRoutes,
-    skillCalls,
-    type Usage,
-} from "../../adapters/opencode/events.ts";
+import { bodyRoutes, skillCalls, type Usage } from "../../adapters/opencode/events.ts";
 import { checkCapture } from "../../evidence/capture.ts";
 import {
     sourceIdentity,
@@ -218,9 +214,7 @@ export function skillAssessmentFromFacts(
     const unsafeFields = unsafeIdentityFields(base.evidence);
     const unsafeReasons = [
         ...unsafeWorkspaceReasons(base.evidence),
-        ...unsafeFields.map(
-            (field) => `trial evidence contains an unsafe object: ${field}`,
-        ),
+        ...unsafeFields.map((field) => `trial evidence contains an unsafe object: ${field}`),
     ];
     if (unsafeReasons.length > 0) {
         return {
@@ -256,10 +250,7 @@ export function skillAssessmentFromFacts(
         return {
             ...base,
             validity: "invalid",
-            observed:
-                counts.successfulTarget > 0
-                    ? "target-activation"
-                    : "no-invocation",
+            observed: counts.successfulTarget > 0 ? "target-activation" : "no-invocation",
             outcome: "unknown",
             counts,
             bodyRoutes: routes,
@@ -281,9 +272,7 @@ export function skillAssessmentFromFacts(
             counts,
             bodyRoutes: routes,
             contaminated: contamination,
-            reasons: [
-                "the target skill load failed; successful activation is unknown",
-            ],
+            reasons: ["the target skill load failed; successful activation is unknown"],
             usage,
             answered: trail.text.trim() !== "",
             assessedAt,

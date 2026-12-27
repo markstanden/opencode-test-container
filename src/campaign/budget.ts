@@ -32,12 +32,7 @@ import {
     sameClaim,
 } from "./budget-pure.ts";
 
-export {
-    claimDir,
-    claimFileName,
-    keyLockName,
-    restartDisposition,
-} from "./budget-pure.ts";
+export { claimDir, claimFileName, keyLockName, restartDisposition } from "./budget-pure.ts";
 
 /** The spend kinds with independent ceilings. */
 export type BudgetKind = "trial" | "judge" | "recovery";
@@ -277,12 +272,7 @@ function withClaimLock<T>(
 /** Read the claim currently persisted at a handle's path. */
 function currentClaim(claim: BudgetClaim): BudgetClaim | null {
     try {
-        return claimOf(
-            claim.kind,
-            claim.index,
-            claim.path,
-            readFileSync(claim.path, "utf8"),
-        );
+        return claimOf(claim.kind, claim.index, claim.path, readFileSync(claim.path, "utf8"));
     } catch {
         return null;
     }
@@ -351,11 +341,7 @@ export function advanceClaim(
             attemptId: patch.attemptId ?? current.attemptId,
             note: patch.note ?? current.note,
         };
-        writeFileSync(
-            updated.path,
-            claimBytes(updated, clock.nowIso()),
-            "utf8",
-        );
+        writeFileSync(updated.path, claimBytes(updated, clock.nowIso()), "utf8");
         return updated;
     });
     if (!locked.ok) throw new Error(locked.reason);

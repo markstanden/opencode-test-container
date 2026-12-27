@@ -46,11 +46,6 @@ export function environmentNameProblem(name: string): string | null {
  * @param value The proposed value.
  * @returns The refusal, or null.
  */
-export function environmentValueProblem(
-    name: string,
-    value: string,
-): string | null {
-    return /[\n\r\0]/.test(value)
-        ? `${name} contains a newline, carriage return or NUL`
-        : null;
+export function environmentValueProblem(name: string, value: string): string | null {
+    return /[\n\r\0]/.test(value) ? `${name} contains a newline, carriage return or NUL` : null;
 }

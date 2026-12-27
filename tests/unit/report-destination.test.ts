@@ -33,10 +33,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = join(HERE, "..", "fixtures", "skill-basic");
 const IMAGE_ID = `sha256:${"f".repeat(64)}`;
 
-const fakeImage = async (
-    command: string,
-    args: readonly string[],
-): Promise<CommandResult> => {
+const fakeImage = async (command: string, args: readonly string[]): Promise<CommandResult> => {
     assert.equal(command, "podman");
     return args.includes("inspect")
         ? {
@@ -83,11 +80,7 @@ async function closedRoot(): Promise<{ dir: string; root: string }> {
     cpSync(FIXTURE, dir, { recursive: true });
     const root = join(dir, "root");
     const prepared = prepareCampaign(join(dir, "campaign.json"), root);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
     const frozen = await freezeCampaign(root, fakeImage as typeof runCommand);
     assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
     const ran = await runCampaign(root, {}, { runContainer: container });
@@ -137,27 +130,14 @@ describe("report destination containment", () => {
         const out = join(root, "reports", "parity");
 
         // Act
-        const result = analyseCampaign(
-            root,
-            out,
-            () => "2026-11-19T00:00:00.000Z",
-        );
+        const result = analyseCampaign(root, out, () => "2026-11-19T00:00:00.000Z");
 
         // Assert
-        assert.equal(
-            result.ok,
-            true,
-            result.ok ? "" : result.problems.join("; "),
-        );
+        assert.equal(result.ok, true, result.ok ? "" : result.problems.join("; "));
         if (!result.ok) return;
-        const report = JSON.parse(
-            readFileSync(join(out, "report.json"), "utf8"),
-        ) as Report;
+        const report = JSON.parse(readFileSync(join(out, "report.json"), "utf8")) as Report;
         assert.equal(reportIntact(report), true);
-        assert.equal(
-            readFileSync(join(out, "report.md"), "utf8"),
-            reportMarkdown(report),
-        );
+        assert.equal(readFileSync(join(out, "report.md"), "utf8"), reportMarkdown(report));
         assert.equal(report.generatedAt, "2026-11-19T00:00:00.000Z");
     });
 
@@ -171,10 +151,7 @@ describe("report destination containment", () => {
 
         // Assert
         assert.equal(result.ok, false);
-        assert.match(
-            result.ok ? "" : result.problems.join("; "),
-            /protected evidence/,
-        );
+        assert.match(result.ok ? "" : result.problems.join("; "), /protected evidence/);
         assert.equal(existsSync(out), false);
     });
 
@@ -209,10 +186,7 @@ describe("report destination containment", () => {
 
         // Assert
         assert.equal(result.ok, false);
-        assert.match(
-            result.ok ? "" : result.problems.join("; "),
-            /protected evidence/,
-        );
+        assert.match(result.ok ? "" : result.problems.join("; "), /protected evidence/);
         assert.equal(existsSync(join(root, "evidence", "descendant")), false);
     });
 
@@ -223,10 +197,7 @@ describe("report destination containment", () => {
         const preparedOut = join(root, "prepare", "..cache", "review");
 
         // Act
-        const [one, two] = [
-            analyseCampaign(root, out),
-            analyseCampaign(root, preparedOut),
-        ];
+        const [one, two] = [analyseCampaign(root, out), analyseCampaign(root, preparedOut)];
 
         // Assert
         assert.equal(one.ok, false);
@@ -257,11 +228,7 @@ describe("report destination containment", () => {
         const result = analyseCampaign(root, out);
 
         // Assert
-        assert.equal(
-            result.ok,
-            true,
-            result.ok ? "" : result.problems.join("; "),
-        );
+        assert.equal(result.ok, true, result.ok ? "" : result.problems.join("; "));
         assert.equal(existsSync(join(out, "report.json")), true);
     });
 
@@ -274,11 +241,7 @@ describe("report destination containment", () => {
         const result = analyseCampaign(root, out);
 
         // Assert
-        assert.equal(
-            result.ok,
-            true,
-            result.ok ? "" : result.problems.join("; "),
-        );
+        assert.equal(result.ok, true, result.ok ? "" : result.problems.join("; "));
         assert.equal(existsSync(join(out, "report.json")), true);
         assert.equal(existsSync(join(out, "report.md")), true);
     });
@@ -325,9 +288,6 @@ describe("report destination containment", () => {
 
         // Assert
         assert.equal(second.ok, false);
-        assert.match(
-            second.ok ? "" : second.problems.join("; "),
-            /never overwritten/,
-        );
+        assert.match(second.ok ? "" : second.problems.join("; "), /never overwritten/);
     });
 });

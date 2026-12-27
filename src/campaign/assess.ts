@@ -15,20 +15,12 @@ import { sha256Of } from "../contracts/canonical.ts";
 import { isRecord } from "../contracts/validate.ts";
 import { loadPreparedManifest, type PreparedManifest } from "./prepare.ts";
 import { deliveryCheck, loadFrozen } from "./freeze.ts";
-import {
-    appendLedgerEvent,
-    readLedger,
-    type LedgerEvent,
-    type LedgerRead,
-} from "./ledger.ts";
+import { appendLedgerEvent, readLedger, type LedgerEvent, type LedgerRead } from "./ledger.ts";
 import { trialDirectory } from "./run.ts";
 import type { Slot } from "../contracts/types.ts";
 import { assessSkillTrial } from "../evaluators/skills/assess.ts";
 import { assessDocsTrial } from "../evaluators/docs/assess.ts";
-import {
-    assessmentRecordPath,
-    checkedAssessments,
-} from "../evidence/assessments.ts";
+import { assessmentRecordPath, checkedAssessments } from "../evidence/assessments.ts";
 import { assessShouldStop } from "./stop-policy.ts";
 import { withAdmission } from "./admission.ts";
 import { readClaims } from "./budget.ts";
@@ -46,7 +38,8 @@ import {
 
 /** One stored assessment. */
 export type StoredAssessment =
-    ReturnType<typeof assessSkillTrial> | ReturnType<typeof assessDocsTrial>;
+    | ReturnType<typeof assessSkillTrial>
+    | ReturnType<typeof assessDocsTrial>;
 
 /** Aggregate counts for a status/report line. */
 export interface AssessmentSummary {
@@ -100,9 +93,7 @@ function assessmentForSlot(
     slot: Slot,
     now: () => string,
 ): StoredAssessment | null {
-    const testCase = manifest.suite.cases.find(
-        (entry) => entry.caseId === slot.caseId,
-    );
+    const testCase = manifest.suite.cases.find((entry) => entry.caseId === slot.caseId);
     if (testCase === undefined) return null;
     const trialDir = trialDirectory(root, slot.slotId);
     const common = {
@@ -117,19 +108,14 @@ function assessmentForSlot(
     if (testCase.kind === "skill-trigger") {
         return assessSkillTrial({ ...common, testCase, trialDir });
     }
-    const preparedCase = manifest.cases.find(
-        (entry) => entry.caseId === slot.caseId,
-    );
+    const preparedCase = manifest.cases.find((entry) => entry.caseId === slot.caseId);
     return assessDocsTrial({
         ...common,
         testCase,
         trialDir,
         workspace: join(trialDir, "workspace"),
         prepared: new Map(
-            (preparedCase?.workspace ?? []).map((entry) => [
-                entry.path,
-                entry.sha256,
-            ]),
+            (preparedCase?.workspace ?? []).map((entry) => [entry.path, entry.sha256]),
         ),
     });
 }
@@ -140,11 +126,7 @@ type StoreResult =
     | { ok: false; problem: string };
 
 /** Write and link one new assessment record. */
-function createAssessment(
-    path: string,
-    text: string,
-    assessment: StoredAssessment,
-): StoreResult {
+function createAssessment(path: string, text: string, assessment: StoredAssessment): StoreResult {
     mkdirSync(dirname(path), { recursive: true });
     const temporary = `${path}.${randomBytes(6).toString("hex")}.tmp`;
     try {
@@ -178,23 +160,13 @@ function createAssessment(
  * @param assessment The assessment to store.
  * @returns The stored record and whether this call created it.
  */
-function storeAssessment(
-    path: string,
-    assessment: StoredAssessment,
-): StoreResult {
+function storeAssessment(path: string, assessment: StoredAssessment): StoreResult {
     if (existsSync(path)) return compareWithExisting(path, assessment);
-    return createAssessment(
-        path,
-        `${JSON.stringify(assessment, null, 2)}\n`,
-        assessment,
-    );
+    return createAssessment(path, `${JSON.stringify(assessment, null, 2)}\n`, assessment);
 }
 
 /** Compare a new assessment with the record already at a path. */
-function compareWithExisting(
-    path: string,
-    assessment: StoredAssessment,
-): StoreResult {
+function compareWithExisting(path: string, assessment: StoredAssessment): StoreResult {
     let existing: unknown;
     try {
         existing = JSON.parse(readFileSync(path, "utf8"));
@@ -291,12 +263,7 @@ function bindAssessment(options: {
     assessment: StoredAssessment;
 }): string[] {
     const { root, manifest, slot, assessment } = options;
-    const lock = join(
-        root,
-        "evidence",
-        "assessments",
-        `${slot.slotId}.binding`,
-    );
+    const lock = join(root, "evidence", "assessments", `${slot.slotId}.binding`);
     const acquired = acquireBindingLock(lock, slot.slotId);
     if (!acquired.ok && "problem" in acquired) return [acquired.problem];
     if (!acquired.ok) {
@@ -319,19 +286,14 @@ function applyReadOnlyEntry(
     problems: string[],
     skipped: string[],
 ): AssessmentSummary {
-    if (slotIds !== undefined && !slotIds.includes(entry.slotId))
-        return summary;
+    if (slotIds !== undefined && !slotIds.includes(entry.slotId)) return summary;
     if (entry.state === "missing") {
-        problems.push(
-            `campaign is closed and slot ${entry.slotId} has no assessment`,
-        );
+        problems.push(`campaign is closed and slot ${entry.slotId} has no assessment`);
         return summary;
     }
     if (entry.state !== "valid" || entry.record === null) return summary;
     if (entry.historical) {
-        skipped.push(
-            `slot ${entry.slotId} is a historical assessment; read only`,
-        );
+        skipped.push(`slot ${entry.slotId} is a historical assessment; read only`);
     }
     return tally(summary, entry.record);
 }
@@ -348,13 +310,7 @@ function readOnlyAssessment(
     const problems: string[] = [...checked.problems];
     const skipped: string[] = [];
     for (const entry of checked.records) {
-        summary = applyReadOnlyEntry(
-            entry,
-            slotIds,
-            summary,
-            problems,
-            skipped,
-        );
+        summary = applyReadOnlyEntry(entry, slotIds, summary, problems, skipped);
     }
     return {
         ok: problems.length === 0,
@@ -424,10 +380,7 @@ function publishAssessment(options: {
         const ledger = readLedger(root);
         const refusal = publicationRefusal(ledger, slot.slotId);
         if (refusal !== null) return refusal;
-        const stored = storeAssessment(
-            assessmentPath(root, slot.slotId),
-            assessment,
-        );
+        const stored = storeAssessment(assessmentPath(root, slot.slotId), assessment);
         if (!stored.ok) {
             return { kind: "refused" as const, problems: [stored.problem] };
         }
@@ -504,9 +457,7 @@ export function assessCampaign(
         };
     }
     const selected = manifest.campaign.schedule.slots.filter(
-        (slot) =>
-            options.slotIds === undefined ||
-            options.slotIds.includes(slot.slotId),
+        (slot) => options.slotIds === undefined || options.slotIds.includes(slot.slotId),
     );
     return assessSelected({
         root,
@@ -571,12 +522,8 @@ export function readAssessments(root: string): StoredAssessment[] {
         .sort(compareCodeUnits)
         .flatMap((name) => {
             try {
-                const value: unknown = JSON.parse(
-                    readFileSync(join(directory, name), "utf8"),
-                );
-                return isRecord(value)
-                    ? [value as unknown as StoredAssessment]
-                    : [];
+                const value: unknown = JSON.parse(readFileSync(join(directory, name), "utf8"));
+                return isRecord(value) ? [value as unknown as StoredAssessment] : [];
             } catch {
                 return [];
             }

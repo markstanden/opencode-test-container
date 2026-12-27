@@ -21,20 +21,13 @@ function inside(root: string, base: string): boolean {
  * @param prefix The temporary-directory prefix used when it was not.
  * @returns An absolute path that exists only inside an allowed base.
  */
-export function rehearsalRoot(
-    argument: string | undefined,
-    prefix: string,
-): string {
+export function rehearsalRoot(argument: string | undefined, prefix: string): string {
     if (argument === undefined) return mkdtempSync(join(tmpdir(), prefix));
     if (!isAbsolute(argument)) {
         throw new Error(`rehearsal root must be an absolute path: ${argument}`);
     }
     const root = resolve(argument);
-    const bases = new Set([
-        resolve(tmpdir()),
-        realpathSync(tmpdir()),
-        resolve(process.cwd()),
-    ]);
+    const bases = new Set([resolve(tmpdir()), realpathSync(tmpdir()), resolve(process.cwd())]);
     if (bases.has(root)) {
         throw new Error(
             `rehearsal root ${root} must be a strict subdirectory of ${[...bases].join(" or ")}`,

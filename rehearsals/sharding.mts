@@ -13,13 +13,7 @@
  * Manual rehearsal, separate from `npm test`; real containers, zero paid calls.
  */
 import { spawn, spawnSync } from "node:child_process";
-import {
-    cpSync,
-    existsSync,
-    mkdirSync,
-    readFileSync,
-    writeFileSync,
-} from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -31,14 +25,7 @@ const CLI = process.env.OTC_CLI ?? join(REPO, "dist", "cli", "otc.js");
 const PKG = process.env.OTC_PKG ?? REPO;
 const IMAGE = process.env.OTC_IMAGE ?? "localhost/otc-sandbox:2.2.6";
 const SHARD_A = ["pos-r0", "unrelated-r0", "near-r0"];
-const SHARD_B = [
-    "pos-r1",
-    "pos-r2",
-    "unrelated-r1",
-    "unrelated-r2",
-    "near-r1",
-    "near-r2",
-];
+const SHARD_B = ["pos-r1", "pos-r2", "unrelated-r1", "unrelated-r2", "near-r1", "near-r2"];
 
 /** One child result. */
 interface ChildResult {
@@ -54,11 +41,7 @@ function expect(condition: unknown, message: string): asserts condition {
 }
 
 /** Run one command and capture its output. */
-function run(
-    command: string,
-    args: string[],
-    env: NodeJS.ProcessEnv = {},
-): ChildResult {
+function run(command: string, args: string[], env: NodeJS.ProcessEnv = {}): ChildResult {
     const result = spawnSync(command, args, {
         cwd: dirname(CLI),
         encoding: "utf8",
@@ -75,10 +58,7 @@ function run(
 /** Run one installed CLI step, refusing a non-zero exit. */
 function step(label: string, args: string[]): void {
     const result = run(CLI, args, { ZAI_API_KEY: "rehearsal" });
-    expect(
-        result.status === 0,
-        `${label} failed: ${result.stderr || result.stdout}`,
-    );
+    expect(result.status === 0, `${label} failed: ${result.stderr || result.stdout}`);
 }
 
 /** A free loopback port, released before the provider claims it. */
@@ -89,21 +69,14 @@ async function freePort(): Promise<number> {
         server.listen(0, "127.0.0.1", () => done());
     });
     const address = server.address();
-    const port =
-        typeof address === "object" && address !== null ? address.port : 0;
+    const port = typeof address === "object" && address !== null ? address.port : 0;
     await new Promise<void>((done) => server.close(() => done()));
     return port;
 }
 
 /** Resolve the image to its immutable ID. */
 function imageId(): string {
-    const result = run("podman", [
-        "image",
-        "inspect",
-        "--format",
-        "{{.Id}}",
-        IMAGE,
-    ]);
+    const result = run("podman", ["image", "inspect", "--format", "{{.Id}}", IMAGE]);
     const raw = result.stdout.trim();
     expect(
         result.status === 0 && /^(sha256:)?[0-9a-f]{12,64}$/i.test(raw),
@@ -113,12 +86,7 @@ function imageId(): string {
 }
 
 /** Copy the shipped repetitions campaign and point it at the rehearsal. */
-function writeCampaign(
-    source: string,
-    destination: string,
-    id: string,
-    port: number,
-): string {
+function writeCampaign(source: string, destination: string, id: string, port: number): string {
     cpSync(source, destination, { recursive: true });
     const path = join(destination, "campaign-repetitions.json");
     const campaign = JSON.parse(readFileSync(path, "utf8")) as {
@@ -126,22 +94,14 @@ function writeCampaign(
             imageId?: string;
             provider: {
                 overlay: {
-                    providers: Record<
-                        string,
-                        { settings: { baseURL: string } }
-                    >;
+                    providers: Record<string, { settings: { baseURL: string } }>;
                 };
             };
         };
     };
     campaign.runtime.imageId = id;
-    const providerId = Object.keys(
-        campaign.runtime.provider.overlay.providers,
-    )[0];
-    expect(
-        providerId !== undefined,
-        "the campaign declares no provider overlay",
-    );
+    const providerId = Object.keys(campaign.runtime.provider.overlay.providers)[0];
+    expect(providerId !== undefined, "the campaign declares no provider overlay");
     campaign.runtime.provider.overlay.providers[providerId] = {
         settings: { baseURL: `http://127.0.0.1:${port}/v1` },
     };
@@ -157,11 +117,9 @@ async function startProvider(port: number): Promise<{
     const server = join(PKG, "examples", "provider", "server.mjs");
     const plan = join(PKG, "examples", "skills", "provider-plan.json");
     expect(existsSync(server), `shipped provider is missing at ${server}`);
-    const child = spawn(
-        process.execPath,
-        [server, "--port", String(port), "--plan", plan],
-        { stdio: ["ignore", "pipe", "pipe"] },
-    );
+    const child = spawn(process.execPath, [server, "--port", String(port), "--plan", plan], {
+        stdio: ["ignore", "pipe", "pipe"],
+    });
     let output = "";
     child.stdout.on("data", (chunk: Buffer) => {
         output += String(chunk);
@@ -187,9 +145,7 @@ async function startProvider(port: number): Promise<{
         chatRequests: async () => {
             const health = await fetch(`http://127.0.0.1:${port}/health`);
             const value = (await health.json()) as { chatRequests?: unknown };
-            return typeof value.chatRequests === "number"
-                ? value.chatRequests
-                : 0;
+            return typeof value.chatRequests === "number" ? value.chatRequests : 0;
         },
     };
 }
@@ -197,10 +153,7 @@ async function startProvider(port: number): Promise<{
 /** Analyse one root and return its report. */
 function analyse(root: string, out: string): Record<string, unknown> {
     step("analyse", ["analyse", "--root", root, "--out", out]);
-    return JSON.parse(readFileSync(join(out, "report.json"), "utf8")) as Record<
-        string,
-        unknown
-    >;
+    return JSON.parse(readFileSync(join(out, "report.json"), "utf8")) as Record<string, unknown>;
 }
 
 /** Run one shard: prepare, freeze, run its slots, assess, close, analyse. */
@@ -227,34 +180,23 @@ async function main(): Promise<void> {
     const id = imageId();
     const port = await freePort();
     const campaignDir = join(work, "campaign");
-    const campaign = writeCampaign(
-        join(PKG, "examples", "skills"),
-        campaignDir,
-        id,
-        port,
-    );
+    const campaign = writeCampaign(join(PKG, "examples", "skills"), campaignDir, id, port);
     const provider = await startProvider(port);
     try {
         const first = shard(work, "shard-a", campaign, SHARD_A);
         const second = shard(work, "shard-b", campaign, SHARD_B);
         const slotsOf = (report: Record<string, unknown>) =>
             (report.slots ?? []) as Array<Record<string, unknown>>;
+        expect(slotsOf(first.report).length === 9, "shard A did not list the whole schedule");
+        expect(slotsOf(second.report).length === 9, "shard B did not list the whole schedule");
         expect(
-            slotsOf(first.report).length === 9,
-            "shard A did not list the whole schedule",
-        );
-        expect(
-            slotsOf(second.report).length === 9,
-            "shard B did not list the whole schedule",
-        );
-        expect(
-            slotsOf(first.report).filter((slot) => slot.validity !== "unrun")
-                .length === SHARD_A.length,
+            slotsOf(first.report).filter((slot) => slot.validity !== "unrun").length ===
+                SHARD_A.length,
             "shard A executed the wrong number of slots",
         );
         expect(
-            slotsOf(second.report).filter((slot) => slot.validity !== "unrun")
-                .length === SHARD_B.length,
+            slotsOf(second.report).filter((slot) => slot.validity !== "unrun").length ===
+                SHARD_B.length,
             "shard B executed the wrong number of slots",
         );
 
@@ -264,10 +206,7 @@ async function main(): Promise<void> {
             join(work, "shard-a", "report", "report.json"),
             join(work, "shard-b", "report", "report.json"),
         ]);
-        expect(
-            merged.status === 0,
-            `merged rates failed: ${merged.stderr || merged.stdout}`,
-        );
+        expect(merged.status === 0, `merged rates failed: ${merged.stderr || merged.stdout}`);
         expect(
             /\| positive-instrument \| skill-only \| activation \| 3\/3 \| 3\/3 \| 3\/3 \| 0 \| 0 \| 0 \|/.test(
                 merged.stdout,
@@ -295,8 +234,7 @@ async function main(): Promise<void> {
             join(work, "shard-a", "report", "report.json"),
         ]);
         expect(
-            duplicate.status === 2 &&
-                /executed in more than one shard/.test(duplicate.stderr),
+            duplicate.status === 2 && /executed in more than one shard/.test(duplicate.stderr),
             `duplicate shards were not refused: ${duplicate.stderr}`,
         );
         const chatRequests = await provider.chatRequests();
@@ -310,10 +248,7 @@ async function main(): Promise<void> {
                 a: { slots: SHARD_A, executed: SHARD_A.length },
                 b: { slots: SHARD_B, executed: SHARD_B.length },
             },
-            perRootSlots: [
-                slotsOf(first.report).length,
-                slotsOf(second.report).length,
-            ],
+            perRootSlots: [slotsOf(first.report).length, slotsOf(second.report).length],
             mergedSlotRows: 9,
             mergedRates: merged.stdout,
             duplicateRefused: duplicate.stderr.trim(),

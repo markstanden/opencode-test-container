@@ -14,11 +14,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { prepareCampaign } from "../../src/campaign/prepare.ts";
 import { freezeCampaign } from "../../src/campaign/freeze.ts";
-import {
-    runCampaign,
-    trialDirectory,
-    withOwnedTempDirectory,
-} from "../../src/campaign/run.ts";
+import { runCampaign, trialDirectory, withOwnedTempDirectory } from "../../src/campaign/run.ts";
 import { readClaims } from "../../src/campaign/budget.ts";
 import { readLedger } from "../../src/campaign/ledger.ts";
 import type { CommandResult } from "../../src/adapters/command.ts";
@@ -29,10 +25,7 @@ const FIXTURE = join(HERE, "..", "fixtures", "skill-basic");
 const IMAGE_ID = `sha256:${"1".repeat(64)}`;
 
 /** A fake image resolver. */
-const fakeImage = async (
-    _command: string,
-    args: readonly string[],
-): Promise<CommandResult> => ({
+const fakeImage = async (_command: string, args: readonly string[]): Promise<CommandResult> => ({
     status: 0,
     signal: null,
     stdout: args.includes("inspect") ? `${IMAGE_ID}\n` : "opencode v2.2.6\n",
@@ -80,11 +73,7 @@ async function campaignRoot(options: { trials?: number } = {}): Promise<{
     }
     const root = join(dir, "root");
     const prepared = prepareCampaign(join(dir, "campaign.json"), root);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
     const frozen = await freezeCampaign(root, fakeImage as never);
     assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
     return { dir, root };
@@ -112,17 +101,11 @@ describe("cancellation boundaries", () => {
 
             // Assert
             assert.equal(summary.ok, false);
-            assert.match(
-                summary.problems.join("; "),
-                /cancelled before any dispatch/,
-            );
+            assert.match(summary.problems.join("; "), /cancelled before any dispatch/);
             assert.equal(plans.length, 0);
             assert.deepEqual(readClaims(join(root, "evidence"), "trial"), []);
             assert.deepEqual(readLedger(root).events, []);
-            assert.deepEqual(
-                existsSync(join(root, "evidence", "trials")),
-                false,
-            );
+            assert.deepEqual(existsSync(join(root, "evidence", "trials")), false);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -154,24 +137,14 @@ describe("cancellation boundaries", () => {
             assert.equal(plans[0]?.signal, controller.signal);
             assert.notEqual(plans[0]?.name, undefined);
             assert.deepEqual(summary.ran, ["s1"]);
-            assert.match(
-                summary.problems.join("; "),
-                /cancelled before slot s2/,
-            );
+            assert.match(summary.problems.join("; "), /cancelled before slot s2/);
             const claims = readClaims(join(root, "evidence"), "trial");
             assert.equal(claims.length, 1);
             assert.equal(claims[0]?.state, "closed");
-            assert.deepEqual(readdirSync(join(root, "evidence", "trials")), [
-                "s1",
-            ]);
+            assert.deepEqual(readdirSync(join(root, "evidence", "trials")), ["s1"]);
+            assert.equal(existsSync(join(root, "evidence", "trials", "s2")), false);
             assert.equal(
-                existsSync(join(root, "evidence", "trials", "s2")),
-                false,
-            );
-            assert.equal(
-                readLedger(root).events.filter(
-                    (event) => event.event === "trial-start",
-                ).length,
+                readLedger(root).events.filter((event) => event.event === "trial-start").length,
                 1,
             );
         } finally {
@@ -184,9 +157,7 @@ describe("budget preview", () => {
     it("removes every preview directory it owns, on success and on a throw", () => {
         // Arrange: no preview directory survives a completed or throwing body.
         const owned = (): string[] =>
-            readdirSync(tmpdir()).filter((name) =>
-                name.startsWith("otc-plan-"),
-            );
+            readdirSync(tmpdir()).filter((name) => name.startsWith("otc-plan-"));
         const before = owned();
 
         // Act: success.
@@ -220,9 +191,7 @@ describe("budget preview", () => {
         const originalTmpdir = process.env.TMPDIR;
         process.env.TMPDIR = planRoot;
         const owned = (): string[] =>
-            readdirSync(planRoot).filter((name) =>
-                name.startsWith("otc-plan-"),
-            );
+            readdirSync(planRoot).filter((name) => name.startsWith("otc-plan-"));
         const before = owned();
         try {
             // Act
@@ -362,9 +331,7 @@ describe("budget preview", () => {
             assert.equal(readClaims(join(root, "evidence"), "trial").length, 0);
             assert.equal(existsSync(trialDirectory(root, "s1")), false);
             assert.equal(
-                readLedger(root).events.filter(
-                    (event) => event.event === "trial-start",
-                ).length,
+                readLedger(root).events.filter((event) => event.event === "trial-start").length,
                 0,
             );
         } finally {
