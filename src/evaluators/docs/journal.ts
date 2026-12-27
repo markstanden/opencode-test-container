@@ -35,18 +35,11 @@ export {
  * @param key The run's signing key.
  * @returns True when the MAC is well formed and matches.
  */
-export function journalMacValid(
-    record: Record<string, unknown>,
-    key: string,
-): boolean {
+export function journalMacValid(record: Record<string, unknown>, key: string): boolean {
     const mac = record.mac;
     if (typeof mac !== "string") return false;
-    const body = Object.fromEntries(
-        Object.entries(record).filter(([field]) => field !== "mac"),
-    );
-    const expected = createHmac("sha256", key)
-        .update(JSON.stringify(body), "utf8")
-        .digest("hex");
+    const body = Object.fromEntries(Object.entries(record).filter(([field]) => field !== "mac"));
+    const expected = createHmac("sha256", key).update(JSON.stringify(body), "utf8").digest("hex");
     const left = Buffer.from(expected, "hex");
     const right = Buffer.from(mac, "hex");
     return left.length === right.length && timingSafeEqual(left, right);

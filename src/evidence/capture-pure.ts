@@ -8,10 +8,7 @@ import { sha256Bytes } from "../contracts/canonical.ts";
 import type { DecodedTrail } from "../adapters/opencode/events.ts";
 
 /** Compare one saved metadata counter with the decoded trail. */
-export function counterProblems(
-    meta: Record<string, unknown>,
-    trail: DecodedTrail,
-): string[] {
+export function counterProblems(meta: Record<string, unknown>, trail: DecodedTrail): string[] {
     const problems: string[] = [];
     const fields: Array<[string, unknown, unknown]> = [
         ["events", meta.events, trail.events],
@@ -22,9 +19,7 @@ export function counterProblems(
     ];
     for (const [field, saved, observed] of fields) {
         if (saved !== undefined && saved !== observed) {
-            problems.push(
-                `saved meta ${field} does not describe the raw capture`,
-            );
+            problems.push(`saved meta ${field} does not describe the raw capture`);
         }
     }
     return problems;
@@ -57,16 +52,11 @@ export function identityProblems(
 export function validityProblems(meta: Record<string, unknown>): string[] {
     if (meta.captureValid !== true) {
         const saved = Array.isArray(meta.captureProblems)
-            ? meta.captureProblems.filter(
-                  (entry): entry is string => typeof entry === "string",
-              )
+            ? meta.captureProblems.filter((entry): entry is string => typeof entry === "string")
             : [];
-        return saved.length > 0
-            ? saved
-            : ["metadata declared an invalid capture without a reason"];
+        return saved.length > 0 ? saved : ["metadata declared an invalid capture without a reason"];
     }
-    return Array.isArray(meta.captureProblems) &&
-        meta.captureProblems.length > 0
+    return Array.isArray(meta.captureProblems) && meta.captureProblems.length > 0
         ? ["metadata claims a valid capture but lists problems"]
         : [];
 }
@@ -80,10 +70,7 @@ export function flagProblems(meta: Record<string, unknown>): string[] {
             typeof meta.error === "string" && meta.error !== "",
             `container error: ${String(meta.error)}`,
         ],
-        [
-            meta.overflowed === true,
-            "the captured output exceeded its byte limit",
-        ],
+        [meta.overflowed === true, "the captured output exceeded its byte limit"],
     ];
     return flags.filter(([present]) => present).map(([, problem]) => problem);
 }

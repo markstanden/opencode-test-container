@@ -33,12 +33,7 @@ describe("CLI run reporting", () => {
 
         try {
             // Act
-            const result = await invokeThenInterrupt([
-                "run",
-                "--root",
-                made.root,
-                "--dry-run",
-            ]);
+            const result = await invokeThenInterrupt(["run", "--root", made.root, "--dry-run"]);
 
             // Assert
             assert.equal(result.code, 0, result.err);

@@ -2,11 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { readFileSync } from "node:fs";
 
-import {
-    consumerDocuments,
-    guidanceIndex,
-    relativeLinks,
-} from "../support/markdown-documents.ts";
+import { consumerDocuments, guidanceIndex, relativeLinks } from "../support/markdown-documents.ts";
 
 describe("consumer-facing Markdown links", () => {
     it("discovers the guidance index through the recursive walk", () => {

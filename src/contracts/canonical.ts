@@ -31,9 +31,7 @@ function sortValue(value: unknown): unknown {
  * @returns The lower-case hex digest.
  */
 export function sha256Of(value: unknown): string {
-    return createHash("sha256")
-        .update(canonicalJson(value), "utf8")
-        .digest("hex");
+    return createHash("sha256").update(canonicalJson(value), "utf8").digest("hex");
 }
 
 /**

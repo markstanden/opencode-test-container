@@ -94,21 +94,13 @@ describe("ledger parsing", () => {
             line(event({ schemaVersion: 2 })),
             /line 1 has an unsupported schemaVersion/,
         ],
-        [
-            "an unknown event name",
-            line(event({ event: "explode" })),
-            /line 1 has an unknown event/,
-        ],
+        ["an unknown event name", line(event({ event: "explode" })), /line 1 has an unknown event/],
         [
             "a missing stamp or campaign",
             line({ schemaVersion: 1, event: "trial-start", at: "t" }),
             /line 1 lacks at\/campaignId/,
         ],
-        [
-            "a later malformed line",
-            line(event({})) + "{broken\n",
-            /line 2 is not JSON/,
-        ],
+        ["a later malformed line", line(event({})) + "{broken\n", /line 2 is not JSON/],
     ] as const) {
         it(`refuses ${name}`, () => {
             // Act
@@ -230,9 +222,7 @@ describe("launch refusals", () => {
         ],
         [
             "a closed campaign",
-            parseLedger(
-                line(event({ event: "close", at: "2026-12-09T00:00:00.000Z" })),
-            ),
+            parseLedger(line(event({ event: "close", at: "2026-12-09T00:00:00.000Z" }))),
             10,
             /campaign is closed; no further dispatch is permitted/,
         ],

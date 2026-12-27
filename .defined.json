@@ -1,18 +1,6 @@
 {
-    "version": "6d5532ff4efb",
+    "version": "8728b706b196",
     "seed": ["editorconfig", "agentsBlock", "workflow"],
-    "legacyCodebase": {
-        "migrations": [
-            {
-                "rule": "defined/effect-adapter",
-                "from": "off",
-                "to": "on",
-                "owner": "mark",
-                "ticket": "defined-audit-rehearsals",
-                "due": "2027-03-31"
-            }
-        ]
-    },
     "coverage": {
         "node": {
             "command": "npm run build && node scripts/check-coverage.mjs",
@@ -121,17 +109,9 @@
                 "src/adapters/process-host.ts": ["process"],
                 "src/adapters/subprocess.ts": ["subprocess"],
                 "src/adapters/timer.ts": ["timer"],
-                "examples/provider/server.mjs": [
-                    "fs",
-                    "process",
-                    "console",
-                    "network"
-                ],
+                "examples/provider/server.mjs": ["fs", "process", "console", "network"],
                 "examples/reporting/rates.mjs": ["fs", "process", "console"],
-                "rehearsals/fixtures/fresh-docs/checkers/fail.mjs": [
-                    "process",
-                    "console"
-                ],
+                "rehearsals/fixtures/fresh-docs/checkers/fail.mjs": ["process", "console"],
                 "rehearsals/fixtures/fresh-docs/checkers/pass.mjs": ["process"],
                 "rehearsals/fresh-docs.mts": [
                     "fs",
@@ -141,13 +121,7 @@
                     "process",
                     "console"
                 ],
-                "rehearsals/installed.mts": [
-                    "fs",
-                    "subprocess",
-                    "env",
-                    "process",
-                    "console"
-                ],
+                "rehearsals/installed.mts": ["fs", "subprocess", "env", "process", "console"],
                 "rehearsals/offline.mts": [
                     "fs",
                     "subprocess",
@@ -196,17 +170,8 @@
                     "clock",
                     "timer"
                 ],
-                "scripts/check-coverage.mjs": [
-                    "fs",
-                    "subprocess",
-                    "env",
-                    "process",
-                    "console"
-                ],
-                "tests/fixtures/docs-campaign/checkers/fail.mjs": [
-                    "process",
-                    "console"
-                ],
+                "scripts/check-coverage.mjs": ["fs", "subprocess", "env", "process", "console"],
+                "tests/fixtures/docs-campaign/checkers/fail.mjs": ["process", "console"],
                 "tests/fixtures/docs-campaign/checkers/pass.mjs": ["process"],
                 "tests/property-seed.ts": ["env", "console", "random"],
                 "tests/support/campaign-fixtures.ts": ["fs", "env", "console"],

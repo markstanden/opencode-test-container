@@ -8,20 +8,11 @@
  * package manifest, so a changed build under the same version is detectable.
  */
 import { createHash } from "node:crypto";
-import {
-    existsSync,
-    readFileSync,
-    readdirSync,
-    statSync,
-} from "../adapters/fs.ts";
+import { existsSync, readFileSync, readdirSync, statSync } from "../adapters/fs.ts";
 import { isAbsolute, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compareCodeUnits } from "../contracts/ordering.ts";
-import {
-    EVALUATOR_VERSION,
-    PACKAGE_NAME,
-    type ToolIdentity,
-} from "../contracts/version.ts";
+import { EVALUATOR_VERSION, PACKAGE_NAME, type ToolIdentity } from "../contracts/version.ts";
 import { packageRoot } from "../contracts/version-pure.ts";
 
 export type { ToolIdentity } from "../contracts/version.ts";
@@ -33,10 +24,7 @@ export type { ToolIdentity } from "../contracts/version.ts";
  * @returns The version string.
  */
 export function packageVersion(root: string = packageRoot()): string {
-    for (const candidate of [
-        join(root, "package.json"),
-        join(root, "..", "package.json"),
-    ]) {
+    for (const candidate of [join(root, "package.json"), join(root, "..", "package.json")]) {
         try {
             const parsed: unknown = JSON.parse(readFileSync(candidate, "utf8"));
             if (
@@ -67,9 +55,7 @@ function runtimeRoot(root: string, moduleFile: string): string {
         const top = rel.split(sep)[0];
         if (top === "dist" || top === "src") return join(root, top);
     }
-    return existsSync(join(root, "src"))
-        ? join(root, "src")
-        : join(root, "dist");
+    return existsSync(join(root, "src")) ? join(root, "src") : join(root, "dist");
 }
 
 /** Every file under a root, sorted by relative path. */
@@ -147,9 +133,7 @@ export function toolIdentityProblems(
 ): string[] {
     const problems: string[] = [];
     if (frozen.name !== current.name) {
-        problems.push(
-            `frozen tool name ${frozen.name} differs from executing ${current.name}`,
-        );
+        problems.push(`frozen tool name ${frozen.name} differs from executing ${current.name}`);
     }
     if (frozen.version !== current.version) {
         problems.push(

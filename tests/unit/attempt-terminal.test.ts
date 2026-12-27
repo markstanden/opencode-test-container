@@ -15,10 +15,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = join(HERE, "..", "fixtures", "docs-campaign");
 const IMAGE_ID = `sha256:${"9".repeat(64)}`;
 
-const fakeImage = async (
-    command: string,
-    args: readonly string[],
-): Promise<CommandResult> => {
+const fakeImage = async (command: string, args: readonly string[]): Promise<CommandResult> => {
     assert.equal(command, "podman");
     return args.includes("inspect")
         ? {
@@ -55,15 +52,8 @@ async function root(): Promise<{ dir: string; root: string }> {
     cpSync(FIXTURE, dir, { recursive: true });
     const rootPath = join(dir, "root");
     const prepared = prepareCampaign(join(dir, "campaign.json"), rootPath);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
-    const frozen = await freezeCampaign(
-        rootPath,
-        fakeImage as typeof runCommand,
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
+    const frozen = await freezeCampaign(rootPath, fakeImage as typeof runCommand);
     assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
     return { dir, root: rootPath };
 }
@@ -83,9 +73,7 @@ describe("assessment is terminal-only", () => {
                 markStarted = done;
             });
             const signal = new AbortController().signal;
-            const container = async (
-                plan: ContainerPlan,
-            ): Promise<CommandResult> => {
+            const container = async (plan: ContainerPlan): Promise<CommandResult> => {
                 if (plan.argv[0] === "node") {
                     captured.plan = plan;
                     markStarted();
@@ -123,9 +111,7 @@ describe("assessment is terminal-only", () => {
                     slotIds: ["primary-failure"],
                     now: () => "2026-11-17T00:05:00.000Z",
                 });
-                const earlyFile = existsSync(
-                    assessmentPath(made.root, "primary-failure"),
-                );
+                const earlyFile = existsSync(assessmentPath(made.root, "primary-failure"));
                 releaseChecker();
                 const summary = await running;
                 const later = assessCampaign(made.root, {
@@ -143,16 +129,9 @@ describe("assessment is terminal-only", () => {
             assert.equal(early.ok, true);
             assert.equal(early.summary.assessed, 0);
             assert.match(early.skipped.join("; "), /not terminal/);
-            assert.equal(
-                earlyFile,
-                false,
-                "an in-flight attempt wrote an assessment",
-            );
+            assert.equal(earlyFile, false, "an in-flight attempt wrote an assessment");
             assert.equal(later.summary.assessed, 1);
-            assert.equal(
-                existsSync(assessmentPath(made.root, "primary-failure")),
-                true,
-            );
+            assert.equal(existsSync(assessmentPath(made.root, "primary-failure")), true);
             assert.equal(later.skipped.length, 0);
 
             // The checker plan carries ownership and cancellation, and its env
@@ -160,10 +139,7 @@ describe("assessment is terminal-only", () => {
             const trial = trialDirectory(made.root, "primary-failure");
             assert.notEqual(captured.plan, null);
             assert.equal(typeof captured.plan?.name, "string");
-            assert.equal(
-                captured.plan?.labels?.["otc.checker"],
-                "primary-failure",
-            );
+            assert.equal(captured.plan?.labels?.["otc.checker"], "primary-failure");
             assert.equal(captured.plan?.signal, signal);
             assert.equal(existsSync(join(trial, "checker.env")), false);
         } finally {

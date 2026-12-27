@@ -39,24 +39,15 @@ export interface RunTerminal {
 }
 
 /** Whether the run stage stops after this slot. */
-export function runShouldStop(
-    campaign: Campaign,
-    terminal: RunTerminal,
-): boolean {
+export function runShouldStop(campaign: Campaign, terminal: RunTerminal): boolean {
     if (campaign.stopOnFirstFailure !== true) return false;
     const operational = !terminal.captureValid || terminal.exit !== 0;
     if (stopPolicyVersion(campaign) === 1) return operational;
-    return (
-        operational ||
-        (terminal.primaryStatus !== null && terminal.primaryStatus !== "pass")
-    );
+    return operational || (terminal.primaryStatus !== null && terminal.primaryStatus !== "pass");
 }
 
 /** Whether the assess stage stops after this slot. */
-export function assessShouldStop(
-    campaign: Campaign,
-    assessment: StoredAssessment,
-): boolean {
+export function assessShouldStop(campaign: Campaign, assessment: StoredAssessment): boolean {
     if (campaign.stopOnFirstFailure !== true) return false;
     if (stopPolicyVersion(campaign) === 1) return false;
     return assessment.outcome === "fail" || assessment.validity === "invalid";

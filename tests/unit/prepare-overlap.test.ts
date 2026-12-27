@@ -30,10 +30,7 @@ describe("staging overlap and retriable preparation", () => {
         // Arrange
         const { dir, campaignPath } = workspace();
         try {
-            const before = readFileSync(
-                join(dir, "skills", "otel-helper", "SKILL.md"),
-                "utf8",
-            );
+            const before = readFileSync(join(dir, "skills", "otel-helper", "SKILL.md"), "utf8");
             const root = join(dir, "skills", "otel-helper", "run-root");
 
             // Act
@@ -41,16 +38,10 @@ describe("staging overlap and retriable preparation", () => {
 
             // Assert
             assert.equal(prepared.ok, false);
-            assert.match(
-                prepared.ok ? "" : prepared.problems.join("; "),
-                /inside staged input/,
-            );
+            assert.match(prepared.ok ? "" : prepared.problems.join("; "), /inside staged input/);
             assert.equal(existsSync(root), false);
             assert.equal(
-                readFileSync(
-                    join(dir, "skills", "otel-helper", "SKILL.md"),
-                    "utf8",
-                ),
+                readFileSync(join(dir, "skills", "otel-helper", "SKILL.md"), "utf8"),
                 before,
             );
         } finally {
@@ -62,10 +53,7 @@ describe("staging overlap and retriable preparation", () => {
         // Arrange
         const { dir, campaignPath } = workspace();
         try {
-            renameSync(
-                join(dir, "skills", "otel-helper"),
-                join(dir, "skills", "moved"),
-            );
+            renameSync(join(dir, "skills", "otel-helper"), join(dir, "skills", "moved"));
             const root = join(dir, "root");
 
             // Act: an ordinary staging error.
@@ -76,22 +64,12 @@ describe("staging overlap and retriable preparation", () => {
             assert.equal(existsSync(root), false);
 
             // Act: correction, same path.
-            renameSync(
-                join(dir, "skills", "moved"),
-                join(dir, "skills", "otel-helper"),
-            );
+            renameSync(join(dir, "skills", "moved"), join(dir, "skills", "otel-helper"));
             const retried = prepareCampaign(campaignPath, root);
 
             // Assert
-            assert.equal(
-                retried.ok,
-                true,
-                retried.ok ? "" : retried.problems.join("; "),
-            );
-            assert.equal(
-                existsSync(join(root, "prepare", "manifest.json")),
-                true,
-            );
+            assert.equal(retried.ok, true, retried.ok ? "" : retried.problems.join("; "));
+            assert.equal(existsSync(join(root, "prepare", "manifest.json")), true);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -111,10 +89,7 @@ describe("staging overlap and retriable preparation", () => {
 
             // Assert
             assert.equal(prepared.ok, false);
-            assert.match(
-                prepared.ok ? "" : prepared.problems.join("; "),
-                /already exists/,
-            );
+            assert.match(prepared.ok ? "" : prepared.problems.join("; "), /already exists/);
             assert.equal(readFileSync(sentinel, "utf8"), "keep me\n");
         } finally {
             rmSync(dir, { recursive: true, force: true });
@@ -133,15 +108,8 @@ describe("root creation", () => {
             const prepared = prepareCampaign(campaignPath, root);
 
             // Assert
-            assert.equal(
-                prepared.ok,
-                true,
-                prepared.ok ? "" : prepared.problems.join("; "),
-            );
-            assert.equal(
-                existsSync(join(root, "prepare", "manifest.json")),
-                true,
-            );
+            assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
+            assert.equal(existsSync(join(root, "prepare", "manifest.json")), true);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }

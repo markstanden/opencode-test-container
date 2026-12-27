@@ -142,9 +142,7 @@ function truncate(response, body, content) {
         "content-type": "text/event-stream",
         "cache-control": "no-cache",
     });
-    response.write(
-        chunk(body, { role: "assistant", content: String(content ?? "") }),
-    );
+    response.write(chunk(body, { role: "assistant", content: String(content ?? "") }));
     response.destroy();
 }
 

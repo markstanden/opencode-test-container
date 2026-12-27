@@ -25,17 +25,10 @@ import { utimesSync } from "node:fs";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FIXTURE = join(HERE, "..", "fixtures", "skill-basic");
 const IMAGE_ID = `sha256:${"7".repeat(64)}`;
-const RUN_MODULE = pathToFileURL(
-    join(HERE, "..", "..", "src", "campaign", "run.ts"),
-).href;
-const CLOSE_MODULE = pathToFileURL(
-    join(HERE, "..", "..", "src", "campaign", "close.ts"),
-).href;
+const RUN_MODULE = pathToFileURL(join(HERE, "..", "..", "src", "campaign", "run.ts")).href;
+const CLOSE_MODULE = pathToFileURL(join(HERE, "..", "..", "src", "campaign", "close.ts")).href;
 
-const fakeImage = async (
-    command: string,
-    args: readonly string[],
-): Promise<CommandResult> => {
+const fakeImage = async (command: string, args: readonly string[]): Promise<CommandResult> => {
     assert.equal(command, "podman");
     return args.includes("inspect")
         ? {
@@ -70,15 +63,8 @@ async function root(): Promise<{ dir: string; root: string }> {
     writeFileSync(campaignPath, `${JSON.stringify(campaign, null, 2)}\n`);
     const rootPath = join(dir, "root");
     const prepared = prepareCampaign(campaignPath, rootPath);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
-    const frozen = await freezeCampaign(
-        rootPath,
-        fakeImage as typeof runCommand,
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
+    const frozen = await freezeCampaign(rootPath, fakeImage as typeof runCommand);
     assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
     return { dir, root: rootPath };
 }
@@ -122,19 +108,15 @@ async function race(options: {
     writeFileSync(runLog, "", "utf8");
     const launch = (path: string, log: string) =>
         new Promise<void>((done, fail) => {
-            const process = spawn(
-                globalThis.process.execPath,
-                [path, options.root, start, log],
-                { stdio: ["ignore", "pipe", "pipe"] },
-            );
+            const process = spawn(globalThis.process.execPath, [path, options.root, start, log], {
+                stdio: ["ignore", "pipe", "pipe"],
+            });
             let stderr = "";
             process.stderr.on("data", (chunk: Buffer) => {
                 stderr += String(chunk);
             });
             process.on("error", fail);
-            process.on("close", (code) =>
-                code === 0 ? done() : fail(new Error(stderr)),
-            );
+            process.on("close", (code) => (code === 0 ? done() : fail(new Error(stderr))));
         });
     const children = [launch(closeScript, closeLog), launch(runScript, runLog)];
     writeFileSync(start, "go\n", "utf8");
@@ -206,10 +188,7 @@ describe("admission lock recovery", () => {
 
             // Assert
             assert.equal(entered.ok, false);
-            assert.match(
-                entered.ok ? "" : entered.problem,
-                /verify that process is gone/,
-            );
+            assert.match(entered.ok ? "" : entered.problem, /verify that process is gone/);
             assert.equal(admissionLockStatus(made.root).held, true);
             assert.equal(readFileSync(path, "utf8"), token);
         } finally {
@@ -284,9 +263,7 @@ if (entered.ok) appendFileSync(log, "ENTERED\\n");
                         stderr += String(chunk);
                     });
                     process.on("error", fail);
-                    process.on("close", (code) =>
-                        code === 0 ? done() : fail(new Error(stderr)),
-                    );
+                    process.on("close", (code) => (code === 0 ? done() : fail(new Error(stderr))));
                 });
             const both = [contender(), contender()];
             writeFileSync(start, "go\n", "utf8");

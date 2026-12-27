@@ -1,9 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-    parseOpencodeVersion,
-    resolveImage,
-} from "../../src/adapters/podman/image.ts";
+import { parseOpencodeVersion, resolveImage } from "../../src/adapters/podman/image.ts";
 import type { CommandResult } from "../../src/adapters/command.ts";
 
 const IMAGE = "localhost/otc-unit:latest";
@@ -23,10 +20,7 @@ function result(overrides: Partial<CommandResult> = {}): CommandResult {
 }
 
 /** A fake Podman that answers inspection and version probes separately. */
-function fakePodman(options: {
-    inspect?: CommandResult;
-    version?: CommandResult;
-}): {
+function fakePodman(options: { inspect?: CommandResult; version?: CommandResult }): {
     run: (command: string, args: readonly string[]) => Promise<CommandResult>;
     calls: string[][];
 } {
@@ -89,10 +83,7 @@ describe("image resolution", () => {
 
         // Assert
         assert.equal(resolved.ok, false);
-        assert.match(
-            resolved.ok ? "" : resolved.problem,
-            /did not report an immutable id/,
-        );
+        assert.match(resolved.ok ? "" : resolved.problem, /did not report an immutable id/);
     });
 
     it("refuses an image that cannot report its OpenCode version", async () => {

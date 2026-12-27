@@ -123,9 +123,7 @@ function mergedToolCall(
     part: Record<string, unknown>,
     id: string,
 ): ToolCall {
-    const state: Record<string, unknown> = isRecord(part.state)
-        ? part.state
-        : {};
+    const state: Record<string, unknown> = isRecord(part.state) ? part.state : {};
     const prev: ToolCall = previous ?? {
         id,
         tool: null,
@@ -151,9 +149,7 @@ function foldToolPart(
     unkeyed: { count: number },
 ): void {
     const id =
-        typeof part.id === "string" && part.id !== ""
-            ? part.id
-            : `unkeyed-${++unkeyed.count}`;
+        typeof part.id === "string" && part.id !== "" ? part.id : `unkeyed-${++unkeyed.count}`;
     calls.set(id, mergedToolCall(calls.get(id), part, id));
 }
 
@@ -166,13 +162,9 @@ function foldTokens(
 ): void {
     const token = (field: string): number =>
         typeof tokens[field] === "number" ? (tokens[field] as number) : 0;
-    const seen = [
-        tokens.input,
-        tokens.output,
-        tokens.reasoning,
-        cache.read,
-        cache.write,
-    ].filter((value) => typeof value === "number").length;
+    const seen = [tokens.input, tokens.output, tokens.reasoning, cache.read, cache.write].filter(
+        (value) => typeof value === "number",
+    ).length;
     usage.inputTokens += token("input");
     usage.outputTokens += token("output");
     usage.reasoningTokens += token("reasoning");
@@ -259,9 +251,7 @@ export function captureProblems(trail: DecodedTrail): string[] {
     const problems: string[] = [];
     if (trail.events === 0) problems.push("the trial emitted no events");
     if (trail.parseFailures > 0) {
-        problems.push(
-            `${trail.parseFailures} event line(s) were not readable JSON`,
-        );
+        problems.push(`${trail.parseFailures} event line(s) were not readable JSON`);
     }
     if (trail.textParts === 0) {
         problems.push("the trial emitted no answer text");
@@ -296,10 +286,7 @@ function skillCallOf(call: ToolCall): SkillCall | null {
         callId: call.id,
         requestedId: requested,
         status: call.status,
-        loaded:
-            call.status === "completed" &&
-            output !== "" &&
-            !output.startsWith("Rejected:"),
+        loaded: call.status === "completed" && output !== "" && !output.startsWith("Rejected:"),
     };
 }
 
@@ -309,9 +296,7 @@ function skillCallOf(call: ToolCall): SkillCall | null {
  * @returns Skill calls in first-seen order.
  */
 export function skillCalls(trail: DecodedTrail): SkillCall[] {
-    return trail.calls
-        .map(skillCallOf)
-        .filter((call): call is SkillCall => call !== null);
+    return trail.calls.map(skillCallOf).filter((call): call is SkillCall => call !== null);
 }
 
 /**
@@ -322,15 +307,9 @@ export function skillCalls(trail: DecodedTrail): SkillCall[] {
  * @param targetSkillId The target identity.
  * @returns The tool names that touched the target body, deduplicated.
  */
-export function bodyRoutes(
-    trail: DecodedTrail,
-    targetSkillId: string,
-): string[] {
+export function bodyRoutes(trail: DecodedTrail, targetSkillId: string): string[] {
     const routes = new Set<string>();
-    const needles = [
-        `skills/${targetSkillId}/SKILL.md`,
-        `skill://${targetSkillId}`,
-    ];
+    const needles = [`skills/${targetSkillId}/SKILL.md`, `skill://${targetSkillId}`];
     for (const call of trail.calls) {
         if (call.tool === "skill") continue;
         const text = JSON.stringify(call.input ?? null);

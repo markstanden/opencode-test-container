@@ -11,11 +11,7 @@
  * stop. Nothing here calls a model.
  */
 
-import {
-    claimBudget,
-    releaseClaim,
-    type BudgetClaim,
-} from "../../campaign/budget.ts";
+import { claimBudget, releaseClaim, type BudgetClaim } from "../../campaign/budget.ts";
 import { compareCodeUnits } from "../../contracts/ordering.ts";
 import { isRecord } from "../../contracts/validate.ts";
 import {
@@ -61,7 +57,8 @@ export interface RecoveryFacts {
 
 /** The eligibility decision for one failed slot. */
 export type RecoveryDecision =
-    { eligible: true; attemptId: string } | { eligible: false; reason: string };
+    | { eligible: true; attemptId: string }
+    | { eligible: false; reason: string };
 
 /** The numeric ordinal of an `attempt-NNN` id. */
 function ordinal(attemptId: string): number {
@@ -78,10 +75,7 @@ function ordinal(attemptId: string): number {
  * @param facts The recorded facts for the slot and the campaign.
  * @returns The decision.
  */
-export function recoveryDecision(
-    policy: RecoveryPolicy,
-    facts: RecoveryFacts,
-): RecoveryDecision {
+export function recoveryDecision(policy: RecoveryPolicy, facts: RecoveryFacts): RecoveryDecision {
     const reason = [
         contextRefusal(facts),
         firstAssessmentRefusal(facts),
@@ -120,10 +114,7 @@ function firstAssessmentRefusal(facts: RecoveryFacts): string | null {
 }
 
 /** Refuse an attempt layout that cannot accept one recovery. */
-function layoutRefusal(
-    policy: RecoveryPolicy,
-    facts: RecoveryFacts,
-): string | null {
+function layoutRefusal(policy: RecoveryPolicy, facts: RecoveryFacts): string | null {
     const attempts = [...facts.attemptIds].sort(compareCodeUnits);
     if (attempts.length === 0) return "no judge attempt recorded for the slot";
     for (let index = 0; index < attempts.length; index += 1) {
@@ -137,27 +128,20 @@ function layoutRefusal(
 }
 
 /** Refuse a failure class or capture the policy does not make eligible. */
-function eligibilityRefusal(
-    policy: RecoveryPolicy,
-    facts: RecoveryFacts,
-): string | null {
+function eligibilityRefusal(policy: RecoveryPolicy, facts: RecoveryFacts): string | null {
     if (!policy.eligibleFailureClasses.includes(INITIAL_ELIGIBLE_CLASS)) {
         return "policy makes no failure class eligible";
     }
     if (facts.failureClass !== INITIAL_ELIGIBLE_CLASS) {
         return `failure class ${JSON.stringify(facts.failureClass)} is not eligible; only ${INITIAL_ELIGIBLE_CLASS} is`;
     }
-    return policy.requiresCompletionEvidence &&
-        facts.completionComplete !== true
+    return policy.requiresCompletionEvidence && facts.completionComplete !== true
         ? "completion of the final assessed response cannot be established"
         : null;
 }
 
 /** Refuse when either campaign-wide ceiling is exhausted. */
-function budgetRefusal(
-    policy: RecoveryPolicy,
-    facts: RecoveryFacts,
-): string | null {
+function budgetRefusal(policy: RecoveryPolicy, facts: RecoveryFacts): string | null {
     if (facts.recoveryClaimsUsed >= policy.recoveryCeiling) {
         return `recovery ceiling reached: ${policy.recoveryCeiling} authorised recovery attempt(s)`;
     }
@@ -276,18 +260,12 @@ export interface SelectionFacts {
  * @param facts The actual slot and evidence facts.
  * @returns Every problem; empty means the selection is trustworthy.
  */
-export function selectionProblems(
-    value: unknown,
-    facts: SelectionFacts,
-): string[] {
+export function selectionProblems(value: unknown, facts: SelectionFacts): string[] {
     if (!isRecord(value)) return ["selection record must be an object"];
     const identity = identityProblems(value, facts);
     const selected = value.selectedAttemptId;
     if (typeof selected !== "string" || !/^attempt-\d{3}$/.test(selected)) {
-        return [
-            ...identity,
-            "selection selectedAttemptId must match attempt-NNN",
-        ];
+        return [...identity, "selection selectedAttemptId must match attempt-NNN"];
     }
     if (!Array.isArray(value.attempts)) {
         return [...identity, "selection attempts must be an array"];
@@ -303,10 +281,7 @@ export function selectionProblems(
 }
 
 /** The record's own identity against the slot it claims. */
-function identityProblems(
-    value: Record<string, unknown>,
-    facts: SelectionFacts,
-): string[] {
+function identityProblems(value: Record<string, unknown>, facts: SelectionFacts): string[] {
     const problems: string[] = [];
     if (value.schemeVersion !== 1) {
         problems.push("selection schemeVersion must be 1");
@@ -419,10 +394,7 @@ function attemptSetProblems(
 }
 
 /** The claimed attempt facts against the re-derived facts. */
-function factProblems(
-    recorded: Map<string, SelectionAttempt>,
-    facts: SelectionFacts,
-): string[] {
+function factProblems(recorded: Map<string, SelectionAttempt>, facts: SelectionFacts): string[] {
     if (facts.attemptFacts === undefined) return [];
     const problems: string[] = [];
     for (const [attemptId, entry] of recorded) {
@@ -465,15 +437,7 @@ function choiceProblems(
     }
     const manifest = facts.manifestAttemptId;
     if (manifest !== null && selected !== manifest) {
-        problems.push(
-            ...recoveryChoiceProblems(
-                value,
-                recorded,
-                selected,
-                manifest,
-                facts,
-            ),
-        );
+        problems.push(...recoveryChoiceProblems(value, recorded, selected, manifest, facts));
     } else {
         problems.push(...firstChoiceProblems(recorded, selected, facts));
     }
@@ -494,33 +458,18 @@ function recoveryChoiceProblems(
             "selection differs from the frozen manifest selector with no registered policy",
         );
     } else if (value.policySha256 !== recoveryPolicySha256(facts.policy)) {
-        problems.push(
-            "selection policySha256 does not match the registered policy",
-        );
+        problems.push("selection policySha256 does not match the registered policy");
     }
     const base = recorded.get(manifest);
     if (base === undefined) {
-        problems.push(
-            `selection has no entry for the manifest attempt ${manifest}`,
-        );
+        problems.push(`selection has no entry for the manifest attempt ${manifest}`);
     } else {
-        problems.push(
-            ...baseEligibilityProblems(
-                base,
-                recorded.get(selected),
-                manifest,
-                facts,
-            ),
-        );
+        problems.push(...baseEligibilityProblems(base, recorded.get(selected), manifest, facts));
     }
     if (ordinal(selected) !== ordinal(manifest) + 1) {
-        problems.push(
-            `selection ${selected} is not the next attempt after ${manifest}`,
-        );
+        problems.push(`selection ${selected} is not the next attempt after ${manifest}`);
     }
-    const recoveries = facts.attemptIds.filter(
-        (attempt) => ordinal(attempt) > ordinal(manifest),
-    );
+    const recoveries = facts.attemptIds.filter((attempt) => ordinal(attempt) > ordinal(manifest));
     const permitted = facts.policy?.maxRecoveriesPerSlot ?? 0;
     if (recoveries.length > permitted) {
         problems.push(
@@ -538,37 +487,24 @@ function baseEligibilityProblems(
     facts: SelectionFacts,
 ): string[] {
     const problems = baseClassProblems(base, facts);
-    if (
-        facts.policy?.requiresCompletionEvidence === true &&
-        base.complete !== true
-    ) {
-        problems.push(
-            `selection recovers from incomplete capture for ${manifest}`,
-        );
+    if (facts.policy?.requiresCompletionEvidence === true && base.complete !== true) {
+        problems.push(`selection recovers from incomplete capture for ${manifest}`);
     }
-    if (
-        base.packetSha256 === null ||
-        base.packetSha256 !== selected?.packetSha256
-    ) {
+    if (base.packetSha256 === null || base.packetSha256 !== selected?.packetSha256) {
         problems.push("selection attempts were judged from different packets");
     }
     return problems;
 }
 
 /** Problems with the superseded attempt's status and failure class. */
-function baseClassProblems(
-    base: SelectionAttempt,
-    facts: SelectionFacts,
-): string[] {
+function baseClassProblems(base: SelectionAttempt, facts: SelectionFacts): string[] {
     const problems: string[] = [];
     if (base.judgementStatus === "judged") {
         problems.push(`selection replaces the usable first assessment`);
     }
     if (
         base.failureClass === null ||
-        !facts.policy?.eligibleFailureClasses.includes(
-            base.failureClass as EligibleFailureClass,
-        )
+        !facts.policy?.eligibleFailureClasses.includes(base.failureClass as EligibleFailureClass)
     ) {
         problems.push(
             `selection recovers from an ineligible failure class ${JSON.stringify(base.failureClass)}`,
@@ -589,9 +525,7 @@ function firstChoiceProblems(
             recorded.get(attempt)?.judgementStatus === "judged",
     );
     return judgedLater.length > 0
-        ? [
-              `selection ignores a later usable judgement ${judgedLater.join(", ")}`,
-          ]
+        ? [`selection ignores a later usable judgement ${judgedLater.join(", ")}`]
         : [];
 }
 
@@ -620,27 +554,15 @@ export function claimRecoveryBudget(
         key: string;
         at?: string;
     },
-):
-    | { ok: true; recovery: BudgetClaim; judge: BudgetClaim }
-    | { ok: false; reason: string } {
-    const recovery = claimBudget(
-        root,
-        "recovery",
-        policy.recoveryCeiling,
-        identity,
-    );
+): { ok: true; recovery: BudgetClaim; judge: BudgetClaim } | { ok: false; reason: string } {
+    const recovery = claimBudget(root, "recovery", policy.recoveryCeiling, identity);
     if (!recovery.ok) {
         return {
             ok: false,
             reason: `recovery budget refused: ${recovery.reason}`,
         };
     }
-    const judge = claimBudget(
-        root,
-        "judge",
-        policy.totalJudgeAttempts,
-        identity,
-    );
+    const judge = claimBudget(root, "judge", policy.totalJudgeAttempts, identity);
     if (!judge.ok) {
         releaseClaim(recovery.claim);
         return { ok: false, reason: `judge budget refused: ${judge.reason}` };

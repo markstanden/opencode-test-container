@@ -1,21 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-    cpSync,
-    mkdtempSync,
-    readFileSync,
-    readdirSync,
-    rmSync,
-} from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { prepareCampaign } from "../../src/campaign/prepare.ts";
-import {
-    freezeCampaign,
-    frozenPath,
-    loadFrozen,
-} from "../../src/campaign/freeze.ts";
+import { freezeCampaign, frozenPath, loadFrozen } from "../../src/campaign/freeze.ts";
 import type { CommandResult } from "../../src/adapters/command.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -39,11 +29,7 @@ function preparedRoot(): { dir: string; root: string } {
     cpSync(FIXTURE, dir, { recursive: true });
     const root = join(dir, "root");
     const prepared = prepareCampaign(join(dir, "campaign.json"), root);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
     return { dir, root };
 }
 
@@ -58,10 +44,7 @@ function racingImages(ids: readonly string[]) {
     const bothArrived = new Promise<void>((resolve) => {
         release = resolve;
     });
-    const run = async (
-        _command: string,
-        args: readonly string[],
-    ): Promise<CommandResult> => {
+    const run = async (_command: string, args: readonly string[]): Promise<CommandResult> => {
         if (args.includes("inspect")) {
             const index = inspections;
             inspections += 1;
@@ -130,25 +113,15 @@ describe("freeze receipt publication", () => {
             // Assert
             assert.equal(results.filter((entry) => entry.ok).length, 2);
             const hashes = new Set(
-                results.flatMap((entry) =>
-                    entry.ok ? [entry.record.freezeSha256] : [],
-                ),
+                results.flatMap((entry) => (entry.ok ? [entry.record.freezeSha256] : [])),
             );
             assert.equal(hashes.size, 1);
-            assert.equal(
-                results.filter((entry) => entry.ok && !entry.alreadyFrozen)
-                    .length,
-                1,
-            );
+            assert.equal(results.filter((entry) => entry.ok && !entry.alreadyFrozen).length, 1);
             const durable = loadFrozen(root);
             assert.equal(durable.ok, true);
             assert.equal(
                 readFileSync(frozenPath(root), "utf8"),
-                `${JSON.stringify(
-                    durable.ok ? durable.record : {},
-                    null,
-                    2,
-                )}\n`,
+                `${JSON.stringify(durable.ok ? durable.record : {}, null, 2)}\n`,
             );
         } finally {
             rmSync(dir, { recursive: true, force: true });

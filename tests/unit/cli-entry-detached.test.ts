@@ -8,10 +8,7 @@ describe("otc entry guard", () => {
         // Arrange
         const originalArgv = process.argv;
         const originalExitCode = process.exitCode;
-        process.argv = [
-            process.execPath,
-            join(tmpdir(), "otc-absent-entry", "otc.ts"),
-        ];
+        process.argv = [process.execPath, join(tmpdir(), "otc-absent-entry", "otc.ts")];
         try {
             // Act
             const mod = await import("../../src/cli/otc.ts");

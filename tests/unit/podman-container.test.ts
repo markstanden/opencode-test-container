@@ -68,9 +68,7 @@ describe("container mount validation", () => {
         // Assert
         assert.match(
             problems.join("; "),
-            new RegExp(
-                `mount ${relativeSource} -> relative-target must use absolute paths`,
-            ),
+            new RegExp(`mount ${relativeSource} -> relative-target must use absolute paths`),
         );
     });
 
@@ -160,10 +158,7 @@ describe("container dispatch boundary", () => {
         controller.abort();
 
         // Act
-        const result = await runContainer(
-            plan({ signal: controller.signal }),
-            run,
-        );
+        const result = await runContainer(plan({ signal: controller.signal }), run);
 
         // Assert
         assert.equal(result.error, "not started: signal already aborted");
@@ -209,11 +204,7 @@ describe("container dispatch boundary", () => {
                   options: unknown;
               }
             | undefined;
-        const run = async (
-            command: string,
-            args: readonly string[],
-            options?: unknown,
-        ) => {
+        const run = async (command: string, args: readonly string[], options?: unknown) => {
             seen = { command, args, options };
             return accepted;
         };
@@ -222,9 +213,7 @@ describe("container dispatch boundary", () => {
             // Act
             await runContainer(
                 plan({
-                    mounts: [
-                        { source: work, target: "/workspace", readOnly: true },
-                    ],
+                    mounts: [{ source: work, target: "/workspace", readOnly: true }],
                     timeoutMs: 4321,
                     stdin: "prompt",
                     signal: controller.signal,

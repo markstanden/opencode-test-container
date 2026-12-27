@@ -26,12 +26,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..");
 
 /** Run one command and return its output. */
-function run(
-    command: string,
-    args: string[],
-    cwd: string,
-    env: NodeJS.ProcessEnv = {},
-) {
+function run(command: string, args: string[], cwd: string, env: NodeJS.ProcessEnv = {}) {
     return spawnSync(command, args, {
         cwd,
         encoding: "utf8",
@@ -58,17 +53,11 @@ function packAndInstall(
 } {
     mkdirSync(consumer, { recursive: true });
     cpSync(join(REPO, "package.json"), join(consumer, "package.json"));
-    const packed = run(
-        "npm",
-        ["pack", "--json", "--pack-destination", root],
-        REPO,
-    );
+    const packed = run("npm", ["pack", "--json", "--pack-destination", root], REPO);
     if (packed.status !== 0) throw new Error(packed.stderr);
     const parsed = JSON.parse(packed.stdout) as unknown;
     const entries = (
-        Array.isArray(parsed)
-            ? parsed
-            : Object.values(parsed as Record<string, unknown>)
+        Array.isArray(parsed) ? parsed : Object.values(parsed as Record<string, unknown>)
     ) as Array<{
         filename?: string;
         integrity?: string;
@@ -78,11 +67,7 @@ function packAndInstall(
         throw new TypeError("npm pack did not name a tarball");
     }
     const tarball = join(root, filename);
-    const installed = run(
-        "npm",
-        ["install", "--no-audit", "--no-fund", tarball],
-        consumer,
-    );
+    const installed = run("npm", ["install", "--no-audit", "--no-fund", tarball], consumer);
     if (installed.status !== 0) throw new Error(installed.stderr);
     const binary = join(consumer, "node_modules", ".bin", "otc");
     if (!existsSync(binary)) throw new Error("installed bin is missing");
@@ -107,25 +92,21 @@ function installedRehearsal(
     identity: Record<string, unknown>;
     installedRoot: string;
 } {
-    const rehearsal = run(
-        process.execPath,
-        [join(HERE, "fresh-docs.mts"), work],
-        REPO,
-        { OTC_CLI: binary, OTC_KEEP_REHEARSAL: "1" },
-    );
+    const rehearsal = run(process.execPath, [join(HERE, "fresh-docs.mts"), work], REPO, {
+        OTC_CLI: binary,
+        OTC_KEEP_REHEARSAL: "1",
+    });
     if (rehearsal.status !== 0) {
-        throw new Error(
-            `installed rehearsal failed:\n${rehearsal.stdout}\n${rehearsal.stderr}`,
-        );
+        throw new Error(`installed rehearsal failed:\n${rehearsal.stdout}\n${rehearsal.stderr}`);
     }
     const receiptPath = join(work, "fresh-docs-rehearsal.json");
     if (!existsSync(receiptPath)) {
         throw new Error("installed rehearsal wrote no receipt");
     }
     const root = join(work, "campaign", "root");
-    const frozen = JSON.parse(
-        readFileSync(join(root, "prepare", "frozen.json"), "utf8"),
-    ) as { tool: { version: string; artifactSha256: string } };
+    const frozen = JSON.parse(readFileSync(join(root, "prepare", "frozen.json"), "utf8")) as {
+        tool: { version: string; artifactSha256: string };
+    };
     const status = run(binary, ["status", "--root", root, "--json"], consumer);
     if (status.status !== 0) throw new Error(status.stderr);
     const statusTool = (
@@ -133,12 +114,7 @@ function installedRehearsal(
             tool: { version: string; artifactSha256: string };
         }
     ).tool;
-    const installedRoot = join(
-        consumer,
-        "node_modules",
-        "@markstanden",
-        "opencode-test-container",
-    );
+    const installedRoot = join(consumer, "node_modules", "@markstanden", "opencode-test-container");
     const artifact = artifactSha256(installedRoot);
     if (frozen.tool.artifactSha256 !== artifact) {
         throw new Error("installed artifact hash does not match the freeze");
@@ -147,10 +123,7 @@ function installedRehearsal(
         throw new Error("status reports a different artifact hash");
     }
     return {
-        receipt: JSON.parse(readFileSync(receiptPath, "utf8")) as Record<
-            string,
-            unknown
-        >,
+        receipt: JSON.parse(readFileSync(receiptPath, "utf8")) as Record<string, unknown>,
         identity: {
             frozen: frozen.tool,
             status: statusTool,
@@ -167,19 +140,12 @@ function installedSharding(
     work: string,
 ): Record<string, unknown> {
     mkdirSync(work, { recursive: true });
-    const rehearsal = run(
-        process.execPath,
-        [join(HERE, "sharding.mts"), work],
-        REPO,
-        {
-            OTC_CLI: binary,
-            OTC_PKG: installedRoot,
-            OTC_KEEP_REHEARSAL: "1",
-            ...(process.env.OTC_IMAGE === undefined
-                ? {}
-                : { OTC_IMAGE: process.env.OTC_IMAGE }),
-        },
-    );
+    const rehearsal = run(process.execPath, [join(HERE, "sharding.mts"), work], REPO, {
+        OTC_CLI: binary,
+        OTC_PKG: installedRoot,
+        OTC_KEEP_REHEARSAL: "1",
+        ...(process.env.OTC_IMAGE === undefined ? {} : { OTC_IMAGE: process.env.OTC_IMAGE }),
+    });
     if (rehearsal.status !== 0) {
         throw new Error(
             `installed sharding rehearsal failed:\n${rehearsal.stdout}\n${rehearsal.stderr}`,
@@ -189,10 +155,7 @@ function installedSharding(
     if (!existsSync(receiptPath)) {
         throw new Error("installed sharding rehearsal wrote no receipt");
     }
-    return JSON.parse(readFileSync(receiptPath, "utf8")) as Record<
-        string,
-        unknown
-    >;
+    return JSON.parse(readFileSync(receiptPath, "utf8")) as Record<string, unknown>;
 }
 
 /** The main proof. */

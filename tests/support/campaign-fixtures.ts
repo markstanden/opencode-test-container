@@ -13,10 +13,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { freezeCampaign } from "../../src/campaign/freeze.ts";
-import {
-    prepareCampaign,
-    type PreparedManifest,
-} from "../../src/campaign/prepare.ts";
+import { prepareCampaign, type PreparedManifest } from "../../src/campaign/prepare.ts";
 import { main } from "../../src/cli/otc.ts";
 import type { CommandResult } from "../../src/adapters/command.ts";
 

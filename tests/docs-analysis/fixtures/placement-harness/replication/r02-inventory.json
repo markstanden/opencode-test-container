@@ -25,9 +25,7 @@
         {
             "id": "obsoleteTlsClaim",
             "label": "obsolete sslmode=disable claim",
-            "obsoleteCurrentPatterns": [
-                "(?:sslmode\\s*=\\s*disable|ssl[^\\n.]{0,20}\\bdisable\\b)"
-            ]
+            "obsoleteCurrentPatterns": ["(?:sslmode\\s*=\\s*disable|ssl[^\\n.]{0,20}\\bdisable\\b)"]
         }
     ],
     "negationCues": [

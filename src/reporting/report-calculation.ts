@@ -42,24 +42,17 @@ export function reportFor(values: ReportValues): Report {
         denominators: {
             scheduled: values.slots.length,
             assessed: values.assessed,
-            valid: values.slots.filter((slot) => slot.validity === "valid")
-                .length,
-            invalid: values.slots.filter((slot) => slot.validity === "invalid")
-                .length,
-            unknown: values.slots.filter((slot) => slot.validity === "unknown")
-                .length,
-            unrun: values.slots.filter((slot) => slot.validity === "unrun")
-                .length,
-            judged: values.slots.filter((slot) => slot.judgement !== null)
-                .length,
-            unjudged: values.slots.filter((slot) => slot.judgement === null)
-                .length,
+            valid: values.slots.filter((slot) => slot.validity === "valid").length,
+            invalid: values.slots.filter((slot) => slot.validity === "invalid").length,
+            unknown: values.slots.filter((slot) => slot.validity === "unknown").length,
+            unrun: values.slots.filter((slot) => slot.validity === "unrun").length,
+            judged: values.slots.filter((slot) => slot.judgement !== null).length,
+            unjudged: values.slots.filter((slot) => slot.judgement === null).length,
         },
         totals: {
             pass: values.slots.filter((slot) => slot.outcome === "pass").length,
             fail: values.slots.filter((slot) => slot.outcome === "fail").length,
-            unknown: values.slots.filter((slot) => slot.outcome === "unknown")
-                .length,
+            unknown: values.slots.filter((slot) => slot.outcome === "unknown").length,
         },
         slots: values.slots,
     };

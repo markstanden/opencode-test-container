@@ -4,11 +4,7 @@
  * Thin wiring only: one raw child-process launch for the bounded command
  * runner to compose with the timer port.
  */
-import {
-    spawn as nodeSpawn,
-    type ChildProcess,
-    type SpawnOptions,
-} from "node:child_process";
+import { spawn as nodeSpawn, type ChildProcess, type SpawnOptions } from "node:child_process";
 
 export type { ChildProcess, SpawnOptions };
 

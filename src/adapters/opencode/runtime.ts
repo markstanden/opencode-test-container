@@ -22,11 +22,7 @@ export {
  * @param arm The selected arm.
  * @returns The config-home path.
  */
-export function writeConfigHome(
-    trialDirectory: string,
-    campaign: Campaign,
-    arm: Arm,
-): string {
+export function writeConfigHome(trialDirectory: string, campaign: Campaign, arm: Arm): string {
     const configHome = join(trialDirectory, "config-home");
     const opencode = join(configHome, "opencode");
     mkdirSync(join(opencode, "skills"), { recursive: true });
@@ -46,11 +42,7 @@ export function writeConfigHome(
  * @param model The judge model route.
  * @returns The config-home path.
  */
-export function writeJudgeConfigHome(
-    directory: string,
-    campaign: Campaign,
-    model: string,
-): string {
+export function writeJudgeConfigHome(directory: string, campaign: Campaign, model: string): string {
     const configHome = join(directory, "config-home");
     const opencode = join(configHome, "opencode");
     mkdirSync(opencode, { recursive: true });

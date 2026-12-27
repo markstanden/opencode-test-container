@@ -1,9 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-    buildImage,
-    containerfileText,
-} from "../../src/adapters/podman/image.ts";
+import { buildImage, containerfileText } from "../../src/adapters/podman/image.ts";
 import type { CommandResult } from "../../src/adapters/command.ts";
 
 /** One accepted command result. */
@@ -21,16 +18,11 @@ describe("packaged container recipe", () => {
         // Arrange
         const recipe = containerfileText();
         const lines = recipe.split("\n");
-        const argIndex = lines.findIndex(
-            (line) => line.trim() === "ARG NODE_BASE",
-        );
-        const fromIndex = lines.findIndex((line) =>
-            /^FROM\s+\$\{NODE_BASE\}$/.test(line.trim()),
-        );
+        const argIndex = lines.findIndex((line) => line.trim() === "ARG NODE_BASE");
+        const fromIndex = lines.findIndex((line) => /^FROM\s+\$\{NODE_BASE\}$/.test(line.trim()));
 
         // Act
-        const ordered =
-            argIndex !== -1 && fromIndex !== -1 && argIndex < fromIndex;
+        const ordered = argIndex !== -1 && fromIndex !== -1 && argIndex < fromIndex;
 
         // Assert
         assert.equal(
@@ -45,9 +37,7 @@ describe("packaged container recipe", () => {
         const recipe = containerfileText();
 
         // Act
-        const from = recipe
-            .split("\n")
-            .find((line) => line.startsWith("FROM "));
+        const from = recipe.split("\n").find((line) => line.startsWith("FROM "));
 
         // Assert
         assert.equal(from, "FROM ${NODE_BASE}");
@@ -77,9 +67,7 @@ describe("packaged container recipe", () => {
         assert.equal(calls.length, 1);
         assert.equal(calls[0]?.command, "podman");
         const args = calls[0]?.args ?? [];
-        assert.ok(
-            args.includes("NODE_BASE=docker.io/library/node:26.13.0-slim"),
-        );
+        assert.ok(args.includes("NODE_BASE=docker.io/library/node:26.13.0-slim"));
         assert.ok(args.includes("OPENCODE_VERSION=2.2.6"));
         assert.match(args.at(-1) ?? "", /container$/);
     });

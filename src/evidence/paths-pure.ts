@@ -7,11 +7,7 @@
  * a child literally named `..cache` is still a child and `evidence` never
  * matches `evidence-archive`.
  */
-import {
-    isAbsolutePath,
-    joinPath,
-    relativePath,
-} from "../contracts/paths-pure.ts";
+import { isAbsolutePath, joinPath, relativePath } from "../contracts/paths-pure.ts";
 
 /**
  * Whether a relative path stays at or below the directory it was resolved
@@ -72,11 +68,7 @@ export function judgeDirectory(root: string, slotId: string): string {
 }
 
 /** One judge attempt's directory. */
-export function judgeAttemptDirectory(
-    root: string,
-    slotId: string,
-    attemptId: string,
-): string {
+export function judgeAttemptDirectory(root: string, slotId: string, attemptId: string): string {
     return joinPath(root, "evidence", "judgements", slotId, attemptId);
 }
 
@@ -106,9 +98,6 @@ export function claimsRoot(root: string): string {
 }
 
 /** One claim directory for a claim kind. */
-export function claimsDirectory(
-    root: string,
-    kind: "trial" | "judge" | "recovery",
-): string {
+export function claimsDirectory(root: string, kind: "trial" | "judge" | "recovery"): string {
     return joinPath(root, "evidence", kind);
 }

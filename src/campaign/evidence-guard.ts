@@ -28,8 +28,7 @@ export function recordedEntries(directory: string): string[] {
  * @returns The outcome and, on refusal, the entries that protect the result.
  */
 export function clearReservation(directory: string): EvidenceGuardResult {
-    if (!existsSync(directory))
-        return { ok: false, reason: "directory does not exist" };
+    if (!existsSync(directory)) return { ok: false, reason: "directory does not exist" };
     if (!existsSync(join(directory, ".reservation")))
         return { ok: false, reason: "no reservation present" };
     const entries = recordedEntries(directory);

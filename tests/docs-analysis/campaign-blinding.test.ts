@@ -46,11 +46,7 @@ describe("trial-child blinding", () => {
             findings.map((finding) => finding.field),
             ["PLACEMENT_PLUGIN_COMMIT", "PLACEMENT_PLUGIN_DIRTY"],
         );
-        assert.ok(
-            findings.every(
-                (finding) => finding.fragment === "arm-specific provenance",
-            ),
-        );
+        assert.ok(findings.every((finding) => finding.fragment === "arm-specific provenance"));
     });
 
     it("detects a revealing stamp in a mount or result path", () => {

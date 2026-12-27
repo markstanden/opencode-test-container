@@ -44,25 +44,15 @@ describe("V2 local plugin staging", () => {
             const campaign = JSON.parse(readFileSync(campaignPath, "utf8")) as {
                 subjects: Array<{ plugins?: unknown[] }>;
             };
-            campaign.subjects[0]!.plugins = [
-                { id: "otc-probe", path: "plugin/otc-probe" },
-            ];
-            writeFileSync(
-                campaignPath,
-                `${JSON.stringify(campaign, null, 2)}\n`,
-                "utf8",
-            );
+            campaign.subjects[0]!.plugins = [{ id: "otc-probe", path: "plugin/otc-probe" }];
+            writeFileSync(campaignPath, `${JSON.stringify(campaign, null, 2)}\n`, "utf8");
             const root = join(dir, "root");
 
             // Act
             const prepared = prepareCampaign(campaignPath, root);
 
             // Assert
-            assert.equal(
-                prepared.ok,
-                true,
-                prepared.ok ? "" : prepared.problems.join("; "),
-            );
+            assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
             assert.equal(
                 existsSync(
                     join(

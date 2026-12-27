@@ -117,8 +117,7 @@ export function handlerFailure(error: unknown): number {
     // UsageError and an unknown slot selector are invalid input, not an
     // operational failure; both are rejected before any dispatch, so no
     // evidence has been written.
-    const usage =
-        error instanceof UsageError || message.startsWith("unknown slotId");
+    const usage = error instanceof UsageError || message.startsWith("unknown slotId");
     consoleHost.error(`otc: ${message}`);
     return usage ? 2 : 1;
 }
@@ -184,10 +183,7 @@ function validate(options: CliOptions): number {
 
 /** Stage a fresh campaign root. */
 function prepare(options: CliOptions): number {
-    const prepared = prepareCampaign(
-        requireCampaign(options),
-        requireRoot(options),
-    );
+    const prepared = prepareCampaign(requireCampaign(options), requireRoot(options));
     if (!prepared.ok) return fail(prepared.problems);
     consoleHost.log(prepareSummary(prepared.manifest));
     return 0;
@@ -266,9 +262,7 @@ function printJudgeSummary(
     options: CliOptions,
 ): void {
     for (const slotId of summary.judged) {
-        consoleHost.log(
-            `${options.dryRun ? "would judge" : "judged"} ${slotId}`,
-        );
+        consoleHost.log(`${options.dryRun ? "would judge" : "judged"} ${slotId}`);
     }
     for (const slotId of summary.skipped) {
         consoleHost.log(`already judged ${slotId}`);
@@ -344,12 +338,8 @@ function status(options: CliOptions): number {
         [
             `campaign ${status.campaignId ?? "unknown"} (${status.state})`,
             `slots ${status.counts.slots}; started ${status.counts.started}; assessed ${status.counts.assessed}`,
-            ...(status.problems.length === 0
-                ? []
-                : [`problems: ${status.problems.join("; ")}`]),
-            ...status.nextActions.map(
-                (action) => `next: ${action.command} — ${action.reason}`,
-            ),
+            ...(status.problems.length === 0 ? [] : [`problems: ${status.problems.join("; ")}`]),
+            ...status.nextActions.map((action) => `next: ${action.command} — ${action.reason}`),
         ].join("\n"),
     );
     return status.state === "blocked" ? 1 : 0;
@@ -359,10 +349,7 @@ function status(options: CliOptions): number {
 type DispatchableCommand = Exclude<Command, "help" | "version">;
 
 /** The command dispatch table. */
-const HANDLERS: Record<
-    DispatchableCommand,
-    (options: CliOptions) => number | Promise<number>
-> = {
+const HANDLERS: Record<DispatchableCommand, (options: CliOptions) => number | Promise<number>> = {
     validate,
     prepare,
     "delivery-check": checkDelivery,
@@ -381,8 +368,7 @@ const invokedDirectly =
     (() => {
         try {
             return (
-                realpathSync(processArguments[1]) ===
-                realpathSync(fileURLToPath(import.meta.url))
+                realpathSync(processArguments[1]) === realpathSync(fileURLToPath(import.meta.url))
             );
         } catch {
             return false;
@@ -392,11 +378,7 @@ if (invokedDirectly) {
     try {
         processHost.setExitCode(await main(processArguments.slice(2)));
     } catch (error: unknown) {
-        consoleHost.error(
-            error instanceof Error
-                ? (error.stack ?? String(error))
-                : String(error),
-        );
+        consoleHost.error(error instanceof Error ? (error.stack ?? String(error)) : String(error));
         processHost.setExitCode(1);
     }
 }

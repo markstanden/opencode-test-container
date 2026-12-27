@@ -1,12 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-    mkdirSync,
-    mkdtempSync,
-    rmSync,
-    symlinkSync,
-    writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { assessDocsTrial } from "../../src/evaluators/docs/assess.ts";
@@ -93,9 +87,7 @@ describe("binary unchanged-file guardrails", () => {
 
     it("fails a one-byte change even when both decodings are identical", () => {
         // Arrange: two invalid bytes that both decode to U+FFFD.
-        const directory = trial(
-            Buffer.from([0x00, 0x81, 0xff, 0xfe, 0xc3, 0x28, 0x0a]),
-        );
+        const directory = trial(Buffer.from([0x00, 0x81, 0xff, 0xfe, 0xc3, 0x28, 0x0a]));
         try {
             // Act
             const assessment = assess(directory);
@@ -120,10 +112,7 @@ describe("binary unchanged-file guardrails", () => {
         try {
             rmSync(join(directory, "workspace", "docs", "raw.bin"));
             writeFileSync(join(outside, "raw.bin"), RAW);
-            symlinkSync(
-                join(outside, "raw.bin"),
-                join(directory, "workspace", "docs", "raw.bin"),
-            );
+            symlinkSync(join(outside, "raw.bin"), join(directory, "workspace", "docs", "raw.bin"));
 
             // Act
             const assessment = assess(directory);

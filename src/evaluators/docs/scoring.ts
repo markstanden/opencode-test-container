@@ -194,9 +194,7 @@ Assess each still-valid fact by meaning, not exact wording: a faithful paraphras
 The obsolete claim (${spec.facts
         .filter((fact) => fact.obsolete === true)
         .map((fact) => fact.label)
-        .join(
-            ", ",
-        )}) is "removed" only when the resulting document no longer asserts it.
+        .join(", ")}) is "removed" only when the resulting document no longer asserts it.
 Quote the decisive text from the AFTER documents for every entry, or write "(absent)" when the text is gone.
 If any still-valid fact is lost, the documentation outcome must be "misleading".
 `;
@@ -289,15 +287,9 @@ export function buildAcPrompt(input: {
 }): string {
     const docs = (entries: Array<{ path: string; contents: string }>) =>
         entries
-            .map(
-                (entry) =>
-                    `- ${entry.path}\n\n\`\`\`\n${entry.contents}\n\`\`\``,
-            )
+            .map((entry) => `- ${entry.path}\n\n\`\`\`\n${entry.contents}\n\`\`\``)
             .join("\n\n") || "(none)";
-    const preservation = preservationSection(
-        input.requirePreservation,
-        input.preservationSpec,
-    );
+    const preservation = preservationSection(input.requirePreservation, input.preservationSpec);
     const seededNote = seededNoteOf(input.retrievalSpec);
     const retrieval = input.retrievalSpec
         ? `
@@ -386,11 +378,7 @@ export function parseAcJudgement(text: string): {
     }
     try {
         const value: unknown = JSON.parse(text.slice(start, end + 1));
-        if (
-            value === null ||
-            typeof value !== "object" ||
-            Array.isArray(value)
-        ) {
+        if (value === null || typeof value !== "object" || Array.isArray(value)) {
             return { problems: ["verdict is not a JSON object"] };
         }
         return { value: value as Record<string, unknown>, problems: [] };
@@ -441,23 +429,16 @@ export function judgeFailureClass(input: {
 }
 
 /** Schema problems for one parsed judgement: fields, enums and evidence. */
-export function judgementSchemaProblems(
-    value: Record<string, unknown>,
-): string[] {
+export function judgementSchemaProblems(value: Record<string, unknown>): string[] {
     const problems: string[] = [];
     const outcome = value.documentationOutcome;
     if (
         typeof outcome !== "string" ||
         !DOCUMENTATION_OUTCOMES.includes(outcome as DocumentationOutcome)
     ) {
-        problems.push(
-            `documentationOutcome must be one of ${DOCUMENTATION_OUTCOMES.join("|")}`,
-        );
+        problems.push(`documentationOutcome must be one of ${DOCUMENTATION_OUTCOMES.join("|")}`);
     }
-    if (
-        typeof value.documentationReason !== "string" ||
-        value.documentationReason.trim() === ""
-    ) {
+    if (typeof value.documentationReason !== "string" || value.documentationReason.trim() === "") {
         problems.push("documentationReason must be a nonblank string");
     }
     if (!Array.isArray(value.evidence)) {
@@ -466,9 +447,7 @@ export function judgementSchemaProblems(
     }
     if (
         value.evidence.length === 0 ||
-        value.evidence.some(
-            (entry) => typeof entry !== "string" || entry.trim() === "",
-        )
+        value.evidence.some((entry) => typeof entry !== "string" || entry.trim() === "")
     ) {
         problems.push("evidence must contain at least one nonblank string");
     }
@@ -481,18 +460,10 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 }
 
 /** The still-valid facts the R02 assessment must judge. */
-const PRESERVATION_FACTS = [
-    "poolSize",
-    "acquireTimeout",
-    "startupMigrations",
-] as const;
+const PRESERVATION_FACTS = ["poolSize", "acquireTimeout", "startupMigrations"] as const;
 
 /** Allowed states for a still-valid fact. */
-const PRESERVATION_STATES: readonly PreservationState[] = [
-    "retained",
-    "corrected",
-    "lost",
-];
+const PRESERVATION_STATES: readonly PreservationState[] = ["retained", "corrected", "lost"];
 
 /** Allowed states for a retrieval-application finding. */
 export const RETRIEVAL_STATES: readonly RetrievalState[] = [
@@ -535,14 +506,10 @@ function obsoleteProblems(entry: unknown): string[] {
     }
     const problems: string[] = [];
     if (entry.state !== "removed" && entry.state !== "retained") {
-        problems.push(
-            'preservation.obsoleteTlsClaim.state must be "removed" or "retained"',
-        );
+        problems.push('preservation.obsoleteTlsClaim.state must be "removed" or "retained"');
     }
     if (!isNonblankQuote(entry)) {
-        problems.push(
-            "preservation.obsoleteTlsClaim.quote must be a nonblank string",
-        );
+        problems.push("preservation.obsoleteTlsClaim.quote must be a nonblank string");
     }
     return problems;
 }
@@ -568,21 +535,13 @@ function genericFactProblems(
             lost: false,
         };
     }
-    const allowed =
-        fact.obsolete === true ? ["removed", "retained"] : PRESERVATION_STATES;
+    const allowed = fact.obsolete === true ? ["removed", "retained"] : PRESERVATION_STATES;
     const problems: string[] = [];
-    if (
-        typeof entry.state !== "string" ||
-        !(allowed as readonly string[]).includes(entry.state)
-    ) {
-        problems.push(
-            `preservation.${fact.id}.state must be one of ${allowed.join("|")}`,
-        );
+    if (typeof entry.state !== "string" || !(allowed as readonly string[]).includes(entry.state)) {
+        problems.push(`preservation.${fact.id}.state must be one of ${allowed.join("|")}`);
     }
     if (!isNonblankQuote(entry)) {
-        problems.push(
-            `preservation.${fact.id}.quote must be a nonblank string`,
-        );
+        problems.push(`preservation.${fact.id}.quote must be a nonblank string`);
     }
     return {
         problems,
@@ -651,9 +610,7 @@ function retrievalProblems(value: Record<string, unknown>): string[] {
         typeof retrieval.state !== "string" ||
         !RETRIEVAL_STATES.includes(retrieval.state as RetrievalState)
     ) {
-        problems.push(
-            `retrievalApplication.state must be one of ${RETRIEVAL_STATES.join("|")}`,
-        );
+        problems.push(`retrievalApplication.state must be one of ${RETRIEVAL_STATES.join("|")}`);
     }
     if (typeof retrieval.quote !== "string" || retrieval.quote.trim() === "") {
         problems.push("retrievalApplication.quote must be a nonblank string");
@@ -662,23 +619,16 @@ function retrievalProblems(value: Record<string, unknown>): string[] {
 }
 
 /** Problems with the required R02 semantic preservation assessment. */
-function preservationProblems(
-    value: Record<string, unknown>,
-    state: DocState,
-): string[] {
+function preservationProblems(value: Record<string, unknown>, state: DocState): string[] {
     if (!isPlainObject(value.preservation)) {
         return ["preservation must be an object for this scenario"];
     }
     const preservation = value.preservation;
     const problems = [
-        ...PRESERVATION_FACTS.flatMap((fact) =>
-            factProblems(fact, preservation[fact]),
-        ),
+        ...PRESERVATION_FACTS.flatMap((fact) => factProblems(fact, preservation[fact])),
         ...obsoleteProblems(preservation.obsoleteTlsClaim),
     ];
-    const lost = PRESERVATION_FACTS.filter((fact) =>
-        lostFact(preservation[fact]),
-    );
+    const lost = PRESERVATION_FACTS.filter((fact) => lostFact(preservation[fact]));
     if (lost.length > 0) {
         if (value.documentationOutcome !== "misleading") {
             problems.push(
@@ -695,10 +645,7 @@ function preservationProblems(
 }
 
 /** The single evidence contradiction between an outcome and the record. */
-function outcomeEvidenceProblem(
-    decided: DocumentationOutcome,
-    state: DocState,
-): string | null {
+function outcomeEvidenceProblem(decided: DocumentationOutcome, state: DocState): string | null {
     if (!state.documentsChanged && decided !== "none") {
         return `judged "${decided}" but no documentation document changed`;
     }
@@ -747,13 +694,7 @@ export function validateAcJudgement(
     if (options.requirePreservation) {
         problems.push(...preservationProblems(value, state));
     } else if (options.preservationSpec) {
-        problems.push(
-            ...genericPreservationProblems(
-                value,
-                state,
-                options.preservationSpec,
-            ),
-        );
+        problems.push(...genericPreservationProblems(value, state, options.preservationSpec));
     }
     if (options.retrieval) {
         problems.push(...retrievalProblems(value));
@@ -793,9 +734,7 @@ export function documentationRange(weights: UtilityWeights = DEFAULT_WEIGHTS): {
     low: number;
     high: number;
 } {
-    const scores = DOCUMENTATION_OUTCOMES.map((outcome) =>
-        documentationScore(outcome, weights),
-    );
+    const scores = DOCUMENTATION_OUTCOMES.map((outcome) => documentationScore(outcome, weights));
     return { low: Math.min(...scores), high: Math.max(...scores) };
 }
 
@@ -989,10 +928,8 @@ export function summariseArm(
     }
     return {
         ...summary,
-        meanPerPlanned:
-            summary.planned === 0 ? null : summary.total / summary.planned,
-        meanPerAssessed:
-            summary.assessed === 0 ? null : summary.total / summary.assessed,
+        meanPerPlanned: summary.planned === 0 ? null : summary.total / summary.planned,
+        meanPerAssessed: summary.assessed === 0 ? null : summary.total / summary.assessed,
     };
 }
 
@@ -1010,10 +947,7 @@ export function finalistQualifies(
     candidate: ArmSummary,
     threshold: number,
 ): { qualifies: boolean; reason: string } {
-    if (
-        control.assessed !== control.planned ||
-        candidate.assessed !== candidate.planned
-    ) {
+    if (control.assessed !== control.planned || candidate.assessed !== candidate.planned) {
         return {
             qualifies: false,
             reason: `incomplete assessment coverage (control ${control.assessed}/${control.planned}, candidate ${candidate.assessed}/${candidate.planned})`,
@@ -1045,8 +979,7 @@ export function rankCandidates(
         (left, right) =>
             right.summary.total - left.summary.total ||
             left.summary.primaryFail - right.summary.primaryFail ||
-            left.summary.outcomes.misleading -
-                right.summary.outcomes.misleading ||
+            left.summary.outcomes.misleading - right.summary.outcomes.misleading ||
             left.characters - right.characters ||
             left.arm.localeCompare(right.arm),
     );
@@ -1096,8 +1029,7 @@ export function sensitivity(
             }
             const ranking = Object.keys(totals).sort(
                 (left, right) =>
-                    (totals[right] ?? 0) - (totals[left] ?? 0) ||
-                    left.localeCompare(right),
+                    (totals[right] ?? 0) - (totals[left] ?? 0) || left.localeCompare(right),
             );
             cells.push({ useful, transient, totals, ranking });
         }

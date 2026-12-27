@@ -25,26 +25,20 @@ function reasonSection(report: Report): string[] {
         "",
         "## Refusals and unknowns",
         "",
-        ...reasons.map(
-            (slot) => `- **${slot.slotId}**: ${slot.reasons.join("; ")}`,
-        ),
+        ...reasons.map((slot) => `- **${slot.slotId}**: ${slot.reasons.join("; ")}`),
     ];
 }
 
 /** The judge integrity section, when any slot has a diagnostic. */
 function judgeIntegritySection(report: Report): string[] {
-    const problems = report.slots.filter(
-        (slot) => slot.judgeProblems.length > 0,
-    );
+    const problems = report.slots.filter((slot) => slot.judgeProblems.length > 0);
     if (problems.length === 0) return [];
     return [
         "",
         "## Judge integrity",
         "",
         ...problems.flatMap((slot) =>
-            slot.judgeProblems.map(
-                (problem) => `- **${slot.slotId}**: ${problem}`,
-            ),
+            slot.judgeProblems.map((problem) => `- **${slot.slotId}**: ${problem}`),
         ),
     ];
 }
@@ -53,14 +47,8 @@ function judgeIntegritySection(report: Report): string[] {
 function usageSection(report: Report): string[] {
     return report.slots.flatMap((slot) => {
         const usage = slot.usage;
-        const note =
-            slot.usageProblems.length === 0
-                ? ""
-                : ` [${slot.usageProblems.join("; ")}]`;
-        if (usage === null)
-            return [
-                `- ${slot.slotId}: unknown (no accepted usage record)${note}`,
-            ];
+        const note = slot.usageProblems.length === 0 ? "" : ` [${slot.usageProblems.join("; ")}]`;
+        if (usage === null) return [`- ${slot.slotId}: unknown (no accepted usage record)${note}`];
         return [
             `- ${slot.slotId}: input ${displayValue(usage.inputTokens ?? "unknown")}, output ${displayValue(usage.outputTokens ?? "unknown")}, cache read ${displayValue(usage.cacheReadTokens ?? "unknown")}, reported ${displayValue(usage.reported ?? false)}${note}`,
         ];
@@ -112,12 +100,8 @@ export function reportIntact(report: Report): boolean {
 }
 
 /** The usage hash bound into metadata, or null. */
-export function boundUsageHash(
-    meta: Record<string, unknown> | null,
-): string | null {
-    return meta !== null && typeof meta.usageSha256 === "string"
-        ? meta.usageSha256
-        : null;
+export function boundUsageHash(meta: Record<string, unknown> | null): string | null {
+    return meta !== null && typeof meta.usageSha256 === "string" ? meta.usageSha256 : null;
 }
 
 /** The expected/observed pair for either evaluator. */

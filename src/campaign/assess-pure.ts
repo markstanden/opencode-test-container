@@ -28,9 +28,7 @@ export function publicationRefusal(
     if (ledger.state === "malformed") {
         return {
             kind: "malformed",
-            problems: [
-                `attempt ledger is malformed: ${ledger.problems.join("; ")}`,
-            ],
+            problems: [`attempt ledger is malformed: ${ledger.problems.join("; ")}`],
         };
     }
     return null;
@@ -42,10 +40,7 @@ export function emptySummary(): AssessmentSummary {
 }
 
 /** Tally one assessment into a fresh aggregate. */
-export function tally(
-    summary: AssessmentSummary,
-    assessment: StoredAssessment,
-): AssessmentSummary {
+export function tally(summary: AssessmentSummary, assessment: StoredAssessment): AssessmentSummary {
     return {
         assessed: summary.assessed + 1,
         pass: summary.pass + (assessment.outcome === "pass" ? 1 : 0),
@@ -58,9 +53,8 @@ export function tally(
 
 /** The number of ledger assessment events bound to one slot. */
 export function bindingsFor(ledger: LedgerRead, slotId: string): number {
-    return ledger.events.filter(
-        (event) => event.event === "assessment" && event.slotId === slotId,
-    ).length;
+    return ledger.events.filter((event) => event.event === "assessment" && event.slotId === slotId)
+        .length;
 }
 
 /** A short synchronous wait for a concurrent binder to publish. */
@@ -89,7 +83,5 @@ export function boundEvent(
 
 /** The duplicate-binding refusal for one slot. */
 export function duplicateBinding(slotId: string): string[] {
-    return [
-        `slot ${slotId} has more than one assessment ledger binding; refusing to add another`,
-    ];
+    return [`slot ${slotId} has more than one assessment ledger binding; refusing to add another`];
 }

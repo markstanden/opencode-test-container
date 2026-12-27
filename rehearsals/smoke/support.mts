@@ -159,13 +159,12 @@ export function pack(
     version: string;
 } {
     mkdirSync(destination, { recursive: true });
-    const packed = must(
-        "npm",
-        ["pack", "--json", "--pack-destination", destination],
-        { cwd: stage },
-    );
+    const packed = must("npm", ["pack", "--json", "--pack-destination", destination], {
+        cwd: stage,
+    });
     const parsed = JSON.parse(packed.stdout) as
-        Array<{ filename: string }> | Record<string, { filename: string }>;
+        | Array<{ filename: string }>
+        | Record<string, { filename: string }>;
     const entries = Array.isArray(parsed) ? parsed : Object.values(parsed);
     const filename = entries[0]?.filename;
     if (filename === undefined) throw new Error("npm pack returned no tarball");
@@ -208,10 +207,7 @@ export function installConsumer(
 
 /** Import one shipped module from the installed package. */
 // Why use adapter-surface here: smoke support helper stays with its fixture driver; runtime effects are bound at the caller.
-export async function installedModule<T>(
-    consumer: string,
-    relative: string,
-): Promise<T> {
+export async function installedModule<T>(consumer: string, relative: string): Promise<T> {
     const path = join(
         consumer,
         "node_modules",
@@ -245,8 +241,7 @@ export async function reservePort(): Promise<{
         server.listen(0, "127.0.0.1", () => done());
     });
     const address = server.address();
-    const port =
-        typeof address === "object" && address !== null ? address.port : 0;
+    const port = typeof address === "object" && address !== null ? address.port : 0;
     return {
         port,
         close: () =>
@@ -276,19 +271,14 @@ export function writeCampaign(options: {
     timeoutMs: number;
 }): string {
     mkdirSync(options.directory, { recursive: true });
-    const campaign = JSON.parse(
-        readFileSync(join(FIXTURES, "campaign.json"), "utf8"),
-    ) as {
+    const campaign = JSON.parse(readFileSync(join(FIXTURES, "campaign.json"), "utf8")) as {
         runtime: {
             image: string;
             opencodeVersion: string;
             timeoutMs: number;
             provider: {
                 overlay: {
-                    providers: Record<
-                        string,
-                        { settings: { baseURL: string } }
-                    >;
+                    providers: Record<string, { settings: { baseURL: string } }>;
                 };
             };
         };
@@ -296,9 +286,8 @@ export function writeCampaign(options: {
     campaign.runtime.image = options.image;
     campaign.runtime.opencodeVersion = options.opencodeVersion;
     campaign.runtime.timeoutMs = options.timeoutMs;
-    campaign.runtime.provider.overlay.providers[
-        "zai-coding-plan"
-    ]!.settings.baseURL = options.baseUrl;
+    campaign.runtime.provider.overlay.providers["zai-coding-plan"]!.settings.baseURL =
+        options.baseUrl;
     const path = join(options.directory, "campaign.json");
     writeFileSync(path, `${JSON.stringify(campaign, null, 2)}\n`, "utf8");
     cpSync(join(FIXTURES, "suite.json"), join(options.directory, "suite.json"));
@@ -328,19 +317,14 @@ export function writeDocsCampaign(options: {
     cpSync(join(docs, "checker"), join(options.directory, "checker"), {
         recursive: true,
     });
-    const campaign = JSON.parse(
-        readFileSync(join(docs, "campaign.json"), "utf8"),
-    ) as {
+    const campaign = JSON.parse(readFileSync(join(docs, "campaign.json"), "utf8")) as {
         runtime: {
             image: string;
             opencodeVersion: string;
             timeoutMs: number;
             provider: {
                 overlay: {
-                    providers: Record<
-                        string,
-                        { settings: { baseURL: string } }
-                    >;
+                    providers: Record<string, { settings: { baseURL: string } }>;
                 };
             };
         };
@@ -348,17 +332,14 @@ export function writeDocsCampaign(options: {
     campaign.runtime.image = options.image;
     campaign.runtime.opencodeVersion = options.opencodeVersion;
     campaign.runtime.timeoutMs = options.timeoutMs;
-    campaign.runtime.provider.overlay.providers[
-        "zai-coding-plan"
-    ]!.settings.baseURL = options.baseUrl;
+    campaign.runtime.provider.overlay.providers["zai-coding-plan"]!.settings.baseURL =
+        options.baseUrl;
     writeFileSync(
         join(options.directory, "campaign.json"),
         `${JSON.stringify(campaign, null, 2)}\n`,
         "utf8",
     );
-    const suite = JSON.parse(
-        readFileSync(join(docs, "suite.json"), "utf8"),
-    ) as {
+    const suite = JSON.parse(readFileSync(join(docs, "suite.json"), "utf8")) as {
         cases: Array<{
             primaryCheck?: { script: string; timeoutMs?: number };
         }>;

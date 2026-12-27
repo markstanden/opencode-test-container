@@ -8,10 +8,7 @@ import { decodeTrail } from "../../src/adapters/opencode/events.ts";
 import { sha256Bytes } from "../../src/contracts/canonical.ts";
 import { assessSkillTrial } from "../../src/evaluators/skills/assess.ts";
 import { assessDocsTrial } from "../../src/evaluators/docs/assess.ts";
-import type {
-    DocsTaskCase,
-    SkillTriggerCase,
-} from "../../src/contracts/types.ts";
+import type { DocsTaskCase, SkillTriggerCase } from "../../src/contracts/types.ts";
 
 /** One completed answer event. */
 function textEvent(text: string): string {
@@ -139,10 +136,7 @@ describe("checked capture", () => {
         });
 
         // Act / Assert
-        assert.match(
-            checked(dir).problems.join("; "),
-            /did not end on an answer/,
-        );
+        assert.match(checked(dir).problems.join("; "), /did not end on an answer/);
     });
 
     it("rejects a false validity flag even when its problem list is empty", () => {
@@ -171,10 +165,7 @@ describe("checked capture", () => {
 
         // Assert
         assert.equal(capture.state, "invalid");
-        assert.match(
-            capture.problems.join("; "),
-            /does not describe|not readable/,
-        );
+        assert.match(capture.problems.join("; "), /does not describe|not readable/);
     });
 
     it("rejects non-zero exit, timeout and overflow even with readable text", () => {
@@ -203,10 +194,9 @@ describe("checked capture", () => {
         const noAnswer = trial({ answer: null });
 
         // Act
-        const [eventsProblem, answerProblem] = [
-            checked(noEvents),
-            checked(noAnswer),
-        ].map((capture) => capture.problems.join("; "));
+        const [eventsProblem, answerProblem] = [checked(noEvents), checked(noAnswer)].map(
+            (capture) => capture.problems.join("; "),
+        );
 
         // Assert
         assert.match(eventsProblem ?? "", /event stream is missing/);
@@ -218,10 +208,7 @@ describe("checked capture", () => {
         const dir = trial({ answer: "different\n" });
 
         // Act / Assert
-        assert.match(
-            checked(dir).problems.join("; "),
-            /answer record does not match/,
-        );
+        assert.match(checked(dir).problems.join("; "), /answer record does not match/);
     });
 
     it("agrees across skills and docs on the same invalid capture", () => {
@@ -263,8 +250,7 @@ describe("checked capture", () => {
         // Assert
         assert.equal(skills.validity, "invalid");
         assert.equal(docs.validity, "invalid");
-        const captureReason =
-            "metadata declared an invalid capture without a reason";
+        const captureReason = "metadata declared an invalid capture without a reason";
         assert.ok(skills.reasons.includes(captureReason));
         assert.ok(docs.reasons.includes(captureReason));
     });

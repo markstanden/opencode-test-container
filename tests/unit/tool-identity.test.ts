@@ -1,13 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-    cpSync,
-    mkdirSync,
-    mkdtempSync,
-    readFileSync,
-    rmSync,
-    writeFileSync,
-} from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,10 +20,7 @@ describe("package version", () => {
         const outer = mkdtempSync(join(tmpdir(), "otc-version-"));
         const root = join(outer, "pkg");
         mkdirSync(root);
-        writeFileSync(
-            join(root, "package.json"),
-            JSON.stringify({ name: "no-version" }),
-        );
+        writeFileSync(join(root, "package.json"), JSON.stringify({ name: "no-version" }));
         try {
             // Act
             const version = packageVersion(root);
@@ -52,9 +42,10 @@ describe("executing tool identity", () => {
             cpSync(join(REPO, "src"), join(copy, "src"), {
                 recursive: true,
             });
-            const manifest = JSON.parse(
-                readFileSync(join(copy, "package.json"), "utf8"),
-            ) as Record<string, unknown>;
+            const manifest = JSON.parse(readFileSync(join(copy, "package.json"), "utf8")) as Record<
+                string,
+                unknown
+            >;
             manifest.version = "9.9.9";
             writeFileSync(
                 join(copy, "package.json"),

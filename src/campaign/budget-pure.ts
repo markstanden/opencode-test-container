@@ -25,9 +25,7 @@ export function claimDir(root: string, kind: BudgetKind): string {
  * @param claim The claim.
  * @returns The restart classification, or null when the claim is closed.
  */
-export function restartDisposition(
-    claim: BudgetClaim,
-): "unresolved" | "unknown-outcome" | null {
+export function restartDisposition(claim: BudgetClaim): "unresolved" | "unknown-outcome" | null {
     if (claim.state === "closed") return null;
     return claim.state === "reserved" ? "unresolved" : "unknown-outcome";
 }

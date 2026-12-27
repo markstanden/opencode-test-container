@@ -126,10 +126,7 @@ describe("suite validation", () => {
 
         // Assert
         assert.equal(parsed.ok, false);
-        assert.match(
-            parsed.ok ? "" : parsed.problems.join("\n"),
-            /targetSkillId/,
-        );
+        assert.match(parsed.ok ? "" : parsed.problems.join("\n"), /targetSkillId/);
     });
 
     it("rejects duplicate case ids", () => {
@@ -146,10 +143,7 @@ describe("suite validation", () => {
 
         // Assert
         assert.equal(parsed.ok, false);
-        assert.match(
-            parsed.ok ? "" : parsed.problems.join("\n"),
-            /duplicate caseId/,
-        );
+        assert.match(parsed.ok ? "" : parsed.problems.join("\n"), /duplicate caseId/);
     });
 
     it("rejects a docs case in a skill suite", () => {
@@ -295,10 +289,7 @@ describe("campaign validation", () => {
 
         // Assert
         assert.equal(parsed.ok, false);
-        assert.match(
-            parsed.ok ? "" : parsed.problems.join("\n"),
-            /source path/,
-        );
+        assert.match(parsed.ok ? "" : parsed.problems.join("\n"), /source path/);
     });
 
     it("refuses an asset-named credential in a provider overlay", () => {
@@ -326,9 +317,7 @@ describe("campaign validation", () => {
 
     it("refuses a budget above the scheduled slot count", () => {
         // Act
-        const parsed = validateCampaign(
-            campaign({ budgets: { trials: 2, judgeAttempts: 0 } }),
-        );
+        const parsed = validateCampaign(campaign({ budgets: { trials: 2, judgeAttempts: 0 } }));
 
         // Assert
         assert.equal(parsed.ok, false);
@@ -353,25 +342,16 @@ describe("campaign validation", () => {
         );
 
         // Assert
-        assert.equal(
-            parsed.ok,
-            true,
-            "cross-reference is checked by validateBundle",
-        );
+        assert.equal(parsed.ok, true, "cross-reference is checked by validateBundle");
     });
 
     it("refuses a malformed stop policy instead of accepting it", () => {
         // Act
-        const parsed = validateCampaign(
-            campaign({ stopPolicy: { version: 3 } }),
-        );
+        const parsed = validateCampaign(campaign({ stopPolicy: { version: 3 } }));
 
         // Assert
         assert.equal(parsed.ok, false);
-        assert.match(
-            JSON.stringify(parsed),
-            /campaign\.stopPolicy\.version must be 2/,
-        );
+        assert.match(JSON.stringify(parsed), /campaign\.stopPolicy\.version must be 2/);
     });
 });
 
@@ -402,9 +382,7 @@ describe("docs primary-check and judge contract", () => {
         assert.equal(parsed.ok, true);
         if (!parsed.ok) return;
         assert.deepEqual(
-            parsed.value.cases[0]?.kind === "docs-task"
-                ? parsed.value.cases[0].primaryCheck
-                : null,
+            parsed.value.cases[0]?.kind === "docs-task" ? parsed.value.cases[0].primaryCheck : null,
             {
                 id: "check",
                 directory: "checkers",
@@ -435,9 +413,7 @@ describe("docs primary-check and judge contract", () => {
         assert.equal(parsed.ok, true);
         if (!parsed.ok) return;
         assert.equal(
-            parsed.value.cases[0]?.kind === "docs-task"
-                ? parsed.value.cases[0].truth
-                : null,
+            parsed.value.cases[0]?.kind === "docs-task" ? parsed.value.cases[0].truth : null,
             "A durable fact.",
         );
     });
@@ -465,10 +441,7 @@ describe("docs primary-check and judge contract", () => {
 
         // Assert
         assert.equal(parsed.ok, false);
-        assert.match(
-            parsed.ok ? "" : parsed.problems.join("\n"),
-            /primaryCheck\.script/,
-        );
+        assert.match(parsed.ok ? "" : parsed.problems.join("\n"), /primaryCheck\.script/);
     });
 
     it("refuses a non-positive checker timeout", () => {
@@ -567,10 +540,7 @@ describe("docs primary-check and judge contract", () => {
 
         // Assert
         assert.equal(parsed.ok, false);
-        assert.match(
-            parsed.ok ? "" : parsed.problems.join("\n"),
-            /eligibleFailureClasses/,
-        );
+        assert.match(parsed.ok ? "" : parsed.problems.join("\n"), /eligibleFailureClasses/);
     });
 
     it("refuses recovery on a skill-activation campaign", () => {

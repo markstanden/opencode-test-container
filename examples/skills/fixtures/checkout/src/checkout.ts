@@ -10,8 +10,5 @@ export interface LineItem {
 
 /** Sum the line items into a total in minor units. */
 export function totalOf(items: readonly LineItem[]): number {
-    return items.reduce(
-        (total, item) => total + item.quantity * item.unitPrice,
-        0,
-    );
+    return items.reduce((total, item) => total + item.quantity * item.unitPrice, 0);
 }

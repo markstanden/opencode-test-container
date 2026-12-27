@@ -3,13 +3,7 @@
 // historical stop; a registered policy is narrow and cannot be widened.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import {
-    existsSync,
-    mkdtempSync,
-    readFileSync,
-    rmSync,
-    writeFileSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
@@ -100,10 +94,7 @@ describe("recovery policy registration", () => {
 
         // Assert
         assert.equal(parsed.ok, true);
-        assert.deepEqual(
-            (parsed as { ok: true; policy: RecoveryPolicy }).policy,
-            DECLARED,
-        );
+        assert.deepEqual((parsed as { ok: true; policy: RecoveryPolicy }).policy, DECLARED);
     });
 
     it("refuses a policy that widens eligibility or waives completion", () => {
@@ -129,10 +120,7 @@ describe("recovery policy registration", () => {
             /may contain only/,
         );
         assert.equal(parsedWaived.ok, false);
-        assert.match(
-            (parsedWaived as { problems: string[] }).problems.join(" "),
-            /cannot waive/,
-        );
+        assert.match((parsedWaived as { problems: string[] }).problems.join(" "), /cannot waive/);
         assert.equal(parsedRetried.ok, false);
     });
 
@@ -162,8 +150,7 @@ describe("recovery policy registration", () => {
         // Assert
         assert.equal(parsed.ok, true);
         assert.equal(
-            (parsed as { ok: true; policy: RecoveryPolicy }).policy
-                .providerRequestLimit,
+            (parsed as { ok: true; policy: RecoveryPolicy }).policy.providerRequestLimit,
             3,
         );
     });
@@ -193,10 +180,7 @@ describe("recovery policy registration", () => {
 
     it("hashes the normalised policy canonically", () => {
         // Act
-        const [first, second] = [
-            recoveryPolicySha256(policy()),
-            recoveryPolicySha256(policy()),
-        ];
+        const [first, second] = [recoveryPolicySha256(policy()), recoveryPolicySha256(policy())];
 
         // Assert
         assert.equal(first, second);
@@ -226,26 +210,17 @@ describe("recovery eligibility", () => {
     ]) {
         it(`refuses the ${String(failureClass)} failure class`, () => {
             // Act
-            const decision = recoveryDecision(
-                policy(),
-                facts({ failureClass }),
-            );
+            const decision = recoveryDecision(policy(), facts({ failureClass }));
 
             // Assert
             assert.equal(decision.eligible, false);
-            assert.match(
-                (decision as { reason: string }).reason,
-                /not eligible/,
-            );
+            assert.match((decision as { reason: string }).reason, /not eligible/);
         });
     }
 
     it("refuses when completion of the final response is not established", () => {
         // Act
-        const decision = recoveryDecision(
-            policy(),
-            facts({ completionComplete: false }),
-        );
+        const decision = recoveryDecision(policy(), facts({ completionComplete: false }));
 
         // Assert
         assert.equal(decision.eligible, false);
@@ -256,10 +231,7 @@ describe("recovery eligibility", () => {
     it("requires affirmative completion evidence, never an unknown value", () => {
         // Arrange: a syntax failure whose completion could not be established
         // (the field is absent, so it reads as null, not as a pass).
-        const unknown = recoveryDecision(
-            policy(),
-            facts({ completionComplete: null }),
-        );
+        const unknown = recoveryDecision(policy(), facts({ completionComplete: null }));
         const absent = recoveryDecision(
             policy(),
             facts({ completionComplete: null, failureClass: "json-syntax" }),
@@ -279,10 +251,7 @@ describe("recovery eligibility", () => {
         // Act
         const [judged, otherUsable] = [
             recoveryDecision(policy(), facts({ attemptStatus: "judged" })),
-            recoveryDecision(
-                policy(),
-                facts({ judgedAttemptIds: ["attempt-001"] }),
-            ),
+            recoveryDecision(policy(), facts({ judgedAttemptIds: ["attempt-001"] })),
         ];
 
         // Assert
@@ -302,10 +271,7 @@ describe("recovery eligibility", () => {
 
         // Assert
         assert.equal(decision.eligible, false);
-        assert.match(
-            (decision as { reason: string }).reason,
-            /recovery attempt already exists/,
-        );
+        assert.match((decision as { reason: string }).reason, /recovery attempt already exists/);
     });
 
     for (const ledgerState of ["closed", "malformed", "missing"] as const) {
@@ -322,14 +288,8 @@ describe("recovery eligibility", () => {
     it("refuses a changed freeze and unresolved reservations", () => {
         // Act
         const [frozen, reserved] = [
-            recoveryDecision(
-                policy(),
-                facts({ freezeProblems: ["judge apparatus changed"] }),
-            ),
-            recoveryDecision(
-                policy(),
-                facts({ unresolvedReservations: ["pd-X (unresolved)"] }),
-            ),
+            recoveryDecision(policy(), facts({ freezeProblems: ["judge apparatus changed"] })),
+            recoveryDecision(policy(), facts({ unresolvedReservations: ["pd-X (unresolved)"] })),
         ];
 
         // Assert
@@ -348,15 +308,9 @@ describe("recovery eligibility", () => {
 
         // Assert
         assert.equal(recovery.eligible, false);
-        assert.match(
-            (recovery as { reason: string }).reason,
-            /recovery ceiling/,
-        );
+        assert.match((recovery as { reason: string }).reason, /recovery ceiling/);
         assert.equal(total.eligible, false);
-        assert.match(
-            (total as { reason: string }).reason,
-            /judge-attempt ceiling/,
-        );
+        assert.match((total as { reason: string }).reason, /judge-attempt ceiling/);
     });
 
     it("refuses a policy that makes no failure class eligible", () => {
@@ -371,19 +325,13 @@ describe("recovery eligibility", () => {
 
         // Assert
         assert.equal(decision.eligible, false);
-        assert.match(
-            (decision as { reason: string }).reason,
-            /no failure class eligible/,
-        );
+        assert.match((decision as { reason: string }).reason, /no failure class eligible/);
     });
 
     it("refuses a non-contiguous attempt sequence and an empty slot", () => {
         // Act
         const [gap, empty] = [
-            recoveryDecision(
-                policy(),
-                facts({ attemptIds: ["attempt-001", "attempt-003"] }),
-            ),
+            recoveryDecision(policy(), facts({ attemptIds: ["attempt-001", "attempt-003"] })),
             recoveryDecision(policy(), facts({ attemptIds: [] })),
         ];
 
@@ -475,11 +423,7 @@ describe("selection record as checked evidence", () => {
 
         // Act: each mutation breaks exactly one checked fact.
         const cases: Array<[string, SelectionRecord, RegExp]> = [
-            [
-                "identity",
-                { ...valid, stamp: "pd-B-r0-S05" },
-                /does not match the slot/,
-            ],
+            ["identity", { ...valid, stamp: "pd-B-r0-S05" }, /does not match the slot/],
             [
                 "attempt set",
                 { ...valid, attempts: [valid.attempts[1]!] },
@@ -529,10 +473,7 @@ describe("selection record as checked evidence", () => {
                 "incomplete capture",
                 {
                     ...valid,
-                    attempts: [
-                        { ...valid.attempts[0]!, complete: false },
-                        valid.attempts[1]!,
-                    ],
+                    attempts: [{ ...valid.attempts[0]!, complete: false }, valid.attempts[1]!],
                 },
                 /incomplete capture/,
             ],
@@ -547,11 +488,7 @@ describe("selection record as checked evidence", () => {
                 },
                 /different packets/,
             ],
-            [
-                "policy hash",
-                { ...valid, policySha256: "0".repeat(64) },
-                /policySha256/,
-            ],
+            ["policy hash", { ...valid, policySha256: "0".repeat(64) }, /policySha256/],
         ];
         // Assert
         for (const [label, record, pattern] of cases) {
@@ -582,26 +519,10 @@ describe("selection record as checked evidence", () => {
             ["not an object", null, /must be an object/],
             ["scheme", { ...valid, schemeVersion: 2 }, /schemeVersion/],
             ["slot", { ...valid, slot: 99 }, /slot does not match/],
-            [
-                "selected id",
-                { ...valid, selectedAttemptId: "nope" },
-                /selectedAttemptId/,
-            ],
-            [
-                "attempts array",
-                { ...valid, attempts: "nope" },
-                /attempts must be an array/,
-            ],
-            [
-                "malformed entry",
-                { ...valid, attempts: [null] },
-                /entry is malformed/,
-            ],
-            [
-                "bad id",
-                { ...valid, attempts: [{ attemptId: "attempt-1" }] },
-                /entry is malformed/,
-            ],
+            ["selected id", { ...valid, selectedAttemptId: "nope" }, /selectedAttemptId/],
+            ["attempts array", { ...valid, attempts: "nope" }, /attempts must be an array/],
+            ["malformed entry", { ...valid, attempts: [null] }, /entry is malformed/],
+            ["bad id", { ...valid, attempts: [{ attemptId: "attempt-1" }] }, /entry is malformed/],
             [
                 "duplicate",
                 { ...valid, attempts: [valid.attempts[0], valid.attempts[0]] },
@@ -611,9 +532,7 @@ describe("selection record as checked evidence", () => {
                 "no status",
                 {
                     ...valid,
-                    attempts: [
-                        { attemptId: "attempt-001", packetSha256: null },
-                    ],
+                    attempts: [{ attemptId: "attempt-001", packetSha256: null }],
                 },
                 /no judgement status/,
             ],
@@ -709,10 +628,7 @@ describe("selection record as checked evidence", () => {
                     ...identity,
                     selectedAttemptId: "attempt-002",
                     policySha256: recoveryPolicySha256(policy()),
-                    attempts: [
-                        attempt("attempt-001", "judged"),
-                        attempt("attempt-002", "judged"),
-                    ],
+                    attempts: [attempt("attempt-001", "judged"), attempt("attempt-002", "judged")],
                 }),
                 {
                     ...identity,
@@ -724,15 +640,9 @@ describe("selection record as checked evidence", () => {
         ];
 
         // Assert
+        assert.ok(mismatch.some((problem) => /does not match the recorded evidence/.test(problem)));
         assert.ok(
-            mismatch.some((problem) =>
-                /does not match the recorded evidence/.test(problem),
-            ),
-        );
-        assert.ok(
-            replacement.some((problem) =>
-                /replaces the usable first assessment/.test(problem),
-            ),
+            replacement.some((problem) => /replaces the usable first assessment/.test(problem)),
         );
     });
 
@@ -795,12 +705,8 @@ describe("selection record as checked evidence", () => {
         });
 
         // Assert
-        assert.ok(
-            problems.some((problem) => /at most 1 permitted/.test(problem)),
-        );
-        assert.ok(
-            problems.some((problem) => /not the next attempt/.test(problem)),
-        );
+        assert.ok(problems.some((problem) => /at most 1 permitted/.test(problem)));
+        assert.ok(problems.some((problem) => /not the next attempt/.test(problem)));
     });
 });
 
@@ -897,26 +803,22 @@ const result = claimRecoveryBudget(process.env.ROOT, policy, {
 writeFileSync(process.env.RESULT, JSON.stringify({ ok: result.ok }));`;
         const spawnWorker = (slot: string) =>
             new Promise<{ ok: boolean }>((resolve, reject) => {
-                const child = spawn(
-                    process.execPath,
-                    ["--input-type=module", "-e", worker],
-                    {
-                        env: {
-                            ...process.env,
-                            ROOT: root,
-                            BARRIER: barrier,
-                            SLOT: slot,
-                            RESULT: join(root, `${slot}.json`),
-                        },
-                        stdio: "ignore",
+                const child = spawn(process.execPath, ["--input-type=module", "-e", worker], {
+                    env: {
+                        ...process.env,
+                        ROOT: root,
+                        BARRIER: barrier,
+                        SLOT: slot,
+                        RESULT: join(root, `${slot}.json`),
                     },
-                );
+                    stdio: "ignore",
+                });
                 child.on("error", reject);
                 child.on("exit", () =>
                     resolve(
-                        JSON.parse(
-                            readFileSync(join(root, `${slot}.json`), "utf8"),
-                        ) as { ok: boolean },
+                        JSON.parse(readFileSync(join(root, `${slot}.json`), "utf8")) as {
+                            ok: boolean;
+                        },
                     ),
                 );
             });
@@ -963,26 +865,22 @@ const result = claimRecoveryBudget(process.env.ROOT, policy, {
 writeFileSync(process.env.RESULT, JSON.stringify({ ok: result.ok }));`;
         const spawnWorker = (slot: string) =>
             new Promise<{ ok: boolean }>((resolve, reject) => {
-                const child = spawn(
-                    process.execPath,
-                    ["--input-type=module", "-e", worker],
-                    {
-                        env: {
-                            ...process.env,
-                            ROOT: root,
-                            BARRIER: barrier,
-                            SLOT: slot,
-                            RESULT: join(root, `${slot}.json`),
-                        },
-                        stdio: "ignore",
+                const child = spawn(process.execPath, ["--input-type=module", "-e", worker], {
+                    env: {
+                        ...process.env,
+                        ROOT: root,
+                        BARRIER: barrier,
+                        SLOT: slot,
+                        RESULT: join(root, `${slot}.json`),
                     },
-                );
+                    stdio: "ignore",
+                });
                 child.on("error", reject);
                 child.on("exit", () =>
                     resolve(
-                        JSON.parse(
-                            readFileSync(join(root, `${slot}.json`), "utf8"),
-                        ) as { ok: boolean },
+                        JSON.parse(readFileSync(join(root, `${slot}.json`), "utf8")) as {
+                            ok: boolean;
+                        },
                     ),
                 );
             });

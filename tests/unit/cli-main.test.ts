@@ -30,17 +30,12 @@ const FIXTURE = join(HERE, "..", "fixtures", "docs-campaign");
 const IMAGE_ID = `sha256:${"e".repeat(64)}`;
 
 /** A fake Podman that resolves the image identity and OpenCode version. */
-const fakeImage = async (
-    command: string,
-    args: readonly string[],
-): Promise<CommandResult> => {
+const fakeImage = async (command: string, args: readonly string[]): Promise<CommandResult> => {
     assert.equal(command, "podman");
     return {
         status: 0,
         signal: null,
-        stdout: args.includes("inspect")
-            ? `${IMAGE_ID}\n`
-            : "opencode v2.2.6\n",
+        stdout: args.includes("inspect") ? `${IMAGE_ID}\n` : "opencode v2.2.6\n",
         stderr: "",
         timedOut: false,
         error: null,
@@ -113,25 +108,13 @@ describe("otc handler failures", () => {
     // exit-code mapping, not a numeric law.
     for (const [label, error, code, message] of [
         ["a usage error", new UsageError("bad flag"), 2, "bad flag"],
-        [
-            "an unknown slot selector",
-            new Error("unknown slotId s9"),
-            2,
-            "unknown slotId s9",
-        ],
-        [
-            "an operational error",
-            new Error("podman missing"),
-            1,
-            "podman missing",
-        ],
+        ["an unknown slot selector", new Error("unknown slotId s9"), 2, "unknown slotId s9"],
+        ["an operational error", new Error("podman missing"), 1, "podman missing"],
         ["a non-error throw", "boom", 1, "boom"],
     ] as const) {
         it(`maps ${label} to exit ${code}`, () => {
             // Act
-            const { value, err } = withCapturedError(() =>
-                handlerFailure(error),
-            );
+            const { value, err } = withCapturedError(() => handlerFailure(error));
 
             // Assert
             assert.equal(value, code);
@@ -154,10 +137,7 @@ describe("otc run summary", () => {
         };
         try {
             // Act
-            printRunSummary(
-                { ok: true, ran: ["s1"], refused: [], problems: [] },
-                options,
-            );
+            printRunSummary({ ok: true, ran: ["s1"], refused: [], problems: [] }, options);
         } finally {
             console.log = log;
         }
@@ -204,12 +184,7 @@ describe("otc validate and prepare", () => {
 
         try {
             // Act
-            const result = await invoke([
-                "validate",
-                "--campaign",
-                fixture.campaignPath,
-                "--json",
-            ]);
+            const result = await invoke(["validate", "--campaign", fixture.campaignPath, "--json"]);
 
             // Assert
             assert.equal(result.code, 0, result.err);
@@ -263,10 +238,7 @@ describe("otc validate and prepare", () => {
 
             // Assert
             assert.equal(result.code, 0, result.err);
-            assert.equal(
-                existsSync(join(root, "prepare", "manifest.json")),
-                true,
-            );
+            assert.equal(existsSync(join(root, "prepare", "manifest.json")), true);
         } finally {
             rmSync(fixture.dir, { recursive: true, force: true });
         }
@@ -293,20 +265,10 @@ describe("otc delivery and freeze", () => {
     it("refuses a staged payload that changed after freezing", async () => {
         // Arrange
         const { dir, root } = await frozenRoot();
-        const checker = join(
-            root,
-            "prepare",
-            "primary-checks",
-            "useful-write",
-            "pass.mjs",
-        );
+        const checker = join(root, "prepare", "primary-checks", "useful-write", "pass.mjs");
 
         try {
-            writeFileSync(
-                checker,
-                `${readFileSync(checker, "utf8")}\n// changed\n`,
-                "utf8",
-            );
+            writeFileSync(checker, `${readFileSync(checker, "utf8")}\n// changed\n`, "utf8");
 
             // Act
             const result = await invoke(["delivery-check", "--root", root]);
@@ -326,11 +288,7 @@ describe("otc delivery and freeze", () => {
         const fixture = fixtureCopy();
         const root = join(fixture.dir, "root");
         const prepared = prepareCampaign(fixture.campaignPath, root);
-        assert.equal(
-            prepared.ok,
-            true,
-            prepared.ok ? "" : prepared.problems.join("; "),
-        );
+        assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
         const bin = join(fixture.dir, "bin");
         mkdirSync(bin);
         const podman = join(bin, "podman");
@@ -404,13 +362,7 @@ describe("otc run", () => {
 
         try {
             // Act
-            const result = await invoke([
-                "run",
-                "--root",
-                root,
-                "--slot",
-                "no-such-slot",
-            ]);
+            const result = await invoke(["run", "--root", root, "--slot", "no-such-slot"]);
 
             // Assert
             assert.equal(result.code, 2);
@@ -450,10 +402,7 @@ describe("otc judge and assess", () => {
             // Assert
             assert.equal(result.code, 0, result.err);
             assert.match(result.out, /assessed 0: pass 0, fail 0/);
-            assert.match(
-                result.out,
-                /slot useful-write has not run; no assessment written/,
-            );
+            assert.match(result.out, /slot useful-write has not run; no assessment written/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -511,13 +460,7 @@ describe("otc closure and reporting", () => {
             assert.equal((await invoke(["close", "--root", root])).code, 0);
 
             // Act
-            const result = await invoke([
-                "analyse",
-                "--root",
-                root,
-                "--out",
-                out,
-            ]);
+            const result = await invoke(["analyse", "--root", root, "--out", out]);
 
             // Assert
             assert.equal(result.code, 0, result.err);

@@ -24,10 +24,7 @@ const IMAGE_ID = `sha256:${"e".repeat(64)}`;
 const ANSWER = "The subject's final answer.";
 
 /** A fake image resolver. */
-const fakeImage = async (
-    _command: string,
-    args: readonly string[],
-): Promise<CommandResult> => ({
+const fakeImage = async (_command: string, args: readonly string[]): Promise<CommandResult> => ({
     status: 0,
     signal: null,
     stdout: args.includes("inspect") ? `${IMAGE_ID}\n` : "opencode v2.2.6\n",
@@ -49,11 +46,7 @@ async function frozenRoot(): Promise<{ dir: string; root: string }> {
     cpSync(FIXTURE, dir, { recursive: true });
     const root = join(dir, "root");
     const prepared = prepareCampaign(join(dir, "campaign.json"), root);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
     const frozen = await freezeCampaign(root, fakeImage as never);
     assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
     return { dir, root };
@@ -94,11 +87,7 @@ describe("workspace answer placement", () => {
                 { slotIds: ["restraint"] },
                 {
                     runContainer: trial((workspace) => {
-                        writeFileSync(
-                            join(workspace, "answer.md"),
-                            subject,
-                            "utf8",
-                        );
+                        writeFileSync(join(workspace, "answer.md"), subject, "utf8");
                     }),
                 },
             );
@@ -106,14 +95,8 @@ describe("workspace answer placement", () => {
             // Assert
             assert.equal(ran.ok, true, ran.problems.join("; "));
             const trialDir = join(root, "evidence", "trials", "restraint");
-            assert.equal(
-                readFileSync(join(trialDir, "workspace", "answer.md"), "utf8"),
-                subject,
-            );
-            assert.equal(
-                readFileSync(join(trialDir, "answer.md"), "utf8").trim(),
-                ANSWER,
-            );
+            assert.equal(readFileSync(join(trialDir, "workspace", "answer.md"), "utf8"), subject);
+            assert.equal(readFileSync(join(trialDir, "answer.md"), "utf8").trim(), ANSWER);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -137,9 +120,9 @@ describe("workspace answer placement", () => {
                 readFileSync(join(trialDir, "workspace", "answer.md"), "utf8"),
                 readFileSync(join(trialDir, "answer.md"), "utf8"),
             );
-            const meta = JSON.parse(
-                readFileSync(join(trialDir, "meta.json"), "utf8"),
-            ) as { captureValid: boolean };
+            const meta = JSON.parse(readFileSync(join(trialDir, "meta.json"), "utf8")) as {
+                captureValid: boolean;
+            };
             assert.equal(meta.captureValid, true);
         } finally {
             rmSync(dir, { recursive: true, force: true });
@@ -174,13 +157,11 @@ describe("workspace answer placement", () => {
             );
             assert.equal(readFileSync(sentinel, "utf8"), "HOST-OWNED\n");
             const trialDir = join(root, "evidence", "trials", "restraint");
-            assert.equal(
-                readFileSync(join(trialDir, "answer.md"), "utf8").trim(),
-                ANSWER,
-            );
-            const meta = JSON.parse(
-                readFileSync(join(trialDir, "meta.json"), "utf8"),
-            ) as { captureValid: boolean; captureProblems: string[] };
+            assert.equal(readFileSync(join(trialDir, "answer.md"), "utf8").trim(), ANSWER);
+            const meta = JSON.parse(readFileSync(join(trialDir, "meta.json"), "utf8")) as {
+                captureValid: boolean;
+                captureProblems: string[];
+            };
             assert.equal(meta.captureValid, false);
             assert.match(meta.captureProblems.join("; "), /unsafe/);
         } finally {

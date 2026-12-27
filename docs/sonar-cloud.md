@@ -60,7 +60,7 @@ Wired 2026-11-23. Supersedes the 2026-11-19 note that this repository was
 - The CI analysis of PR 8 (2026-11-23 08:09) imported that report: 90.9%
   overall coverage (92.3% line, 82.5% branch), 0.8% duplicated lines, gate
   `OK`, zero new-code issues. The `SonarQube` job and the `SonarCloud Code
-Analysis` check both pass on the pull request.
+  Analysis` check both pass on the pull request.
 
 ## Cleanup register (2026-11-23)
 

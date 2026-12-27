@@ -1,13 +1,6 @@
 import { after, before, describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-    existsSync,
-    mkdirSync,
-    mkdtempSync,
-    readFileSync,
-    rmSync,
-    writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -169,9 +162,6 @@ describe("claiming an attempt directory", () => {
         // Assert
         assert.equal(result.ok, false);
         assert.deepEqual(result.entries, ["events.jsonl"]);
-        assert.equal(
-            readFileSync(join(directory, "events.jsonl"), "utf8"),
-            "{}\n",
-        );
+        assert.equal(readFileSync(join(directory, "events.jsonl"), "utf8"), "{}\n");
     });
 });

@@ -1,9 +1,4 @@
-import {
-    appendFileSync,
-    existsSync,
-    mkdirSync,
-    readFileSync,
-} from "../adapters/fs.ts";
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from "../adapters/fs.ts";
 import { dirname } from "node:path";
 import * as clock from "../adapters/clock.ts";
 import { isRecord } from "../contracts/validate.ts";
@@ -69,10 +64,7 @@ function parseEventLine(
     if (!isEventName(parsed.event)) {
         return { ok: false, problem: `line ${index + 1} has an unknown event` };
     }
-    if (
-        typeof parsed.at !== "string" ||
-        typeof parsed.campaignId !== "string"
-    ) {
+    if (typeof parsed.at !== "string" || typeof parsed.campaignId !== "string") {
         return {
             ok: false,
             problem: `line ${index + 1} lacks at/campaignId`,
@@ -143,10 +135,7 @@ export function readLedger(root: string): LedgerRead {
  */
 export function appendLedgerEvent(
     root: string,
-    event: { event: LedgerEventName; campaignId: string } & Record<
-        string,
-        unknown
-    >,
+    event: { event: LedgerEventName; campaignId: string } & Record<string, unknown>,
     at = clock.nowIso(),
 ): LedgerEvent {
     const path = ledgerPath(root);

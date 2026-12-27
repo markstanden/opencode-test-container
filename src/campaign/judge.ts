@@ -68,11 +68,7 @@ import {
     type DocumentationOutcome,
     type JudgeFailureClass,
 } from "../evaluators/docs/scoring.ts";
-import {
-    buildPacket,
-    blindingProblems,
-    docStateFor,
-} from "../evaluators/docs/packet.ts";
+import { buildPacket, blindingProblems, docStateFor } from "../evaluators/docs/packet.ts";
 import {
     classifyAttempt,
     type AttemptOutcome,
@@ -110,12 +106,7 @@ import {
     selectionPath,
 } from "../evidence/paths.ts";
 
-export {
-    claimsRoot,
-    judgeDirectory,
-    packetPath,
-    selectionPath,
-} from "../evidence/paths.ts";
+export { claimsRoot, judgeDirectory, packetPath, selectionPath } from "../evidence/paths.ts";
 
 export type { JudgeAttemptStatus } from "../evaluators/docs/verdict.ts";
 
@@ -292,9 +283,7 @@ function publishPacket(
     root: string,
     slotId: string,
     built: string,
-):
-    | { ok: true; packet: string; sha256: string }
-    | { ok: false; problem: string } {
+): { ok: true; packet: string; sha256: string } | { ok: false; problem: string } {
     const path = packetPath(root, slotId);
     if (existsSync(path)) {
         const existing = readFileSync(path, "utf8");
@@ -317,9 +306,7 @@ function publishPacket(
 function writeJudgeEnvironment(
     attemptDir: string,
     campaign: Campaign,
-):
-    | { ok: true; envFile: string; names: string[] }
-    | { ok: false; problems: string[] } {
+): { ok: true; envFile: string; names: string[] } | { ok: false; problems: string[] } {
     const env = sessionEnv(envHost.all(), {
         configHome: "/config-home",
         dataHome: "/agent-home/.local/share",
@@ -332,16 +319,10 @@ function writeJudgeEnvironment(
         "XDG_CONFIG_HOME",
         "XDG_DATA_HOME",
         "XDG_CACHE_HOME",
-        ...(campaign.runtime.provider.overlay === undefined
-            ? []
-            : ["OPENCODE_CONFIG_CONTENT"]),
+        ...(campaign.runtime.provider.overlay === undefined ? [] : ["OPENCODE_CONFIG_CONTENT"]),
         ...(campaign.runtime.passthroughEnv ?? []),
     ];
-    const problems = environmentFileProblems(
-        env,
-        names,
-        campaign.runtime.passthroughEnv ?? [],
-    );
+    const problems = environmentFileProblems(env, names, campaign.runtime.passthroughEnv ?? []);
     if (problems.length > 0) return { ok: false, problems };
     const envFile = join(attemptDir, "judge.env");
     writeFileSync(envFile, environmentFileText(env, names), {
@@ -378,17 +359,9 @@ function planAttempt(options: {
 }): AttemptPlan | { ok: false; problems: string[] } {
     const attemptDir =
         options.attemptDirOverride ??
-        judgeAttemptDirectory(
-            options.root,
-            options.slot.slotId,
-            options.attemptId,
-        );
+        judgeAttemptDirectory(options.root, options.slot.slotId, options.attemptId);
     mkdirSync(attemptDir, { recursive: true });
-    const configHome = writeJudgeConfigHome(
-        attemptDir,
-        options.campaign,
-        options.judgeModel,
-    );
+    const configHome = writeJudgeConfigHome(attemptDir, options.campaign, options.judgeModel);
     const work = join(attemptDir, "work");
     mkdirSync(work, { recursive: true });
     const environment = writeJudgeEnvironment(attemptDir, options.campaign);
@@ -416,8 +389,7 @@ function planAttempt(options: {
         envFile,
         envNames: names,
         timeoutMs:
-            options.campaign.assessment.judge?.timeoutMs ??
-            options.campaign.runtime.timeoutMs,
+            options.campaign.assessment.judge?.timeoutMs ?? options.campaign.runtime.timeoutMs,
         name: ownedContainerName(
             options.campaign.campaignId,
             `judge-${options.slot.slotId}-${options.attemptId}`,
@@ -447,11 +419,7 @@ function storeAttempt(options: {
     outcome: AttemptOutcome;
     usage: Usage;
 }): void {
-    writeFileSync(
-        join(options.attemptDir, "output.jsonl"),
-        options.result.stdout,
-        "utf8",
-    );
+    writeFileSync(join(options.attemptDir, "output.jsonl"), options.result.stdout, "utf8");
     writeFileSync(
         join(options.attemptDir, "usage.json"),
         `${JSON.stringify(options.usage, null, 2)}\n`,
@@ -465,15 +433,13 @@ function storeAttempt(options: {
         documentationOutcome:
             options.outcome.status === "judged" &&
             typeof options.outcome.judgement?.documentationOutcome === "string"
-                ? (options.outcome.judgement
-                      .documentationOutcome as DocumentationOutcome)
+                ? (options.outcome.judgement.documentationOutcome as DocumentationOutcome)
                 : null,
         utility:
             options.outcome.status === "judged" &&
             typeof options.outcome.judgement?.documentationOutcome === "string"
                 ? documentationScore(
-                      options.outcome.judgement
-                          .documentationOutcome as DocumentationOutcome,
+                      options.outcome.judgement.documentationOutcome as DocumentationOutcome,
                   )
                 : null,
         value: options.outcome.judgement,
@@ -506,9 +472,7 @@ function storeSelection(options: {
     attempts: RecordedAttempt[];
     selectedAttemptId: string;
     policy: RecoveryPolicy | null;
-}):
-    | { ok: true; selection: SelectionRecord }
-    | { ok: false; problems: string[] } {
+}): { ok: true; selection: SelectionRecord } | { ok: false; problems: string[] } {
     const index =
         options.manifest.campaign.schedule.slots.findIndex(
             (entry) => entry.slotId === options.slot.slotId,
@@ -520,10 +484,7 @@ function storeSelection(options: {
         arm: options.slot.armId,
         scenario: options.slot.caseId,
         selectedAttemptId: options.selectedAttemptId,
-        policySha256:
-            options.policy === null
-                ? null
-                : recoveryPolicySha256(options.policy),
+        policySha256: options.policy === null ? null : recoveryPolicySha256(options.policy),
         attempts: options.attempts.map((entry) => entry.facts),
     });
     const problems = selectionProblems(selection, {
@@ -573,10 +534,7 @@ function judgeState(
     if (!prepared.ok) return { ok: false, problems: [prepared.problem] };
     const frozen = loadFrozen(root);
     if (!frozen.ok) return { ok: false, problems: [frozen.problem] };
-    const differences =
-        current === undefined
-            ? deliveryCheck(root)
-            : deliveryCheck(root, current);
+    const differences = current === undefined ? deliveryCheck(root) : deliveryCheck(root, current);
     if (differences.length > 0) {
         return {
             ok: false,
@@ -587,17 +545,13 @@ function judgeState(
     if (ledger.state === "malformed") {
         return {
             ok: false,
-            problems: [
-                `attempt ledger is malformed: ${ledger.problems.join("; ")}`,
-            ],
+            problems: [`attempt ledger is malformed: ${ledger.problems.join("; ")}`],
         };
     }
     if (ledger.state === "closed") {
         return {
             ok: false,
-            problems: [
-                "campaign is closed; no further judge dispatch is permitted",
-            ],
+            problems: ["campaign is closed; no further judge dispatch is permitted"],
         };
     }
     const policy = policyOf(prepared.manifest);
@@ -647,8 +601,7 @@ function claimInitial(
     if (admitted.value.kind === "closed") {
         return {
             ok: false,
-            problem:
-                "campaign is closed; no further judge dispatch is permitted",
+            problem: "campaign is closed; no further judge dispatch is permitted",
         };
     }
     if (admitted.value.kind === "malformed") {
@@ -693,11 +646,7 @@ type PlannedAttempt = Extract<ReturnType<typeof planAttempt>, { ok: true }>;
 function prepareAttempt(
     options: DispatchOptions,
 ): { ok: true; planned: PlannedAttempt } | { ok: false; problem: string } {
-    const attemptDir = judgeAttemptDirectory(
-        options.root,
-        options.slot.slotId,
-        options.attemptId,
-    );
+    const attemptDir = judgeAttemptDirectory(options.root, options.slot.slotId, options.attemptId);
     mkdirSync(judgeDirectory(options.root, options.slot.slotId), {
         recursive: true,
     });
@@ -783,16 +732,7 @@ interface TerminalPublication {
 function publishTerminal(
     publication: TerminalPublication,
 ): { ok: true } | { ok: false; problem: string } {
-    const {
-        options,
-        planned,
-        meta,
-        result,
-        outcome,
-        spawned,
-        completedAt,
-        attempt,
-    } = publication;
+    const { options, planned, meta, result, outcome, spawned, completedAt, attempt } = publication;
     const published = withAdmission(options.root, () => {
         storeAttempt({
             attemptDir: planned.attemptDir,
@@ -828,8 +768,7 @@ function publishTerminal(
             },
             completedAt,
         );
-        return options.publishSelection === undefined ||
-            outcome.status !== "judged"
+        return options.publishSelection === undefined || outcome.status !== "judged"
             ? { ok: true as const }
             : options.publishSelection(attempt);
     });
@@ -850,9 +789,7 @@ function publishTerminal(
 /** Dispatch one attempt and record its evidence. */
 async function dispatchAttempt(
     options: DispatchOptions,
-): Promise<
-    { ok: true; attempt: RecordedAttempt } | { ok: false; problem: string }
-> {
+): Promise<{ ok: true; attempt: RecordedAttempt } | { ok: false; problem: string }> {
     const prepared = prepareAttempt(options);
     if (!prepared.ok) return prepared;
     const planned = prepared.planned;
@@ -881,11 +818,7 @@ async function dispatchAttempt(
         `${JSON.stringify(startedMeta, null, 2)}\n`,
         "utf8",
     );
-    writeFileSync(
-        join(planned.attemptDir, "packet.md"),
-        options.packet,
-        "utf8",
-    );
+    writeFileSync(join(planned.attemptDir, "packet.md"), options.packet, "utf8");
     const spawned = spawnClaims(options);
     let result: CommandResult;
     try {
@@ -964,12 +897,8 @@ function publishSelection(options: {
 function recordSelection(
     options: Parameters<typeof publishSelection>[0],
 ): { ok: true } | { ok: false; problems: string[] } {
-    const admitted = withAdmission(options.root, () =>
-        publishSelection(options),
-    );
-    return admitted.ok
-        ? admitted.value
-        : { ok: false, problems: [admitted.problem] };
+    const admitted = withAdmission(options.root, () => publishSelection(options));
+    return admitted.ok ? admitted.value : { ok: false, problems: [admitted.problem] };
 }
 
 /** One checked per-slot selection and the evidence it names. */
@@ -993,44 +922,25 @@ function packetBytes(path: string): Buffer | null {
 }
 
 /** The registered packet identity against the actual slot and attempt bytes. */
-function packetBindingProblems(
-    root: string,
-    slotId: string,
-    attempt: RecordedAttempt,
-): string[] {
+function packetBindingProblems(root: string, slotId: string, attempt: RecordedAttempt): string[] {
     const problems: string[] = [];
     const slotPath = packetPath(root, slotId);
-    const attemptPath = join(
-        judgeAttemptDirectory(root, slotId, attempt.attemptId),
-        "packet.md",
-    );
+    const attemptPath = join(judgeAttemptDirectory(root, slotId, attempt.attemptId), "packet.md");
     const slot = packetBytes(slotPath);
     const attemptBytes = packetBytes(attemptPath);
-    if (slot === null)
-        problems.push(`slot packet ${slotPath} is missing or unreadable`);
+    if (slot === null) problems.push(`slot packet ${slotPath} is missing or unreadable`);
     if (attemptBytes === null) {
         problems.push(
             `attempt ${attempt.attemptId} packet ${attemptPath} is missing or unreadable`,
         );
     }
     if (slot !== null && sha256Bytes(slot) !== attempt.meta.packetSha256) {
-        problems.push(
-            `slot packet for ${slotId} does not match its registered identity`,
-        );
+        problems.push(`slot packet for ${slotId} does not match its registered identity`);
     }
-    if (
-        attemptBytes !== null &&
-        sha256Bytes(attemptBytes) !== attempt.meta.packetSha256
-    ) {
-        problems.push(
-            `attempt ${attempt.attemptId} packet does not match its registered identity`,
-        );
+    if (attemptBytes !== null && sha256Bytes(attemptBytes) !== attempt.meta.packetSha256) {
+        problems.push(`attempt ${attempt.attemptId} packet does not match its registered identity`);
     }
-    if (
-        slot !== null &&
-        attemptBytes !== null &&
-        sha256Bytes(slot) !== sha256Bytes(attemptBytes)
-    ) {
+    if (slot !== null && attemptBytes !== null && sha256Bytes(slot) !== sha256Bytes(attemptBytes)) {
         problems.push(`slot and attempt packets for ${slotId} differ`);
     }
     return problems;
@@ -1052,9 +962,7 @@ export function packetIntegrityProblems(
 ): string[] {
     const recorded = recordedAttempts(root, slot.slotId);
     if (recorded.attempts.length === 0) return recorded.problems;
-    const testCase = manifest.suite.cases.find(
-        (entry) => entry.caseId === slot.caseId,
-    );
+    const testCase = manifest.suite.cases.find((entry) => entry.caseId === slot.caseId);
     const problems = [...recorded.problems];
     let expected: string | null = null;
     if (testCase?.kind === "docs-task") {
@@ -1065,19 +973,14 @@ export function packetIntegrityProblems(
     for (const attempt of recorded.attempts) {
         problems.push(...packetBindingProblems(root, slot.slotId, attempt));
         const attemptBytes = packetBytes(
-            join(
-                judgeAttemptDirectory(root, slot.slotId, attempt.attemptId),
-                "packet.md",
-            ),
+            join(judgeAttemptDirectory(root, slot.slotId, attempt.attemptId), "packet.md"),
         );
         if (
             expected !== null &&
             attemptBytes !== null &&
             attemptBytes.toString("utf8") !== expected
         ) {
-            problems.push(
-                `attempt ${attempt.attemptId} packet does not match current evidence`,
-            );
+            problems.push(`attempt ${attempt.attemptId} packet does not match current evidence`);
         }
     }
     return problems;
@@ -1100,10 +1003,7 @@ function selectionRecordProblems(
     const raw = readObject(selectionPath(root, slot.slotId));
     if (raw === null) {
         return {
-            problems: [
-                ...problems,
-                `selection for ${slot.slotId} is missing or unreadable`,
-            ],
+            problems: [...problems, `selection for ${slot.slotId} is missing or unreadable`],
             selection: null,
             attempts: recorded.attempts,
         };
@@ -1117,23 +1017,16 @@ function selectionRecordProblems(
             manifestAttemptId: null,
             policy,
             attemptFacts: Object.fromEntries(
-                recorded.attempts.map((entry) => [
-                    entry.attemptId,
-                    entry.facts,
-                ]),
+                recorded.attempts.map((entry) => [entry.attemptId, entry.facts]),
             ),
         }),
     );
     const selection = raw as unknown as SelectionRecord;
     const policyHash = policy === null ? null : recoveryPolicySha256(policy);
     if (selection.policySha256 !== policyHash) {
-        problems.push(
-            "selection policySha256 does not match the registered policy",
-        );
+        problems.push("selection policySha256 does not match the registered policy");
     }
-    const packets = new Set(
-        recorded.attempts.map((entry) => entry.facts.packetSha256),
-    );
+    const packets = new Set(recorded.attempts.map((entry) => entry.facts.packetSha256));
     if (packets.size > 1) {
         problems.push("selection attempts were judged from different packets");
     }
@@ -1183,17 +1076,11 @@ function judgementRecordProblems(
             ? []
             : [`selection names an unusable attempt ${selected.attemptId}`];
     const judgement = readObject(
-        join(
-            judgeAttemptDirectory(root, slot.slotId, selected.attemptId),
-            "judgement.json",
-        ),
+        join(judgeAttemptDirectory(root, slot.slotId, selected.attemptId), "judgement.json"),
     );
     if (judgement === null) {
         return {
-            problems: [
-                ...problems,
-                `selection ${selected.attemptId} has no readable judgement`,
-            ],
+            problems: [...problems, `selection ${selected.attemptId} has no readable judgement`],
             meta: selected.meta,
             judgement: null,
         };
@@ -1210,20 +1097,15 @@ function judgementRecordProblems(
         typeof selected.meta.judgementSha256 !== "string" ||
         selected.meta.judgementSha256 !== sha256Of(judgement)
     ) {
-        problems.push(
-            `selection ${selected.attemptId} judgement bytes changed`,
-        );
+        problems.push(`selection ${selected.attemptId} judgement bytes changed`);
     }
     const value = judgement.value as Record<string, unknown>;
     const outcome = value.documentationOutcome;
     if (
         typeof outcome !== "string" ||
-        judgement.utility !==
-            documentationScore(outcome as DocumentationOutcome)
+        judgement.utility !== documentationScore(outcome as DocumentationOutcome)
     ) {
-        problems.push(
-            `selection ${selected.attemptId} has an inconsistent outcome`,
-        );
+        problems.push(`selection ${selected.attemptId} has an inconsistent outcome`);
     }
     const state = docStateFor(root, slot, testCase);
     if (state.ok) {
@@ -1257,9 +1139,7 @@ export function checkedSelection(options: {
     policy: RecoveryPolicy | null;
 }): { ok: true; value: CheckedSelection } | { ok: false; problems: string[] } {
     const { root, manifest, slot, policy } = options;
-    const testCase = manifest.suite.cases.find(
-        (entry) => entry.caseId === slot.caseId,
-    );
+    const testCase = manifest.suite.cases.find((entry) => entry.caseId === slot.caseId);
     if (testCase?.kind !== "docs-task") {
         return {
             ok: false,
@@ -1272,17 +1152,9 @@ export function checkedSelection(options: {
     if (base.selection === null) {
         return { ok: false, problems: base.problems };
     }
-    const judgement = judgementRecordProblems(
-        root,
-        slot,
-        testCase,
-        base.attempts,
-        base.selection,
-    );
+    const judgement = judgementRecordProblems(root, slot, testCase, base.attempts, base.selection);
     const problems = [...base.problems, ...judgement.problems];
-    return problems.length > 0 ||
-        judgement.meta === null ||
-        judgement.judgement === null
+    return problems.length > 0 || judgement.meta === null || judgement.judgement === null
         ? { ok: false, problems }
         : {
               ok: true,
@@ -1306,9 +1178,7 @@ export function checkedSelectionForSlot(
 ): { ok: true; value: CheckedSelection } | { ok: false; problems: string[] } {
     const prepared = loadPreparedManifest(root);
     if (!prepared.ok) return { ok: false, problems: [prepared.problem] };
-    const slot = prepared.manifest.campaign.schedule.slots.find(
-        (entry) => entry.slotId === slotId,
-    );
+    const slot = prepared.manifest.campaign.schedule.slots.find((entry) => entry.slotId === slotId);
     if (slot === undefined) {
         return { ok: false, problems: [`unknown slotId ${slotId}`] };
     }
@@ -1331,25 +1201,13 @@ export function checkedSelectionForSlot(
 export function buildJudgePacketForSlot(
     root: string,
     slotId: string,
-):
-    | { ok: true; packet: string; state: DocState }
-    | { ok: false; problems: string[] } {
+): { ok: true; packet: string; state: DocState } | { ok: false; problems: string[] } {
     const prepared = loadPreparedManifest(root);
     if (!prepared.ok) return { ok: false, problems: [prepared.problem] };
-    const slot = prepared.manifest.campaign.schedule.slots.find(
-        (entry) => entry.slotId === slotId,
-    );
-    const testCase = prepared.manifest.suite.cases.find(
-        (entry) => entry.caseId === slot?.caseId,
-    );
-    const preparedCase = prepared.manifest.cases.find(
-        (entry) => entry.caseId === slot?.caseId,
-    );
-    if (
-        slot === undefined ||
-        testCase?.kind !== "docs-task" ||
-        preparedCase === undefined
-    ) {
+    const slot = prepared.manifest.campaign.schedule.slots.find((entry) => entry.slotId === slotId);
+    const testCase = prepared.manifest.suite.cases.find((entry) => entry.caseId === slot?.caseId);
+    const preparedCase = prepared.manifest.cases.find((entry) => entry.caseId === slot?.caseId);
+    if (slot === undefined || testCase?.kind !== "docs-task" || preparedCase === undefined) {
         return { ok: false, problems: [`slot ${slotId} has no docs case`] };
     }
     return buildPacket({ root, slot, testCase });
@@ -1416,13 +1274,9 @@ function settleExisting(options: {
             slot,
             policy,
         });
-        return checked.ok
-            ? { action: "reuse" }
-            : { action: "refuse", problems: checked.problems };
+        return checked.ok ? { action: "reuse" } : { action: "refuse", problems: checked.problems };
     }
-    const judged = attempts.filter(
-        (entry) => entry.meta.judgementStatus === "judged",
-    );
+    const judged = attempts.filter((entry) => entry.meta.judgementStatus === "judged");
     if (judged.length === 0) return null;
     return {
         action: "repair",
@@ -1441,10 +1295,7 @@ function buildReady(options: {
     if (!existsSync(join(trialDir, "meta.json"))) {
         return { problem: `slot ${options.slot.slotId} has no recorded trial` };
     }
-    if (
-        options.testCase.primaryCheck !== undefined &&
-        readPrimaryCheck(trialDir) === null
-    ) {
+    if (options.testCase.primaryCheck !== undefined && readPrimaryCheck(trialDir) === null) {
         return {
             problem: `slot ${options.slot.slotId} has no primary-check result to judge`,
         };
@@ -1461,9 +1312,7 @@ function buildReady(options: {
         campaignId: campaign.campaignId,
         armIds: campaign.subjects.map((arm) => arm.armId),
         slotIds: campaign.schedule.slots.map((slot) => slot.slotId),
-        caseIds: options.manifest.suite.cases.map(
-            (testCase) => testCase.caseId,
-        ),
+        caseIds: options.manifest.suite.cases.map((testCase) => testCase.caseId),
     });
     return leaks.length > 0
         ? {
@@ -1492,10 +1341,7 @@ function recoveryFacts(
         ledgerState: "open" as const,
         freezeProblems: [],
         unresolvedReservations: readClaims(claimsRoot(root), "judge")
-            .filter(
-                (entry) =>
-                    entry.stamp === slot.slotId && entry.state !== "closed",
-            )
+            .filter((entry) => entry.stamp === slot.slotId && entry.state !== "closed")
             .map((entry) => entry.path),
     };
 }
@@ -1565,8 +1411,7 @@ function claimRecoveryAttempt(options: {
     }
     if (admitted.value.kind === "closed") {
         return {
-            problem:
-                "campaign is closed; no further recovery dispatch is permitted",
+            problem: "campaign is closed; no further recovery dispatch is permitted",
         };
     }
     if (admitted.value.kind === "malformed") {
@@ -1669,12 +1514,7 @@ async function attemptRound(
     if ("problem" in claimed) {
         return { terminal: { status: "refused", problems: [claimed.problem] } };
     }
-    const ensured = ensurePacket(
-        packet,
-        options.root,
-        options.slot.slotId,
-        options.built.packet,
-    );
+    const ensured = ensurePacket(packet, options.root, options.slot.slotId, options.built.packet);
     if ("problem" in ensured) {
         releaseClaims(claimed.claims);
         return { terminal: { status: "refused", problems: [ensured.problem] } };
@@ -1760,15 +1600,10 @@ function slotEligibility(options: {
         manifest: options.manifest,
         slot: options.slot,
         trialRecorded: existsSync(
-            join(
-                trialDirectory(options.root, options.slot.slotId),
-                "meta.json",
-            ),
+            join(trialDirectory(options.root, options.slot.slotId), "meta.json"),
         ),
         assessment,
-        selectionPresent: existsSync(
-            selectionPath(options.root, options.slot.slotId),
-        ),
+        selectionPresent: existsSync(selectionPath(options.root, options.slot.slotId)),
         selection: selection.ok
             ? { ok: true, problems: [] }
             : { ok: false, problems: selection.problems },
@@ -1816,11 +1651,7 @@ async function judgeSlot(options: {
     if (blocking.includes(eligibility.code)) {
         return { status: "refused", problems: [eligibility.reason] };
     }
-    if (
-        options.dryRun &&
-        eligibility.code === "terminal-failures" &&
-        options.policy === null
-    ) {
+    if (options.dryRun && eligibility.code === "terminal-failures" && options.policy === null) {
         return { status: "refused", problems: [eligibility.reason] };
     }
     const settled = applySettlement({
@@ -1855,16 +1686,11 @@ export interface JudgeTally {
 }
 
 /** Throw for a judge selector that the prepared schedule does not contain. */
-function refuseUnknownJudgedSlots(
-    root: string,
-    slotIds: readonly string[] | undefined,
-): void {
+function refuseUnknownJudgedSlots(root: string, slotIds: readonly string[] | undefined): void {
     if (slotIds === undefined) return;
     const prepared = loadPreparedManifest(root);
     if (!prepared.ok) return;
-    const known = new Set(
-        prepared.manifest.campaign.schedule.slots.map((slot) => slot.slotId),
-    );
+    const known = new Set(prepared.manifest.campaign.schedule.slots.map((slot) => slot.slotId));
     for (const slotId of slotIds) {
         if (!known.has(slotId)) throw new Error(`unknown slotId ${slotId}`);
     }
@@ -1901,13 +1727,9 @@ function judgePreflight(options: {
         const state = judgeStateOf({
             manifest: options.manifest,
             slot,
-            trialRecorded: existsSync(
-                join(trialDirectory(options.root, slot.slotId), "meta.json"),
-            ),
+            trialRecorded: existsSync(join(trialDirectory(options.root, slot.slotId), "meta.json")),
             assessment: assessments.get(slot.slotId),
-            selectionPresent: existsSync(
-                selectionPath(options.root, slot.slotId),
-            ),
+            selectionPresent: existsSync(selectionPath(options.root, slot.slotId)),
             selection: selection.ok
                 ? { ok: true, problems: [] }
                 : { ok: false, problems: selection.problems },
@@ -1919,9 +1741,7 @@ function judgePreflight(options: {
                 reason: problem,
             }));
         }
-        return blocksSpend(state.code)
-            ? [{ slotId: slot.slotId, reason: state.reason }]
-            : [];
+        return blocksSpend(state.code) ? [{ slotId: slot.slotId, reason: state.reason }] : [];
     });
 }
 
@@ -1966,9 +1786,7 @@ export async function judgeCampaign(
             judged: [],
             skipped: [],
             refused: [...new Set(blocked.map((entry) => entry.slotId))],
-            problems: blocked.map(
-                (entry) => `slot ${entry.slotId}: ${entry.reason}`,
-            ),
+            problems: blocked.map((entry) => `slot ${entry.slotId}: ${entry.reason}`),
         };
     }
     const execute = deps.runContainer ?? runContainer;
@@ -2047,14 +1865,9 @@ async function judgeInOrder(options: {
 }
 
 /** Read a slot's attempt metadata, sorted by attempt id. */
-export function readJudgeAttempts(
-    root: string,
-    slotId: string,
-): JudgeAttemptMeta[] {
+export function readJudgeAttempts(root: string, slotId: string): JudgeAttemptMeta[] {
     return namesOf(judgeDirectory(root, slotId)).flatMap((attemptId) => {
-        const value = readObject(
-            join(judgeAttemptDirectory(root, slotId, attemptId), "meta.json"),
-        );
+        const value = readObject(join(judgeAttemptDirectory(root, slotId, attemptId), "meta.json"));
         return value === null ? [] : [value as unknown as JudgeAttemptMeta];
     });
 }
@@ -2076,10 +1889,7 @@ export interface SelectedJudgement {
  * @param slotId The slot id.
  * @returns The selected attempt's stored judgement, or null.
  */
-export function readSelectedJudgement(
-    root: string,
-    slotId: string,
-): SelectedJudgement | null {
+export function readSelectedJudgement(root: string, slotId: string): SelectedJudgement | null {
     const checked = checkedSelectionForSlot(root, slotId);
     return checked.ok
         ? {

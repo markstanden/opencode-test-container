@@ -48,13 +48,7 @@ export const SKILL_FIELDS = new Set([
 ]);
 
 /** Fields only the docs assessment carries. */
-export const DOCS_FIELDS = new Set([
-    "expected",
-    "counts",
-    "journal",
-    "target",
-    "primary",
-]);
+export const DOCS_FIELDS = new Set(["expected", "counts", "journal", "target", "primary"]);
 
 /** Whether every key in a record is a known field for its kind. */
 export function unknownFields(
@@ -90,27 +84,21 @@ export function booleanField(field: keyof SourceIdentity): EvidenceField {
     return {
         field,
         problem: (entry) =>
-            typeof entry === "boolean"
-                ? null
-                : `evidence.${field} must be a boolean`,
+            typeof entry === "boolean" ? null : `evidence.${field} must be a boolean`,
     };
 }
 
 /** Fields allowed for this record kind in the source-bound format. */
 export function boundFields(value: Record<string, unknown>): Set<string> {
     const allowed = new Set(COMMON_FIELDS);
-    for (const field of value.kind === "skill-activation"
-        ? SKILL_FIELDS
-        : DOCS_FIELDS) {
+    for (const field of value.kind === "skill-activation" ? SKILL_FIELDS : DOCS_FIELDS) {
         allowed.add(field);
     }
     return allowed;
 }
 
 /** Fields allowed for this record kind in the legacy format. */
-export function legacyFields(
-    value: Record<string, unknown>,
-): ReadonlySet<string> {
+export function legacyFields(value: Record<string, unknown>): ReadonlySet<string> {
     const allowed = boundFields(value);
     allowed.delete("evaluatorVersion");
     allowed.delete("evidence");
@@ -123,9 +111,7 @@ export function schemaFieldProblems(
     allowed: ReadonlySet<string>,
 ): string[] {
     if (value.schemaVersion !== 1) {
-        return [
-            `unsupported assessment schemaVersion ${String(value.schemaVersion)}`,
-        ];
+        return [`unsupported assessment schemaVersion ${String(value.schemaVersion)}`];
     }
     const problems: string[] = [];
     if (value.kind !== "skill-activation" && value.kind !== "docs-recording") {
@@ -181,9 +167,7 @@ export function scheduledProblems(
     ];
     for (const [field, saved, expected] of identity) {
         if (saved !== expected) {
-            problems.push(
-                `assessment ${field} does not match the scheduled slot`,
-            );
+            problems.push(`assessment ${field} does not match the scheduled slot`);
         }
     }
     return problems;
@@ -217,24 +201,16 @@ export function ledgerBindingProblems(
     const problems: string[] = [];
     const expectedHash = sha256Of(record);
     if (event.assessmentSha256 !== expectedHash) {
-        problems.push(
-            `assessment for ${slot.slotId} does not match its ledger hash`,
-        );
+        problems.push(`assessment for ${slot.slotId} does not match its ledger hash`);
     }
     if (event.outcome !== record.outcome) {
-        problems.push(
-            `assessment for ${slot.slotId} outcome differs from its ledger event`,
-        );
+        problems.push(`assessment for ${slot.slotId} outcome differs from its ledger event`);
     }
     if (event.validity !== record.validity) {
-        problems.push(
-            `assessment for ${slot.slotId} validity differs from its ledger event`,
-        );
+        problems.push(`assessment for ${slot.slotId} validity differs from its ledger event`);
     }
     if (event.attemptId !== record.attemptId) {
-        problems.push(
-            `assessment for ${slot.slotId} attempt differs from its ledger event`,
-        );
+        problems.push(`assessment for ${slot.slotId} attempt differs from its ledger event`);
     }
     return problems;
 }

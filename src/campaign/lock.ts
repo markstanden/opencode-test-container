@@ -10,8 +10,7 @@ import { openSync } from "../adapters/fs.ts";
 import { sleepSync } from "../contracts/sleep.ts";
 
 /** The opened descriptor, or the bounded refusal. */
-export type ExclusiveOpen =
-    { ok: true; fd: number } | { ok: false; reason: string };
+export type ExclusiveOpen = { ok: true; fd: number } | { ok: false; reason: string };
 
 /**
  * Open `path` exclusively, waiting a bounded time for a current holder.

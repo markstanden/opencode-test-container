@@ -10,11 +10,7 @@
                 "cwd": ".",
                 "runner": "tap",
                 "testGlobs": ["tests/**/*.test.ts"],
-                "mutate": [
-                    "src/**/*.ts",
-                    "!**/*.test.ts",
-                    "!src/contracts/types.ts"
-                ],
+                "mutate": ["src/**/*.ts", "!**/*.test.ts", "!src/contracts/types.ts"],
                 "excludedTests": {
                     "tests/unit/assessment-identity.test.ts": "spawns race-assess children and cleans its mkdtemp roots in after(); forceBail skips after(), so each kill leaks a temp root and can orphan a child waiting on the start file",
                     "tests/unit/closure-race.test.ts": "spawns children behind a start-file barrier; a failing mutant or timeout kills the parent before the child is reaped, leaving a spinner",

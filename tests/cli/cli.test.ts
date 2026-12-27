@@ -73,10 +73,7 @@ describe("installed-shape CLI", () => {
 
     it("validates a campaign with quoted absolute paths", () => {
         // Act
-        const result = otc(
-            ["validate", "--campaign", campaignPath, "--json"],
-            work,
-        );
+        const result = otc(["validate", "--campaign", campaignPath, "--json"], work);
 
         // Assert
         assert.equal(result.status, 0, result.stderr);
@@ -89,16 +86,10 @@ describe("installed-shape CLI", () => {
     it("prepares and observes status without writing on status", () => {
         // Arrange
         const root = join(work, "campaign root");
-        const prepared = otc(
-            ["prepare", "--campaign", campaignPath, "--root", root],
-            work,
-        );
+        const prepared = otc(["prepare", "--campaign", campaignPath, "--root", root], work);
         assert.equal(prepared.status, 0, prepared.stderr);
         assert.equal(existsSync(join(root, "prepare", "manifest.json")), true);
-        const before = readFileSync(
-            join(root, "prepare", "manifest.json"),
-            "utf8",
-        );
+        const before = readFileSync(join(root, "prepare", "manifest.json"), "utf8");
 
         // Act
         const status = otc(["status", "--root", root, "--json"], work);
@@ -111,10 +102,7 @@ describe("installed-shape CLI", () => {
         };
         assert.equal(parsed.state, "prepared");
         assert.ok(parsed.nextActions[0]?.command.includes("otc freeze"));
-        assert.equal(
-            readFileSync(join(root, "prepare", "manifest.json"), "utf8"),
-            before,
-        );
+        assert.equal(readFileSync(join(root, "prepare", "manifest.json"), "utf8"), before);
     });
 
     it("refuses an unknown option with a usage error", () => {
@@ -128,10 +116,7 @@ describe("installed-shape CLI", () => {
 
     it("returns a blocked status for a missing root", () => {
         // Act
-        const result = otc(
-            ["status", "--root", join(work, "absent"), "--json"],
-            work,
-        );
+        const result = otc(["status", "--root", join(work, "absent"), "--json"], work);
 
         // Assert
         assert.equal(result.status, 1);
@@ -142,17 +127,10 @@ describe("installed-shape CLI", () => {
     it("exits non-zero and recommends nothing for a corrupt ledger", () => {
         // Arrange
         const root = join(work, "corrupt-ledger-root");
-        const prepared = otc(
-            ["prepare", "--campaign", campaignPath, "--root", root],
-            work,
-        );
+        const prepared = otc(["prepare", "--campaign", campaignPath, "--root", root], work);
         assert.equal(prepared.status, 0, prepared.stderr);
         mkdirSync(join(root, "evidence"), { recursive: true });
-        writeFileSync(
-            join(root, "evidence", "ATTEMPTS.jsonl"),
-            "{broken\n",
-            "utf8",
-        );
+        writeFileSync(join(root, "evidence", "ATTEMPTS.jsonl"), "{broken\n", "utf8");
 
         // Act
         const result = otc(["status", "--root", root, "--json"], work);
@@ -172,33 +150,18 @@ describe("installed-shape CLI", () => {
     it("rejects an unknown slot selector before dispatch", () => {
         // Arrange
         const root = join(work, "unknown-slot-root");
-        const prepared = otc(
-            ["prepare", "--campaign", campaignPath, "--root", root],
-            work,
-        );
+        const prepared = otc(["prepare", "--campaign", campaignPath, "--root", root], work);
         assert.equal(prepared.status, 0, prepared.stderr);
-        const manifest = readFileSync(
-            join(root, "prepare", "manifest.json"),
-            "utf8",
-        );
+        const manifest = readFileSync(join(root, "prepare", "manifest.json"), "utf8");
 
         // Act
-        const result = otc(
-            ["run", "--root", root, "--slot", "no-such-slot"],
-            work,
-        );
+        const result = otc(["run", "--root", root, "--slot", "no-such-slot"], work);
 
         // Assert
         assert.equal(result.status, 2);
         assert.match(result.stderr, /unknown slotId no-such-slot/);
-        assert.equal(
-            readFileSync(join(root, "prepare", "manifest.json"), "utf8"),
-            manifest,
-        );
-        assert.equal(
-            existsSync(join(root, "evidence", "ATTEMPTS.jsonl")),
-            false,
-        );
+        assert.equal(readFileSync(join(root, "prepare", "manifest.json"), "utf8"), manifest);
+        assert.equal(existsSync(join(root, "evidence", "ATTEMPTS.jsonl")), false);
     });
     // Why use assertion-in-loop here: each args row is one rejected command and every one must exit 2 leaving the sentinel ledger byte-identical.
     it("refuses per-command flags and bad selectors without touching the ledger", () => {
@@ -236,10 +199,7 @@ describe("installed-shape CLI", () => {
     it("accepts an omitted selector as the whole schedule", () => {
         // Arrange
         const root = join(work, "omitted-selector-root");
-        const prepared = otc(
-            ["prepare", "--campaign", campaignPath, "--root", root],
-            work,
-        );
+        const prepared = otc(["prepare", "--campaign", campaignPath, "--root", root], work);
         assert.equal(prepared.status, 0, prepared.stderr);
 
         // Act: no freeze, so the run refuses operationally; the point is that
@@ -267,31 +227,24 @@ describe("packaged consumer", () => {
             );
             // Pack the staged copy: prepack rebuilds *its* dist, never the
             // checkout's shared build output.
-            const packed = spawnSync(
-                "npm",
-                ["pack", "--json", "--pack-destination", consumer],
-                {
-                    cwd: stage,
-                    encoding: "utf8",
-                },
-            );
+            const packed = spawnSync("npm", ["pack", "--json", "--pack-destination", consumer], {
+                cwd: stage,
+                encoding: "utf8",
+            });
             assert.equal(packed.status, 0, packed.stderr);
             const parsed: unknown = JSON.parse(packed.stdout);
             const entries = (
-                Array.isArray(parsed)
-                    ? parsed
-                    : Object.values(parsed as Record<string, unknown>)
+                Array.isArray(parsed) ? parsed : Object.values(parsed as Record<string, unknown>)
             ) as Array<{ filename?: string }>;
             const filename = entries[0]?.filename;
             assert.equal(typeof filename, "string");
             const tarball = join(consumer, filename ?? "");
             assert.equal(existsSync(tarball), true);
             // Act
-            const installed = spawnSync(
-                "npm",
-                ["install", "--no-audit", "--no-fund", tarball],
-                { cwd: consumer, encoding: "utf8" },
-            );
+            const installed = spawnSync("npm", ["install", "--no-audit", "--no-fund", tarball], {
+                cwd: consumer,
+                encoding: "utf8",
+            });
 
             // Assert
             assert.equal(installed.status, 0, installed.stderr);
@@ -314,21 +267,14 @@ describe("packaged consumer", () => {
             const root = join(consumer, "installed root");
             const prepared = spawnSync(
                 binary,
-                [
-                    "prepare",
-                    "--campaign",
-                    join(fixture, "campaign.json"),
-                    "--root",
-                    root,
-                ],
+                ["prepare", "--campaign", join(fixture, "campaign.json"), "--root", root],
                 { cwd: consumer, encoding: "utf8" },
             );
             assert.equal(prepared.status, 0, prepared.stderr);
-            const status = spawnSync(
-                binary,
-                ["status", "--root", root, "--json"],
-                { cwd: consumer, encoding: "utf8" },
-            );
+            const status = spawnSync(binary, ["status", "--root", root, "--json"], {
+                cwd: consumer,
+                encoding: "utf8",
+            });
             assert.equal(status.status, 0, status.stderr);
             const statusJson = JSON.parse(status.stdout) as { state: string };
             assert.equal(statusJson.state, "prepared");
@@ -348,11 +294,7 @@ describe("packaged consumer", () => {
                     cwd: consumer,
                     encoding: "utf8",
                 });
-                assert.equal(
-                    refused.status,
-                    2,
-                    `${args.join(" ")}: ${refused.stderr}`,
-                );
+                assert.equal(refused.status, 2, `${args.join(" ")}: ${refused.stderr}`);
                 assert.equal(readFileSync(probeLedger, "utf8"), probeBytes);
             }
             // The supported checked reader is importable from the package root
@@ -381,11 +323,7 @@ describe("packaged consumer", () => {
                 deprecated: string;
             };
             assert.equal(checkedJson.ok, true);
-            assert.deepEqual(checkedJson.records, [
-                "missing",
-                "missing",
-                "missing",
-            ]);
+            assert.deepEqual(checkedJson.records, ["missing", "missing", "missing"]);
             assert.equal(checkedJson.supported, "function");
             assert.equal(checkedJson.deprecated, "function");
 

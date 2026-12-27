@@ -59,9 +59,7 @@ function proseOf(markdown: string): string {
 // Why use adapter-surface here: test support helper stays colocated with the fixture builder it serves.
 export function relativeLinks(markdown: string): string[] {
     const links: string[] = [];
-    for (const match of proseOf(markdown).matchAll(
-        /!?\[[^[\]]*\]\(([^)\s]+)\)/g,
-    )) {
+    for (const match of proseOf(markdown).matchAll(/!?\[[^[\]]*\]\(([^)\s]+)\)/g)) {
         const destination = match[1];
         if (
             destination === undefined ||

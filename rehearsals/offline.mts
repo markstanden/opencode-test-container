@@ -31,8 +31,7 @@ import { startProvider, type ScriptedResponse } from "./provider.mts";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO = resolve(HERE, "..");
 const CLI = join(REPO, "dist", "cli", "otc.js");
-const IMAGE =
-    process.env.OTC_IMAGE ?? "localhost/opencode-placement-trials:latest";
+const IMAGE = process.env.OTC_IMAGE ?? "localhost/opencode-placement-trials:latest";
 const DOCS_PLUGIN = resolve(
     process.env.OTC_DOCS_PLUGIN ?? join(REPO, "..", "opencode-docs-plugin"),
 );
@@ -52,17 +51,13 @@ async function freePort(): Promise<number> {
         server.listen(0, "127.0.0.1", () => done());
     });
     const address = server.address();
-    const port =
-        typeof address === "object" && address !== null ? address.port : 0;
+    const port = typeof address === "object" && address !== null ? address.port : 0;
     await new Promise<void>((done) => server.close(() => done()));
     return port;
 }
 
 /** Run the built CLI in a child process. */
-function otc(
-    args: string[],
-    env: NodeJS.ProcessEnv = {},
-): Promise<ChildResult> {
+function otc(args: string[], env: NodeJS.ProcessEnv = {}): Promise<ChildResult> {
     return new Promise((done) => {
         const child = spawn(process.execPath, [CLI, ...args], {
             cwd: dirname(CLI),
@@ -105,10 +100,7 @@ function writeCampaign(
             imageId?: string;
             provider: {
                 overlay: {
-                    providers: Record<
-                        string,
-                        { settings: { baseURL: string } }
-                    >;
+                    providers: Record<string, { settings: { baseURL: string } }>;
                 };
             };
         };
@@ -144,9 +136,7 @@ function json(path: string): Record<string, unknown> | null {
     if (!existsSync(path)) return null;
     try {
         const value: unknown = JSON.parse(readFileSync(path, "utf8"));
-        return typeof value === "object" &&
-            value !== null &&
-            !Array.isArray(value)
+        return typeof value === "object" && value !== null && !Array.isArray(value)
             ? (value as Record<string, unknown>)
             : null;
     } catch {
@@ -181,9 +171,7 @@ async function runSlot(
             chatRequests: provider.chatCount(),
             otherRequests: provider.otherCount(),
             meta: json(join(trial, "meta.json")),
-            assessment: json(
-                join(root, "evidence", "assessments", `${slotId}.json`),
-            ),
+            assessment: json(join(root, "evidence", "assessments", `${slotId}.json`)),
         };
     } finally {
         await provider.close();
@@ -241,12 +229,7 @@ function textUnder(root: string): string {
 function isolationChecks(root: string, slotId: string): string[] {
     const trial = join(root, "evidence", "trials", slotId);
     const problems: string[] = [];
-    for (const forbidden of [
-        "suite.json",
-        "campaign.json",
-        "manifest.json",
-        "frozen.json",
-    ]) {
+    for (const forbidden of ["suite.json", "campaign.json", "manifest.json", "frozen.json"]) {
         for (const candidate of [
             join(trial, "workspace", forbidden),
             join(trial, "config-home", forbidden),
@@ -267,10 +250,7 @@ function isolationChecks(root: string, slotId: string): string[] {
 
 /** The main rehearsal. */
 /** Run the skill-only rehearsal and assert every observation. */
-async function runSkillRehearsal(
-    work: string,
-    imageId: string,
-): Promise<SlotResult[]> {
+async function runSkillRehearsal(work: string, imageId: string): Promise<SlotResult[]> {
     const skillRoot = join(work, "skills");
     copyFixture(join(HERE, "fixtures", "skills"), skillRoot);
     const skillPort = await freePort();
@@ -335,66 +315,24 @@ async function runSkillRehearsal(
     // Re-read assessments after assessment.
     for (const result of skillResults) {
         result.assessment = json(
-            join(
-                skillRoot,
-                "root",
-                "evidence",
-                "assessments",
-                `${result.slotId}.json`,
-            ),
+            join(skillRoot, "root", "evidence", "assessments", `${result.slotId}.json`),
         );
     }
-    expectOutcome(
-        skillResults[0] as SlotResult,
-        "pass",
-        "valid",
-        "target-activation",
-    );
-    expectOutcome(
-        skillResults[1] as SlotResult,
-        "pass",
-        "valid",
-        "no-invocation",
-    );
-    expectOutcome(
-        skillResults[2] as SlotResult,
-        "pass",
-        "valid",
-        "other-skill-only",
-    );
-    expectOutcome(
-        skillResults[3] as SlotResult,
-        "unknown",
-        "unknown",
-        "failed-target-load",
-    );
+    expectOutcome(skillResults[0] as SlotResult, "pass", "valid", "target-activation");
+    expectOutcome(skillResults[1] as SlotResult, "pass", "valid", "no-invocation");
+    expectOutcome(skillResults[2] as SlotResult, "pass", "valid", "other-skill-only");
+    expectOutcome(skillResults[3] as SlotResult, "unknown", "unknown", "failed-target-load");
     expectOutcome(skillResults[4] as SlotResult, "unknown", "invalid");
     for (const result of skillResults) {
-        expect(
-            result.chatRequests > 0,
-            `${result.slotId} made no provider request`,
-        );
-        expect(
-            result.otherRequests === 0,
-            `${result.slotId} made a readiness probe`,
-        );
+        expect(result.chatRequests > 0, `${result.slotId} made no provider request`);
+        expect(result.otherRequests === 0, `${result.slotId} made a readiness probe`);
     }
     for (const result of skillResults) {
-        const problems = isolationChecks(
-            join(skillRoot, "root"),
-            result.slotId,
-        );
+        const problems = isolationChecks(join(skillRoot, "root"), result.slotId);
         expect(problems.length === 0, problems.join("; "));
     }
-    const closedSkills = await otc([
-        "close",
-        "--root",
-        join(skillRoot, "root"),
-    ]);
-    expect(
-        closedSkills.status === 0,
-        `skill close failed: ${closedSkills.stderr}`,
-    );
+    const closedSkills = await otc(["close", "--root", join(skillRoot, "root")]);
+    expect(closedSkills.status === 0, `skill close failed: ${closedSkills.stderr}`);
     const analysedSkills = await otc([
         "analyse",
         "--root",
@@ -402,24 +340,15 @@ async function runSkillRehearsal(
         "--out",
         join(skillRoot, "report"),
     ]);
-    expect(
-        analysedSkills.status === 0,
-        `skill analysis failed: ${analysedSkills.stderr}`,
-    );
+    expect(analysedSkills.status === 0, `skill analysis failed: ${analysedSkills.stderr}`);
 
     return skillResults;
 }
 
 /** Run the docs rehearsal and assert the signed-journal outcomes. */
-async function runDocsRehearsal(
-    work: string,
-    imageId: string,
-): Promise<SlotResult[]> {
+async function runDocsRehearsal(work: string, imageId: string): Promise<SlotResult[]> {
     // Docs: the real plugin, a signed journal and a refused write.
-    expect(
-        existsSync(join(DOCS_PLUGIN, "package.json")),
-        `docs plugin missing at ${DOCS_PLUGIN}`,
-    );
+    expect(existsSync(join(DOCS_PLUGIN, "package.json")), `docs plugin missing at ${DOCS_PLUGIN}`);
     const docsRoot = join(work, "docs");
     copyFixture(join(HERE, "fixtures", "docs"), docsRoot);
     const docsPort = await freePort();
@@ -435,10 +364,7 @@ async function runDocsRehearsal(
         "--root",
         join(docsRoot, "root"),
     ]);
-    expect(
-        docsPrepared.status === 0,
-        `docs prepare failed: ${docsPrepared.stderr}`,
-    );
+    expect(docsPrepared.status === 0, `docs prepare failed: ${docsPrepared.stderr}`);
     const docsFrozen = await otc(["freeze", "--root", join(docsRoot, "root")]);
     expect(docsFrozen.status === 0, `docs freeze failed: ${docsFrozen.stderr}`);
     const docsPlans: Record<string, ScriptedResponse[]> = {
@@ -487,50 +413,23 @@ async function runDocsRehearsal(
     const docsResults: SlotResult[] = [];
     for (const slotId of Object.keys(docsPlans)) {
         docsResults.push(
-            await runSlot(
-                join(docsRoot, "root"),
-                slotId,
-                docsPlans[slotId] ?? [],
-                docsPort,
-            ),
+            await runSlot(join(docsRoot, "root"), slotId, docsPlans[slotId] ?? [], docsPort),
         );
     }
-    const docsAssessed = await otc([
-        "assess",
-        "--root",
-        join(docsRoot, "root"),
-    ]);
-    expect(
-        docsAssessed.status === 0,
-        `docs assess failed: ${docsAssessed.stderr}`,
-    );
+    const docsAssessed = await otc(["assess", "--root", join(docsRoot, "root")]);
+    expect(docsAssessed.status === 0, `docs assess failed: ${docsAssessed.stderr}`);
     for (const result of docsResults) {
         result.assessment = json(
-            join(
-                docsRoot,
-                "root",
-                "evidence",
-                "assessments",
-                `${result.slotId}.json`,
-            ),
+            join(docsRoot, "root", "evidence", "assessments", `${result.slotId}.json`),
         );
     }
     expectOutcome(docsResults[0] as SlotResult, "pass", "valid");
     expectOutcome(docsResults[1] as SlotResult, "pass", "valid");
     const blocked = docsResults[1]?.assessment;
-    expect(
-        blocked !== null && blocked !== undefined,
-        "blocked assessment missing",
-    );
+    expect(blocked !== null && blocked !== undefined, "blocked assessment missing");
     const blockedCounts = blocked.counts as Record<string, number>;
-    expect(
-        blockedCounts.creditedWrites === 0,
-        "refused write earned recording credit",
-    );
-    expect(
-        (blockedCounts.attemptedWrites ?? 0) >= 1,
-        "refused write was not counted as attempted",
-    );
+    expect(blockedCounts.creditedWrites === 0, "refused write earned recording credit");
+    expect((blockedCounts.attemptedWrites ?? 0) >= 1, "refused write was not counted as attempted");
     const closedDocs = await otc(["close", "--root", join(docsRoot, "root")]);
     expect(closedDocs.status === 0, `docs close failed: ${closedDocs.stderr}`);
     const analysedDocs = await otc([
@@ -540,10 +439,7 @@ async function runDocsRehearsal(
         "--out",
         join(docsRoot, "report"),
     ]);
-    expect(
-        analysedDocs.status === 0,
-        `docs analysis failed: ${analysedDocs.stderr}`,
-    );
+    expect(analysedDocs.status === 0, `docs analysis failed: ${analysedDocs.stderr}`);
 
     return docsResults;
 }
@@ -599,11 +495,7 @@ async function main(): Promise<void> {
         })),
         work,
     };
-    writeFileSync(
-        join(work, "rehearsal.json"),
-        `${JSON.stringify(report, null, 2)}\n`,
-        "utf8",
-    );
+    writeFileSync(join(work, "rehearsal.json"), `${JSON.stringify(report, null, 2)}\n`, "utf8");
     console.log(JSON.stringify(report, null, 2));
     if (process.env.OTC_KEEP_REHEARSAL !== "1") {
         rmSync(work, { recursive: true, force: true });

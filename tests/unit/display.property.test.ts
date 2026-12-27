@@ -17,11 +17,7 @@ const primitiveArbitrary = fc.oneof(
     fc.bigInt(),
     fc.boolean(),
     fc.string({ maxLength: 12 }).map((description) => Symbol(description)),
-    fc.constantFrom(
-        Number.NaN,
-        Number.POSITIVE_INFINITY,
-        Number.NEGATIVE_INFINITY,
-    ),
+    fc.constantFrom(Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY),
     fc.constant(null),
     fc.constant(undefined),
 );
@@ -66,9 +62,7 @@ it("primitiveArbitrary reaches every primitive category", () => {
         "a number is reached",
     );
     assert.equal(
-        samples.some(
-            (value) => typeof value === "number" && !Number.isFinite(value),
-        ),
+        samples.some((value) => typeof value === "number" && !Number.isFinite(value)),
         true,
         "a non-finite number is reached",
     );
@@ -128,8 +122,7 @@ const MUTATIONS: MutationCase[] = [
         judge: () => hasPrimitiveStringForm(undefined, displayValue(undefined)),
     },
     {
-        because:
-            "collapsing a primitive to [object Object] must be rejected by the clause",
+        because: "collapsing a primitive to [object Object] must be rejected by the clause",
         expected: false,
         judge: () => hasPrimitiveStringForm("text", "[object Object]"),
     },
@@ -142,9 +135,9 @@ const MUTATIONS: MutationCase[] = [
 
 it("displayValue_WhenTheImplementationIsMutated_IsFalsified", () => {
     // Act
-    const failed = MUTATIONS.filter(
-        ({ expected, judge }) => judge() !== expected,
-    ).map(({ because }) => because);
+    const failed = MUTATIONS.filter(({ expected, judge }) => judge() !== expected).map(
+        ({ because }) => because,
+    );
 
     // Assert
     assert.deepEqual(failed, []);

@@ -1,7 +1,4 @@
-import {
-    captureProblems,
-    type DecodedTrail,
-} from "../adapters/opencode/events.ts";
+import { captureProblems, type DecodedTrail } from "../adapters/opencode/events.ts";
 import type { CommandResult } from "../adapters/command.ts";
 import type { Arm, Campaign, Slot } from "../contracts/types.ts";
 import { sha256Of } from "../contracts/canonical.ts";
@@ -19,26 +16,17 @@ export function slotOf(campaign: Campaign, slotId: string): Slot | undefined {
 }
 
 /** Find one staged arm by id. */
-export function armOf(
-    manifest: PreparedManifest,
-    armId: string,
-): StagedArm | undefined {
+export function armOf(manifest: PreparedManifest, armId: string): StagedArm | undefined {
     return manifest.subjects.find((arm) => arm.armId === armId);
 }
 
 /** A staged arm in the normalised campaign form. */
-export function campaignArm(
-    campaign: Campaign,
-    armId: string,
-): Arm | undefined {
+export function campaignArm(campaign: Campaign, armId: string): Arm | undefined {
     return campaign.subjects.find((arm) => arm.armId === armId);
 }
 
 /** Capture integrity problems from one completed container result. */
-export function captureIntegrity(
-    result: CommandResult,
-    trail: DecodedTrail,
-): string[] {
+export function captureIntegrity(result: CommandResult, trail: DecodedTrail): string[] {
     const integrity = captureProblems(trail);
     if (result.status !== 0) {
         integrity.push(`container exited ${String(result.status)}`);
@@ -51,10 +39,7 @@ export function captureIntegrity(
 }
 
 /** Resolve the selected slots, refusing an unknown selector. */
-export function selectedSlots(
-    campaign: Campaign,
-    slotIds: readonly string[] | undefined,
-): Slot[] {
+export function selectedSlots(campaign: Campaign, slotIds: readonly string[] | undefined): Slot[] {
     if (slotIds === undefined) return campaign.schedule.slots;
     return slotIds.map((slotId) => {
         const found = slotOf(campaign, slotId);
@@ -66,9 +51,7 @@ export function selectedSlots(
 /** The capture problems a slot's meta records. */
 export function metaProblems(slotId: string, meta: TrialMeta): string[] {
     if (meta.captureValid) return [];
-    return [
-        `slot ${slotId} capture is invalid: ${meta.captureProblems.join("; ")}`,
-    ];
+    return [`slot ${slotId} capture is invalid: ${meta.captureProblems.join("; ")}`];
 }
 
 /** Whether a cancellation signal is already aborted, without narrowing it. */
@@ -81,9 +64,7 @@ export function cancelledOutcome(slotId: string): SlotOutcome {
     return {
         ran: false,
         refused: true,
-        problems: [
-            `slot ${slotId} was cancelled before dispatch; nothing was dispatched`,
-        ],
+        problems: [`slot ${slotId} was cancelled before dispatch; nothing was dispatched`],
         stop: true,
     };
 }

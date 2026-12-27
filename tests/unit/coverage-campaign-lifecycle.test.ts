@@ -1,14 +1,7 @@
 import { describe, it, mock } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import {
-    mkdirSync,
-    readFileSync,
-    readlinkSync,
-    rmSync,
-    symlinkSync,
-    writeFileSync,
-} from "node:fs";
+import { mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import {
     judgeStateOf,
@@ -24,10 +17,7 @@ import {
     inventoryEntryDifferences,
     stageTree,
 } from "../../src/campaign/inventory.ts";
-import {
-    admissionLockStatus,
-    withAdmission,
-} from "../../src/campaign/admission.ts";
+import { admissionLockStatus, withAdmission } from "../../src/campaign/admission.ts";
 import { closeCampaign } from "../../src/campaign/close.ts";
 import { slotTrialExists, statusOf } from "../../src/campaign/status.ts";
 import { appendLedgerEvent } from "../../src/campaign/ledger.ts";
@@ -36,20 +26,10 @@ import { type PreparedManifest } from "../../src/campaign/prepare.ts";
 import { runCampaign } from "../../src/campaign/run.ts";
 import { assessCampaign } from "../../src/campaign/assess.ts";
 import { judgeCampaign } from "../../src/campaign/judge.ts";
-import {
-    assertCommandIntent,
-    defaultOptions,
-    main,
-    parseArgs,
-} from "../../src/cli/otc.ts";
+import { assertCommandIntent, defaultOptions, main, parseArgs } from "../../src/cli/otc.ts";
 import type { CommandResult } from "../../src/adapters/command.ts";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";
-import {
-    docsCallEvent,
-    textEvent,
-    validJudgement,
-    writeJournal,
-} from "../support/docs-trial.ts";
+import { docsCallEvent, textEvent, validJudgement, writeJournal } from "../support/docs-trial.ts";
 import {
     AT,
     DOCS,
@@ -74,10 +54,7 @@ function setUnreadableRecovery(root: string): void {
 /** Add a stop-on-first-failure version 2 policy to a fixture campaign. */
 function setStopPolicy(campaignDir: string): void {
     const path = join(campaignDir, "campaign.json");
-    const campaign = JSON.parse(readFileSync(path, "utf8")) as Record<
-        string,
-        unknown
-    >;
+    const campaign = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
     campaign.stopOnFirstFailure = true;
     campaign.stopPolicy = { version: 2 };
     writeFileSync(path, `${JSON.stringify(campaign, null, 2)}\n`);
@@ -99,9 +76,7 @@ function trialContainer() {
         const slot = plan.labels?.["otc.slot"] ?? "";
         if (slot === "useful-write") {
             writeJournal(plan, "ses_cover");
-            const workspace = plan.mounts.find(
-                (entry) => entry.target === "/workspace",
-            );
+            const workspace = plan.mounts.find((entry) => entry.target === "/workspace");
             if (workspace === undefined) throw new Error("no workspace mount");
             mkdirSync(join(workspace.source, "docs", "notes"), {
                 recursive: true,
@@ -141,11 +116,7 @@ function judgeContainer() {
 /** A frozen docs root whose trials have all been assessed. */
 async function assessedDocs(): Promise<{ dir: string; root: string }> {
     const made = await frozenFixture(DOCS);
-    const ran = await runCampaign(
-        made.root,
-        {},
-        { runContainer: trialContainer(), now: AT },
-    );
+    const ran = await runCampaign(made.root, {}, { runContainer: trialContainer(), now: AT });
     if (!ran.ok) throw new Error(ran.problems.join("; "));
     const assessed = assessCampaign(made.root, { now: AT });
     if (!assessed.ok) throw new Error(assessed.problems.join("; "));
@@ -155,11 +126,7 @@ async function assessedDocs(): Promise<{ dir: string; root: string }> {
 /** A frozen docs root whose slots all carry a checked judgement. */
 async function judgedDocs(): Promise<{ dir: string; root: string }> {
     const made = await assessedDocs();
-    const judged = await judgeCampaign(
-        made.root,
-        {},
-        { runContainer: judgeContainer(), now: AT },
-    );
+    const judged = await judgeCampaign(made.root, {}, { runContainer: judgeContainer(), now: AT });
     if (!judged.ok) throw new Error(judged.problems.join("; "));
     return made;
 }
@@ -170,9 +137,7 @@ function judgeFacts(
     slotId: string,
     overrides: Partial<JudgeFacts> = {},
 ): JudgeFacts {
-    const slot = manifest.campaign.schedule.slots.find(
-        (entry) => entry.slotId === slotId,
-    );
+    const slot = manifest.campaign.schedule.slots.find((entry) => entry.slotId === slotId);
     if (slot === undefined) throw new Error(`no slot ${slotId}`);
     return {
         manifest,
@@ -257,9 +222,7 @@ describe("shared judge eligibility facts", () => {
 
         try {
             // Act
-            const decided = judgeStateOf(
-                judgeFacts(fixture.manifest, "useful-write"),
-            );
+            const decided = judgeStateOf(judgeFacts(fixture.manifest, "useful-write"));
 
             // Assert
             assert.equal(decided.code, "not-declared");
@@ -300,10 +263,7 @@ describe("inventory containment refusals", () => {
 
             // Assert
             assert.equal(contained.ok, false);
-            assert.match(
-                contained.ok ? "" : contained.problem,
-                /does not exist/,
-            );
+            assert.match(contained.ok ? "" : contained.problem, /does not exist/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -317,10 +277,7 @@ describe("inventory containment refusals", () => {
 
         try {
             // Act
-            const contained = containedRealPath(
-                join(dir, "absent-root"),
-                candidate,
-            );
+            const contained = containedRealPath(join(dir, "absent-root"), candidate);
 
             // Assert
             assert.equal(contained.ok, false);
@@ -343,10 +300,7 @@ describe("inventory containment refusals", () => {
 
             // Assert
             assert.equal(contained.ok, false);
-            assert.match(
-                contained.ok ? "" : contained.problem,
-                /resolves outside/,
-            );
+            assert.match(contained.ok ? "" : contained.problem, /resolves outside/);
         } finally {
             rmSync(root, { recursive: true, force: true });
             rmSync(external, { recursive: true, force: true });
@@ -398,10 +352,7 @@ describe("inventory symlink refusals", () => {
 
             // Assert
             assert.equal(observed.ok, false);
-            assert.match(
-                observed.ok ? "" : observed.problem,
-                /resolves outside/,
-            );
+            assert.match(observed.ok ? "" : observed.problem, /resolves outside/);
         } finally {
             rmSync(root, { recursive: true, force: true });
             rmSync(external, { recursive: true, force: true });
@@ -419,10 +370,7 @@ describe("inventory symlink refusals", () => {
 
             // Assert
             assert.equal(observed.ok, false);
-            assert.match(
-                observed.ok ? "" : observed.problem,
-                /EACCES|permission denied/,
-            );
+            assert.match(observed.ok ? "" : observed.problem, /EACCES|permission denied/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -440,10 +388,7 @@ describe("inventory symlink refusals", () => {
 
             // Assert
             assert.equal(observed.ok, false);
-            assert.match(
-                observed.ok ? "" : observed.problem,
-                /EACCES|permission denied/,
-            );
+            assert.match(observed.ok ? "" : observed.problem, /EACCES|permission denied/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -457,11 +402,7 @@ describe("inventory comparisons across versions", () => {
         const observed = { path: "notes.md", sha256: "abc" };
 
         // Act
-        const differences = inventoryEntryDifferences(
-            "notes.md",
-            expected,
-            observed,
-        );
+        const differences = inventoryEntryDifferences("notes.md", expected, observed);
 
         // Assert
         assert.deepEqual(differences, []);
@@ -473,11 +414,7 @@ describe("inventory comparisons across versions", () => {
         const observed = { path: "link.md", sha256: "abc", link: "notes.md" };
 
         // Act
-        const differences = inventoryEntryDifferences(
-            "link.md",
-            expected,
-            observed,
-        );
+        const differences = inventoryEntryDifferences("link.md", expected, observed);
 
         // Assert
         assert.deepEqual(differences, [
@@ -502,16 +439,10 @@ describe("inventory comparisons across versions", () => {
         };
 
         // Act
-        const differences = inventoryEntryDifferences(
-            "run.sh",
-            expected,
-            observed,
-        );
+        const differences = inventoryEntryDifferences("run.sh", expected, observed);
 
         // Assert
-        assert.deepEqual(differences, [
-            "changed executable bit run.sh (off -> on)",
-        ]);
+        assert.deepEqual(differences, ["changed executable bit run.sh (off -> on)"]);
     });
 
     it("reports a directory missing before any comparison", () => {
@@ -575,10 +506,7 @@ describe("inventory staging boundaries", () => {
 
             // Assert
             assert.equal(staged.ok, true, staged.ok ? "" : staged.problem);
-            assert.equal(
-                readlinkSync(join(destination, "link.md")),
-                "notes.md",
-            );
+            assert.equal(readlinkSync(join(destination, "link.md")), "notes.md");
         } finally {
             rmSync(source, { recursive: true, force: true });
             rmSync(dirname(destination), { recursive: true, force: true });
@@ -588,10 +516,7 @@ describe("inventory staging boundaries", () => {
     it("stages every member of a directory in sorted order", () => {
         // Arrange
         const source = workDir("otc-cover-stage-dir-");
-        const destination = join(
-            workDir("otc-cover-stage-dir-dest-"),
-            "staged",
-        );
+        const destination = join(workDir("otc-cover-stage-dir-dest-"), "staged");
         mkdirSync(join(source, "docs"));
         writeFileSync(join(source, "docs", "b.md"), "b\n");
         writeFileSync(join(source, "docs", "a.md"), "a\n");
@@ -602,14 +527,8 @@ describe("inventory staging boundaries", () => {
 
             // Assert
             assert.equal(staged.ok, true, staged.ok ? "" : staged.problem);
-            assert.equal(
-                readFileSync(join(destination, "docs", "a.md"), "utf8"),
-                "a\n",
-            );
-            assert.equal(
-                readFileSync(join(destination, "docs", "b.md"), "utf8"),
-                "b\n",
-            );
+            assert.equal(readFileSync(join(destination, "docs", "a.md"), "utf8"), "a\n");
+            assert.equal(readFileSync(join(destination, "docs", "b.md"), "utf8"), "b\n");
         } finally {
             rmSync(source, { recursive: true, force: true });
             rmSync(dirname(destination), { recursive: true, force: true });
@@ -645,10 +564,7 @@ describe("inventory staging boundaries", () => {
         const destination = join(workDir("otc-cover-stage-nested-dest-"), "s");
         writeFileSync(join(external, "secret.md"), "secret\n");
         mkdirSync(join(source, "docs"));
-        symlinkSync(
-            join(external, "secret.md"),
-            join(source, "docs", "out.md"),
-        );
+        symlinkSync(join(external, "secret.md"), join(source, "docs", "out.md"));
 
         try {
             // Act
@@ -796,10 +712,7 @@ describe("closure refusal boundaries", () => {
 
             // Assert
             assert.equal(closed.ok, false);
-            assert.match(
-                closed.ok ? "" : closed.problems.join("; "),
-                /does not exist|manifest/i,
-            );
+            assert.match(closed.ok ? "" : closed.problems.join("; "), /does not exist|manifest/i);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -815,10 +728,7 @@ describe("closure refusal boundaries", () => {
 
             // Assert
             assert.equal(closed.ok, false);
-            assert.match(
-                closed.ok ? "" : closed.problems.join("; "),
-                /freeze/i,
-            );
+            assert.match(closed.ok ? "" : closed.problems.join("; "), /freeze/i);
         } finally {
             rmSync(fixture.dir, { recursive: true, force: true });
         }
@@ -839,10 +749,7 @@ describe("closure refusal boundaries", () => {
 
             // Assert
             assert.equal(closed.ok, false);
-            assert.match(
-                closed.ok ? "" : closed.problems.join("; "),
-                /admission lock/,
-            );
+            assert.match(closed.ok ? "" : closed.problems.join("; "), /admission lock/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -852,10 +759,7 @@ describe("closure refusal boundaries", () => {
         // Arrange
         const made = await frozenFixture(SKILLS);
         mkdirSync(join(made.root, "evidence"), { recursive: true });
-        writeFileSync(
-            join(made.root, "evidence", "ATTEMPTS.jsonl"),
-            "this is not json\n",
-        );
+        writeFileSync(join(made.root, "evidence", "ATTEMPTS.jsonl"), "this is not json\n");
 
         try {
             // Act
@@ -863,10 +767,7 @@ describe("closure refusal boundaries", () => {
 
             // Assert
             assert.equal(closed.ok, false);
-            assert.match(
-                closed.ok ? "" : closed.problems.join("; "),
-                /not JSON/,
-            );
+            assert.match(closed.ok ? "" : closed.problems.join("; "), /not JSON/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -886,10 +787,7 @@ describe("closure refusal boundaries", () => {
 
             // Assert
             assert.equal(closed.ok, false);
-            assert.match(
-                closed.ok ? "" : closed.problems.join("; "),
-                /trial claim 1 is reserved/,
-            );
+            assert.match(closed.ok ? "" : closed.problems.join("; "), /trial claim 1 is reserved/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -910,10 +808,7 @@ describe("closure refusal boundaries", () => {
 
             // Assert
             assert.equal(closed.ok, false);
-            assert.match(
-                closed.ok ? "" : closed.problems.join("; "),
-                /unresolved trial launch/,
-            );
+            assert.match(closed.ok ? "" : closed.problems.join("; "), /unresolved trial launch/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -922,22 +817,14 @@ describe("closure refusal boundaries", () => {
     it("ignores a trial end that names no slot when collecting ended slots", async () => {
         // Arrange
         const made = await frozenFixture(SKILLS);
-        appendLedgerEvent(
-            made.root,
-            { event: "trial-end", campaignId: "skill-basic-local" },
-            AT(),
-        );
+        appendLedgerEvent(made.root, { event: "trial-end", campaignId: "skill-basic-local" }, AT());
 
         try {
             // Act
             const closed = closeCampaign(made.root, AT);
 
             // Assert
-            assert.equal(
-                closed.ok,
-                true,
-                closed.ok ? "" : closed.problems.join("; "),
-            );
+            assert.equal(closed.ok, true, closed.ok ? "" : closed.problems.join("; "));
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -955,10 +842,7 @@ describe("closure refusal boundaries", () => {
 
             // Assert
             assert.equal(closed.ok, false);
-            assert.match(
-                closed.ok ? "" : closed.problems.join("; "),
-                /version|recovery/i,
-            );
+            assert.match(closed.ok ? "" : closed.problems.join("; "), /version|recovery/i);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -969,11 +853,7 @@ describe("status observation boundaries", () => {
     it("reports the assess action when every slot started without assessments", async () => {
         // Arrange
         const made = await frozenFixture(DOCS);
-        const ran = await runCampaign(
-            made.root,
-            {},
-            { runContainer: trialContainer(), now: AT },
-        );
+        const ran = await runCampaign(made.root, {}, { runContainer: trialContainer(), now: AT });
         assert.equal(ran.ok, true, ran.problems.join("; "));
 
         try {
@@ -982,9 +862,7 @@ describe("status observation boundaries", () => {
 
             // Assert
             assert.deepEqual(
-                status.nextActions.filter((action) =>
-                    action.command.includes("otc assess"),
-                ),
+                status.nextActions.filter((action) => action.command.includes("otc assess")),
                 [
                     {
                         command: `otc assess --root ${JSON.stringify(made.root)}`,
@@ -1010,9 +888,7 @@ describe("status observation boundaries", () => {
             assert.equal(status.imageId, null);
             assert.equal(status.frozenAt, null);
             assert.equal(
-                status.nextActions.some((action) =>
-                    action.command.includes("otc freeze"),
-                ),
+                status.nextActions.some((action) => action.command.includes("otc freeze")),
                 true,
             );
         } finally {
@@ -1035,9 +911,7 @@ describe("status observation boundaries", () => {
 
             // Assert
             assert.equal(
-                status.problems.some((problem) =>
-                    problem.includes("by pid 4242"),
-                ),
+                status.problems.some((problem) => problem.includes("by pid 4242")),
                 true,
             );
         } finally {
@@ -1068,10 +942,7 @@ describe("status observation boundaries", () => {
         // Arrange
         const fixture = preparedFixture(DOCS);
         mkdirSync(join(fixture.root, "evidence"), { recursive: true });
-        writeFileSync(
-            join(fixture.root, "evidence", "ATTEMPTS.jsonl"),
-            "not json\n",
-        );
+        writeFileSync(join(fixture.root, "evidence", "ATTEMPTS.jsonl"), "not json\n");
 
         try {
             // Act
@@ -1088,11 +959,7 @@ describe("status observation boundaries", () => {
     it("ignores a trial end without a slot id in its completion counts", () => {
         // Arrange
         const fixture = preparedFixture(DOCS);
-        appendLedgerEvent(
-            fixture.root,
-            { event: "trial-end", campaignId: "docs-unit" },
-            AT(),
-        );
+        appendLedgerEvent(fixture.root, { event: "trial-end", campaignId: "docs-unit" }, AT());
 
         try {
             // Act
@@ -1156,18 +1023,12 @@ describe("CLI parser intent", () => {
         options.provided.push("--slot");
 
         // Act & Assert
-        assert.throws(
-            () => assertCommandIntent(options),
-            /at least one non-empty slot id/,
-        );
+        assert.throws(() => assertCommandIntent(options), /at least one non-empty slot id/);
     });
 
     it("rethrows a parser failure that is not a usage error", async () => {
         // Act & Assert
-        await assert.rejects(
-            main(["run", "--slot", 7] as unknown as string[]),
-            TypeError,
-        );
+        await assert.rejects(main(["run", "--slot", 7] as unknown as string[]), TypeError);
     });
 });
 
@@ -1258,11 +1119,7 @@ describe("CLI command refusals", () => {
 
         try {
             // Act
-            const result = await invoke([
-                "freeze",
-                "--root",
-                join(dir, "absent"),
-            ]);
+            const result = await invoke(["freeze", "--root", join(dir, "absent")]);
 
             // Assert
             assert.equal(result.code, 1);
@@ -1280,13 +1137,7 @@ describe("CLI run reporting", () => {
 
         try {
             // Act
-            const result = await invoke([
-                "run",
-                "--root",
-                made.root,
-                "--dry-run",
-                "--json",
-            ]);
+            const result = await invoke(["run", "--root", made.root, "--dry-run", "--json"]);
 
             // Assert
             assert.equal(result.code, 0, result.err);
@@ -1306,20 +1157,11 @@ describe("CLI run reporting", () => {
 
         try {
             // Act
-            const result = await invoke([
-                "run",
-                "--root",
-                made.root,
-                "--slot",
-                "s1",
-            ]);
+            const result = await invoke(["run", "--root", made.root, "--slot", "s1"]);
 
             // Assert
             assert.equal(result.code, 1);
-            assert.match(
-                result.err,
-                /trial directory without a matching ledger start/,
-            );
+            assert.match(result.err, /trial directory without a matching ledger start/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
         }
@@ -1334,14 +1176,7 @@ describe("CLI run reporting", () => {
 
         try {
             // Act
-            const result = await invoke([
-                "run",
-                "--root",
-                made.root,
-                "--slot",
-                "s1",
-                "--dry-run",
-            ]);
+            const result = await invoke(["run", "--root", made.root, "--slot", "s1", "--dry-run"]);
 
             // Assert
             assert.equal(result.code, 1);
@@ -1392,11 +1227,7 @@ describe("CLI status reporting", () => {
 
         try {
             // Act
-            const result = await invoke([
-                "status",
-                "--root",
-                join(dir, "absent"),
-            ]);
+            const result = await invoke(["status", "--root", join(dir, "absent")]);
 
             // Assert
             assert.equal(result.code, 1);
@@ -1453,12 +1284,7 @@ describe("CLI judge reporting", () => {
 
         try {
             // Act
-            const result = await invoke([
-                "judge",
-                "--root",
-                made.root,
-                "--json",
-            ]);
+            const result = await invoke(["judge", "--root", made.root, "--json"]);
 
             // Assert
             assert.equal(result.code, 0, result.err);
@@ -1477,12 +1303,7 @@ describe("CLI assessment and reporting", () => {
 
         try {
             // Act
-            const result = await invoke([
-                "assess",
-                "--root",
-                made.root,
-                "--json",
-            ]);
+            const result = await invoke(["assess", "--root", made.root, "--json"]);
 
             // Assert
             assert.equal(result.code, 0, result.err);
@@ -1502,20 +1323,11 @@ describe("CLI assessment and reporting", () => {
 
         try {
             // Act
-            const result = await invoke([
-                "assess",
-                "--root",
-                made.root,
-                "--slot",
-                "useful-write",
-            ]);
+            const result = await invoke(["assess", "--root", made.root, "--slot", "useful-write"]);
 
             // Assert
             assert.equal(result.code, 0, result.err);
-            assert.match(
-                result.out,
-                /slot useful-write has not run; no assessment written/,
-            );
+            assert.match(result.out, /slot useful-write has not run; no assessment written/);
             assert.doesNotMatch(result.out, /slot restraint has not run/);
         } finally {
             rmSync(made.dir, { recursive: true, force: true });
@@ -1609,13 +1421,7 @@ describe("CLI assessment and reporting", () => {
 
         try {
             // Act
-            const result = await invoke([
-                "analyse",
-                "--root",
-                made.root,
-                "--out",
-                out,
-            ]);
+            const result = await invoke(["analyse", "--root", made.root, "--out", out]);
 
             // Assert
             assert.equal(result.code, 1);

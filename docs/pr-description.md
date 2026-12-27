@@ -67,7 +67,7 @@ Four independently reproduced blockers are closed:
 ## Proof
 
 - `npm ci`, `npm test` (552 tests, including packaged CLI), `npm run
-typecheck`, `defined comply` all pass.
+  typecheck`, `defined comply` all pass.
 - Coverage populations, all measured on this head:
     - migrated docs analysis keeps the inherited 95/90/95 floors
       (95.6/90.2/95.9);

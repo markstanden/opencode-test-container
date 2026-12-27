@@ -16,15 +16,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-    captureProblems,
-    decodeTrail,
-    skillCalls,
-} from "../../src/adapters/opencode/events.ts";
-import {
-    buildImage,
-    containerDirectory,
-} from "../../src/adapters/podman/image.ts";
+import { captureProblems, decodeTrail, skillCalls } from "../../src/adapters/opencode/events.ts";
+import { buildImage, containerDirectory } from "../../src/adapters/podman/image.ts";
 import {
     environmentFileProblems,
     environmentFileText,
@@ -93,10 +86,7 @@ function accepted(overrides: Partial<CommandResult> = {}): CommandResult {
 }
 
 /** A fake image resolver. */
-const fakeImage = async (
-    command: string,
-    args: readonly string[],
-): Promise<CommandResult> => {
+const fakeImage = async (command: string, args: readonly string[]): Promise<CommandResult> => {
     assert.equal(command, "podman");
     return args.includes("inspect")
         ? accepted({ stdout: `${IMAGE_ID}\n` })
@@ -287,11 +277,7 @@ describe("event decoding boundaries", () => {
         const trail = decodeTrail(`${raw}\n`);
 
         // Assert
-        assert.ok(
-            captureProblems(trail).includes(
-                "the trial stream did not end on an answer",
-            ),
-        );
+        assert.ok(captureProblems(trail).includes("the trial stream did not end on an answer"));
     });
 });
 
@@ -346,11 +332,7 @@ describe("checked capture boundaries", () => {
 
             // Assert
             assert.equal(capture.state, "invalid");
-            assert.ok(
-                capture.problems.includes(
-                    "capture metadata is missing or unreadable",
-                ),
-            );
+            assert.ok(capture.problems.includes("capture metadata is missing or unreadable"));
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -365,11 +347,7 @@ describe("checked capture boundaries", () => {
 
             // Assert
             assert.equal(capture.meta, null);
-            assert.ok(
-                capture.problems.includes(
-                    "capture metadata is missing or unreadable",
-                ),
-            );
+            assert.ok(capture.problems.includes("capture metadata is missing or unreadable"));
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -420,10 +398,7 @@ describe("checked capture boundaries", () => {
             const problems = checkCapture(dir).problems.join("; ");
 
             // Assert
-            assert.match(
-                problems,
-                /the usage record does not match its bound identity/,
-            );
+            assert.match(problems, /the usage record does not match its bound identity/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -439,10 +414,7 @@ describe("checked capture boundaries", () => {
             const problems = checkCapture(dir).problems.join("; ");
 
             // Assert
-            assert.match(
-                problems,
-                /metadata claims a valid capture but lists problems/,
-            );
+            assert.match(problems, /metadata claims a valid capture but lists problems/);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -472,11 +444,7 @@ describe("checked capture boundaries", () => {
             // Assert
             assert.equal(capture.state, "invalid");
             assert.equal(capture.meta, null);
-            assert.ok(
-                capture.problems.includes(
-                    "capture metadata is missing or unreadable",
-                ),
-            );
+            assert.ok(capture.problems.includes("capture metadata is missing or unreadable"));
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -606,9 +574,7 @@ describe("contained evidence boundaries", () => {
             writeFileSync(join(root, "docs"), "not a directory\n");
 
             // Act
-            const read = readContainedDocuments(root, "docs", (name) =>
-                name.endsWith(".md"),
-            );
+            const read = readContainedDocuments(root, "docs", (name) => name.endsWith(".md"));
 
             // Assert
             assert.equal(read.ok, false);
@@ -625,9 +591,7 @@ describe("contained evidence boundaries", () => {
             writeFileSync(join(root, "review.md"), "inside\n");
 
             // Act
-            const read = readContainedDocuments(root, "", (name) =>
-                name.endsWith(".md"),
-            );
+            const read = readContainedDocuments(root, "", (name) => name.endsWith(".md"));
 
             // Assert
             assert.deepEqual(read, {
@@ -667,9 +631,7 @@ describe("contained evidence boundaries", () => {
         const root = tempDirectory("otc-cov-lake-missing-");
         try {
             // Act
-            const read = readContainedDocuments(root, "absent", (name) =>
-                name.endsWith(".md"),
-            );
+            const read = readContainedDocuments(root, "absent", (name) => name.endsWith(".md"));
 
             // Assert
             assert.equal(read.ok, false);
@@ -689,9 +651,7 @@ describe("contained evidence boundaries", () => {
             symlinkSync("real", join(root, "docs", "alias"));
 
             // Act
-            const read = readContainedDocuments(root, "docs", (name) =>
-                name.endsWith(".md"),
-            );
+            const read = readContainedDocuments(root, "docs", (name) => name.endsWith(".md"));
 
             // Assert
             assert.equal(read.ok, false);
@@ -713,9 +673,7 @@ describe("contained evidence boundaries", () => {
             symlinkSync("pipe", join(root, "docs", "alias.md"));
 
             // Act
-            const read = readContainedDocuments(root, "docs", (name) =>
-                name.endsWith(".md"),
-            );
+            const read = readContainedDocuments(root, "docs", (name) => name.endsWith(".md"));
 
             // Assert
             assert.equal(read.ok, false);
@@ -735,16 +693,11 @@ describe("contained evidence boundaries", () => {
             chmodSync(file, 0o000);
 
             // Act
-            const read = readContainedDocuments(root, "docs", (name) =>
-                name.endsWith(".md"),
-            );
+            const read = readContainedDocuments(root, "docs", (name) => name.endsWith(".md"));
 
             // Assert
             assert.equal(read.ok, false);
-            assert.match(
-                read.ok ? "" : read.problem,
-                /EACCES|permission denied/,
-            );
+            assert.match(read.ok ? "" : read.problem, /EACCES|permission denied/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -775,10 +728,7 @@ describe("contained evidence boundaries", () => {
 
             // Assert
             assert.equal(entry.ok, false);
-            assert.match(
-                entry.ok ? "" : entry.problem,
-                /crosses a non-directory/,
-            );
+            assert.match(entry.ok ? "" : entry.problem, /crosses a non-directory/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -813,10 +763,7 @@ describe("contained evidence boundaries", () => {
 
             // Assert
             assert.equal(entry.ok, false);
-            assert.match(
-                entry.ok ? "" : entry.problem,
-                /dangling or unreadable symlink/,
-            );
+            assert.match(entry.ok ? "" : entry.problem, /dangling or unreadable symlink/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -833,10 +780,7 @@ describe("contained evidence boundaries", () => {
 
             // Assert
             assert.equal(entry.ok, false);
-            assert.match(
-                entry.ok ? "" : entry.problem,
-                /dangling or unreadable symlink/,
-            );
+            assert.match(entry.ok ? "" : entry.problem, /dangling or unreadable symlink/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -880,8 +824,7 @@ describe("process boundaries", () => {
     it("escalates to SIGKILL after the grace period", async () => {
         // Arrange: the timeout is long enough for the child to install its
         // handler, then the grace period itself is the measured behaviour.
-        const script =
-            "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000);";
+        const script = "process.on('SIGTERM', () => {}); setInterval(() => {}, 1000);";
 
         // Act
         const result = await runCommand(process.execPath, ["-e", script], {
@@ -926,8 +869,7 @@ describe("process boundaries", () => {
     // arrives after the cap, which is the branch being pinned.
     it("rejects every chunk after the byte cap", async () => {
         // Arrange
-        const script =
-            "for (let i = 0; i < 2000; i += 1) process.stdout.write('abcdefgh');";
+        const script = "for (let i = 0; i < 2000; i += 1) process.stdout.write('abcdefgh');";
 
         // Act
         const result = await runCommand(process.execPath, ["-e", script], {
@@ -1044,9 +986,7 @@ describe("opencode runtime builders", () => {
         const problems = environmentFileProblems({}, [], ["not a name"]);
 
         // Assert
-        assert.deepEqual(problems, [
-            "not a name is not a valid environment name",
-        ]);
+        assert.deepEqual(problems, ["not a name is not a valid environment name"]);
     });
 
     it("skips names absent from the environment", () => {
@@ -1062,10 +1002,7 @@ describe("podman image boundaries", () => {
     it("builds with explicit inputs and a fallback host identity", async () => {
         // Arrange
         const seen: string[][] = [];
-        const run = async (
-            _command: string,
-            args: readonly string[],
-        ): Promise<CommandResult> => {
+        const run = async (_command: string, args: readonly string[]): Promise<CommandResult> => {
             seen.push([...args]);
             return accepted();
         };
@@ -1122,15 +1059,8 @@ describe("checked assessment shapes", () => {
     before(() => {
         base = tempDirectory("otc-cov-assess-base-");
         cpSync(DOCS_FIXTURE, base, { recursive: true });
-        const prepared = prepareCampaign(
-            join(base, "campaign.json"),
-            join(base, "root"),
-        );
-        assert.equal(
-            prepared.ok,
-            true,
-            prepared.ok ? "" : prepared.problems.join("; "),
-        );
+        const prepared = prepareCampaign(join(base, "campaign.json"), join(base, "root"));
+        assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
         if (prepared.ok) manifest = prepared.manifest;
     });
 
@@ -1154,9 +1084,7 @@ describe("checked assessment shapes", () => {
     }
 
     /** A complete evidence binding with nullable fields. */
-    function evidence(
-        overrides: Record<string, unknown> = {},
-    ): Record<string, unknown> {
+    function evidence(overrides: Record<string, unknown> = {}): Record<string, unknown> {
         return {
             captureSha256: null,
             metaSha256: null,
@@ -1173,9 +1101,7 @@ describe("checked assessment shapes", () => {
     }
 
     /** A complete source-bound assessment record. */
-    function boundRecord(
-        overrides: Record<string, unknown> = {},
-    ): Record<string, unknown> {
+    function boundRecord(overrides: Record<string, unknown> = {}): Record<string, unknown> {
         const scheduled = slot();
         return {
             schemaVersion: 1,
@@ -1352,9 +1278,7 @@ describe("checked assessment shapes", () => {
         const shape = assessmentShape(record, slot(), prepared());
 
         // Assert
-        assert.deepEqual(shape.problems, [
-            "assessment mixes the legacy and source-bound formats",
-        ]);
+        assert.deepEqual(shape.problems, ["assessment mixes the legacy and source-bound formats"]);
     });
 });
 
@@ -1365,15 +1289,8 @@ describe("checked assessment ledger binding", () => {
     before(() => {
         base = tempDirectory("otc-cov-assess-rest-");
         cpSync(DOCS_FIXTURE, base, { recursive: true });
-        const prepared = prepareCampaign(
-            join(base, "campaign.json"),
-            join(base, "root"),
-        );
-        assert.equal(
-            prepared.ok,
-            true,
-            prepared.ok ? "" : prepared.problems.join("; "),
-        );
+        const prepared = prepareCampaign(join(base, "campaign.json"), join(base, "root"));
+        assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
         if (prepared.ok) manifest = prepared.manifest;
     });
 
@@ -1473,9 +1390,7 @@ describe("checked assessment ledger binding", () => {
             manifest: prepared(),
             ledger: ledger(events),
         });
-        const entry = records.records.find(
-            (candidate) => candidate.slotId === slot().slotId,
-        );
+        const entry = records.records.find((candidate) => candidate.slotId === slot().slotId);
         if (entry === undefined) throw new Error("no checked record");
         return { entry, problems: records.problems };
     }
@@ -1535,20 +1450,14 @@ describe("checked assessment ledger binding", () => {
             mkdirSync(join(root, "evidence", "assessments"), {
                 recursive: true,
             });
-            writeFileSync(
-                join(root, "evidence", "assessments", "stray.json"),
-                "{}\n",
-                "utf8",
-            );
+            writeFileSync(join(root, "evidence", "assessments", "stray.json"), "{}\n", "utf8");
 
             // Act
             const { problems } = checked(root, []);
 
             // Assert
             assert.ok(
-                problems.includes(
-                    "unexpected assessment record evidence/assessments/stray.json",
-                ),
+                problems.includes("unexpected assessment record evidence/assessments/stray.json"),
             );
         } finally {
             rmSync(root, { recursive: true, force: true });
@@ -1568,10 +1477,7 @@ describe("checked assessment ledger binding", () => {
             // Assert
             assert.equal(entry.state, "valid");
             assert.equal(entry.historical, true);
-            assert.match(
-                entry.limitations.join("; "),
-                /no source-evidence binding/,
-            );
+            assert.match(entry.limitations.join("; "), /no source-evidence binding/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -1602,15 +1508,10 @@ describe("checked assessment ledger binding", () => {
             writeRecord(root, record);
 
             // Act
-            const { entry } = checked(root, [
-                event(record, { assessmentSha256: "f".repeat(64) }),
-            ]);
+            const { entry } = checked(root, [event(record, { assessmentSha256: "f".repeat(64) })]);
 
             // Assert
-            assert.match(
-                entry.problems.join("; "),
-                /does not match its ledger hash/,
-            );
+            assert.match(entry.problems.join("; "), /does not match its ledger hash/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -1624,15 +1525,10 @@ describe("checked assessment ledger binding", () => {
             writeRecord(root, record);
 
             // Act
-            const { entry } = checked(root, [
-                event(record, { outcome: "fail" }),
-            ]);
+            const { entry } = checked(root, [event(record, { outcome: "fail" })]);
 
             // Assert
-            assert.match(
-                entry.problems.join("; "),
-                /outcome differs from its ledger event/,
-            );
+            assert.match(entry.problems.join("; "), /outcome differs from its ledger event/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -1646,15 +1542,10 @@ describe("checked assessment ledger binding", () => {
             writeRecord(root, record);
 
             // Act
-            const { entry } = checked(root, [
-                event(record, { validity: "invalid" }),
-            ]);
+            const { entry } = checked(root, [event(record, { validity: "invalid" })]);
 
             // Assert
-            assert.match(
-                entry.problems.join("; "),
-                /validity differs from its ledger event/,
-            );
+            assert.match(entry.problems.join("; "), /validity differs from its ledger event/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -1668,15 +1559,10 @@ describe("checked assessment ledger binding", () => {
             writeRecord(root, record);
 
             // Act
-            const { entry } = checked(root, [
-                event(record, { attemptId: "other-attempt" }),
-            ]);
+            const { entry } = checked(root, [event(record, { attemptId: "other-attempt" })]);
 
             // Assert
-            assert.match(
-                entry.problems.join("; "),
-                /attempt differs from its ledger event/,
-            );
+            assert.match(entry.problems.join("; "), /attempt differs from its ledger event/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -1714,10 +1600,7 @@ describe("checked assessment ledger binding", () => {
             ]);
 
             // Assert
-            assert.match(
-                entry.problems.join("; "),
-                /conflicting ledger bindings/,
-            );
+            assert.match(entry.problems.join("; "), /conflicting ledger bindings/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -1732,20 +1615,10 @@ describe("report boundaries", () => {
         cpSync(SKILLS_FIXTURE, base, { recursive: true });
         const root = join(base, "root");
         const prepared = prepareCampaign(join(base, "campaign.json"), root);
-        assert.equal(
-            prepared.ok,
-            true,
-            prepared.ok ? "" : prepared.problems.join("; "),
-        );
+        assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
         const frozen = await freezeCampaign(root, fakeImage as never);
-        assert.equal(
-            frozen.ok,
-            true,
-            frozen.ok ? "" : frozen.problems.join("; "),
-        );
-        const container = async (
-            _plan: ContainerPlan,
-        ): Promise<CommandResult> =>
+        assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
+        const container = async (_plan: ContainerPlan): Promise<CommandResult> =>
             accepted({ stdout: `${textEvent("No activation.")}\n` });
         const ran = await runCampaign(root, {}, { runContainer: container });
         assert.equal(ran.ok, true, ran.problems.join("; "));
@@ -1754,11 +1627,7 @@ describe("report boundaries", () => {
         });
         assert.equal(assessed.ok, true, assessed.problems.join("; "));
         const closed = closeCampaign(root);
-        assert.equal(
-            closed.ok,
-            true,
-            closed.ok ? "" : closed.problems.join("; "),
-        );
+        assert.equal(closed.ok, true, closed.ok ? "" : closed.problems.join("; "));
     });
 
     after(() => {
@@ -1779,10 +1648,7 @@ describe("report boundaries", () => {
     /** Rewrite one slot's assessment and ledger binding into the legacy shape. */
     function makeLegacy(root: string, slotId: string): void {
         const path = join(root, "evidence", "assessments", `${slotId}.json`);
-        const record = JSON.parse(readFileSync(path, "utf8")) as Record<
-            string,
-            unknown
-        >;
+        const record = JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
         delete record.evaluatorVersion;
         delete record.evidence;
         writeFileSync(path, `${JSON.stringify(record, null, 2)}\n`, "utf8");
@@ -1811,10 +1677,7 @@ describe("report boundaries", () => {
 
             // Assert
             assert.equal(result.ok, false);
-            assert.match(
-                result.ok ? "" : result.problems.join("; "),
-                /manifest\.json is missing/,
-            );
+            assert.match(result.ok ? "" : result.problems.join("; "), /manifest\.json is missing/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -1834,10 +1697,7 @@ describe("report boundaries", () => {
 
             // Assert
             assert.equal(result.ok, false);
-            assert.match(
-                result.ok ? "" : result.problems.join("; "),
-                /frozen/i,
-            );
+            assert.match(result.ok ? "" : result.problems.join("; "), /frozen/i);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }
@@ -1854,10 +1714,7 @@ describe("report boundaries", () => {
 
             // Assert
             assert.equal(result.ok, false);
-            assert.match(
-                result.ok ? "" : result.problems.join("; "),
-                /no checked assessment: s1/,
-            );
+            assert.match(result.ok ? "" : result.problems.join("; "), /no checked assessment: s1/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -1868,11 +1725,7 @@ describe("report boundaries", () => {
         const root = closedRoot();
         try {
             makeLegacy(root, "s1");
-            writeFileSync(
-                join(root, "evidence", "trials", "s1", "meta.json"),
-                "{}",
-                "utf8",
-            );
+            writeFileSync(join(root, "evidence", "trials", "s1", "meta.json"), "{}", "utf8");
 
             // Act
             const result = analyseCampaign(
@@ -1882,19 +1735,10 @@ describe("report boundaries", () => {
             );
 
             // Assert
-            assert.equal(
-                result.ok,
-                true,
-                result.ok ? "" : result.problems.join("; "),
-            );
+            assert.equal(result.ok, true, result.ok ? "" : result.problems.join("; "));
             if (!result.ok) return;
-            const slot = result.report.slots.find(
-                (entry) => entry.slotId === "s1",
-            );
-            assert.match(
-                slot?.usageProblems.join("; ") ?? "",
-                /no bound usage identity/,
-            );
+            const slot = result.report.slots.find((entry) => entry.slotId === "s1");
+            assert.match(slot?.usageProblems.join("; ") ?? "", /no bound usage identity/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -1905,11 +1749,7 @@ describe("report boundaries", () => {
         const root = closedRoot();
         try {
             makeLegacy(root, "s1");
-            writeFileSync(
-                join(root, "evidence", "trials", "s1", "meta.json"),
-                "{not json",
-                "utf8",
-            );
+            writeFileSync(join(root, "evidence", "trials", "s1", "meta.json"), "{not json", "utf8");
 
             // Act
             const result = analyseCampaign(
@@ -1919,19 +1759,10 @@ describe("report boundaries", () => {
             );
 
             // Assert
-            assert.equal(
-                result.ok,
-                true,
-                result.ok ? "" : result.problems.join("; "),
-            );
+            assert.equal(result.ok, true, result.ok ? "" : result.problems.join("; "));
             if (!result.ok) return;
-            const slot = result.report.slots.find(
-                (entry) => entry.slotId === "s1",
-            );
-            assert.match(
-                slot?.usageProblems.join("; ") ?? "",
-                /no bound usage identity/,
-            );
+            const slot = result.report.slots.find((entry) => entry.slotId === "s1");
+            assert.match(slot?.usageProblems.join("; ") ?? "", /no bound usage identity/);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }
@@ -1942,11 +1773,7 @@ describe("report boundaries", () => {
         const root = closedRoot();
         try {
             makeLegacy(root, "s1");
-            writeFileSync(
-                join(root, "evidence", "trials", "s1", "meta.json"),
-                "{}",
-                "utf8",
-            );
+            writeFileSync(join(root, "evidence", "trials", "s1", "meta.json"), "{}", "utf8");
             writeFileSync(
                 join(root, "evidence", "trials", "s1", "usage.json"),
                 "{not json",
@@ -1961,15 +1788,9 @@ describe("report boundaries", () => {
             );
 
             // Assert
-            assert.equal(
-                result.ok,
-                true,
-                result.ok ? "" : result.problems.join("; "),
-            );
+            assert.equal(result.ok, true, result.ok ? "" : result.problems.join("; "));
             if (!result.ok) return;
-            const slot = result.report.slots.find(
-                (entry) => entry.slotId === "s1",
-            );
+            const slot = result.report.slots.find((entry) => entry.slotId === "s1");
             assert.equal(slot?.usage, null);
             assert.match(result.markdown, /s1: unknown \(no accepted/);
         } finally {
@@ -1982,16 +1803,8 @@ describe("report boundaries", () => {
         const root = closedRoot();
         try {
             makeLegacy(root, "s1");
-            writeFileSync(
-                join(root, "evidence", "trials", "s1", "meta.json"),
-                "{}",
-                "utf8",
-            );
-            writeFileSync(
-                join(root, "evidence", "trials", "s1", "usage.json"),
-                "{}",
-                "utf8",
-            );
+            writeFileSync(join(root, "evidence", "trials", "s1", "meta.json"), "{}", "utf8");
+            writeFileSync(join(root, "evidence", "trials", "s1", "usage.json"), "{}", "utf8");
 
             // Act
             const result = analyseCampaign(
@@ -2001,11 +1814,7 @@ describe("report boundaries", () => {
             );
 
             // Assert
-            assert.equal(
-                result.ok,
-                true,
-                result.ok ? "" : result.problems.join("; "),
-            );
+            assert.equal(result.ok, true, result.ok ? "" : result.problems.join("; "));
             if (!result.ok) return;
             assert.match(
                 result.markdown,

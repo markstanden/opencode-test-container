@@ -62,14 +62,7 @@ describe("frozen inventory execution identity", () => {
 
             // Assert
             assert.equal(manifest.inventoryVersion, 2);
-            const staged = join(
-                root,
-                "prepare",
-                "subjects",
-                "skill-only",
-                "skills",
-                "otel-helper",
-            );
+            const staged = join(root, "prepare", "subjects", "skill-only", "skills", "otel-helper");
             assert.equal(statSync(join(staged, "run.sh")).mode & 0o111, 0o111);
             assert.equal(statSync(join(staged, "empty")).isDirectory(), true);
             assert.deepEqual(preparedDifferences(root, manifest), []);
@@ -83,14 +76,7 @@ describe("frozen inventory execution identity", () => {
         const { dir, root } = prepared();
         try {
             const manifest = manifestOf(root);
-            const staged = join(
-                root,
-                "prepare",
-                "subjects",
-                "skill-only",
-                "skills",
-                "otel-helper",
-            );
+            const staged = join(root, "prepare", "subjects", "skill-only", "skills", "otel-helper");
             chmodSync(join(staged, "run.sh"), 0o644);
             rmdirSync(join(staged, "empty"));
 
@@ -99,9 +85,7 @@ describe("frozen inventory execution identity", () => {
 
             // Assert
             assert.equal(
-                differences.some((entry) =>
-                    /changed executable bit .*run\.sh/.test(entry),
-                ),
+                differences.some((entry) => /changed executable bit .*run\.sh/.test(entry)),
                 true,
                 differences.join("; "),
             );
@@ -124,9 +108,7 @@ describe("frozen inventory execution identity", () => {
                 ...manifest,
                 subjects: manifest.subjects.map((arm) => ({
                     ...arm,
-                    inventory: historicalInventory(
-                        join(root, "prepare", "subjects", arm.armId),
-                    ),
+                    inventory: historicalInventory(join(root, "prepare", "subjects", arm.armId)),
                 })),
                 cases: manifest.cases.map((testCase) => ({
                     ...testCase,
@@ -136,14 +118,7 @@ describe("frozen inventory execution identity", () => {
                 })),
             };
             delete historical.inventoryVersion;
-            const staged = join(
-                root,
-                "prepare",
-                "subjects",
-                "skill-only",
-                "skills",
-                "otel-helper",
-            );
+            const staged = join(root, "prepare", "subjects", "skill-only", "skills", "otel-helper");
             chmodSync(join(staged, "run.sh"), 0o600);
             mkdirSync(join(staged, "later-empty"));
 
@@ -180,11 +155,7 @@ describe("frozen inventory execution identity", () => {
         try {
             const manifest = manifestOf(root);
             const suitePath = join(root, "prepare", "suite.json");
-            writeFileSync(
-                suitePath,
-                `${readFileSync(suitePath, "utf8")} `,
-                "utf8",
-            );
+            writeFileSync(suitePath, `${readFileSync(suitePath, "utf8")} `, "utf8");
 
             // Act
             const differences = preparedDifferences(root, manifest);
@@ -202,13 +173,7 @@ describe("frozen inventory execution identity", () => {
         try {
             const manifest = manifestOf(root);
             writeFileSync(
-                join(
-                    root,
-                    "prepare",
-                    "workspaces",
-                    "positive-instrument",
-                    "extra.txt",
-                ),
+                join(root, "prepare", "workspaces", "positive-instrument", "extra.txt"),
                 "extra\n",
                 "utf8",
             );
@@ -217,9 +182,7 @@ describe("frozen inventory execution identity", () => {
             const differences = preparedDifferences(root, manifest);
 
             // Assert
-            assert.deepEqual(differences, [
-                "workspaces/positive-instrument: added extra.txt",
-            ]);
+            assert.deepEqual(differences, ["workspaces/positive-instrument: added extra.txt"]);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }

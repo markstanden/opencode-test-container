@@ -61,12 +61,7 @@ export {
     trialStarts,
 } from "./campaign/ledger.ts";
 export type { LedgerEvent, LedgerRead } from "./campaign/ledger.ts";
-export {
-    launchSha256,
-    planTrial,
-    runCampaign,
-    trialDirectory,
-} from "./campaign/run.ts";
+export { launchSha256, planTrial, runCampaign, trialDirectory } from "./campaign/run.ts";
 export type { RunSummary, TrialMeta } from "./campaign/run.ts";
 export {
     judgeCampaign,
@@ -84,56 +79,22 @@ export type {
     SelectedJudgement,
     StoredJudgement,
 } from "./campaign/judge.ts";
-export {
-    executePrimaryCheck,
-    primaryCheckPlan,
-    readPrimaryCheck,
-} from "./campaign/primary.ts";
+export { executePrimaryCheck, primaryCheckPlan, readPrimaryCheck } from "./campaign/primary.ts";
 export type { PrimaryCheckRecord } from "./campaign/primary.ts";
-export {
-    assessCampaign,
-    assessmentPath,
-    readAssessments,
-} from "./campaign/assess.ts";
+export { assessCampaign, assessmentPath, readAssessments } from "./campaign/assess.ts";
 export type { StoredAssessment } from "./campaign/assess.ts";
-export {
-    checkedAssessments,
-    assessmentRecordPath,
-} from "./evidence/assessments.ts";
-export type {
-    CheckedAssessment,
-    CheckedAssessments,
-} from "./evidence/assessments.ts";
+export { checkedAssessments, assessmentRecordPath } from "./evidence/assessments.ts";
+export type { CheckedAssessment, CheckedAssessments } from "./evidence/assessments.ts";
 export { judgeStateOf } from "./campaign/eligibility.ts";
-export type {
-    JudgeFacts,
-    JudgeState,
-    JudgeStateCode,
-} from "./campaign/eligibility.ts";
+export type { JudgeFacts, JudgeState, JudgeStateCode } from "./campaign/eligibility.ts";
 export { closeCampaign } from "./campaign/close.ts";
 export { statusOf } from "./campaign/status.ts";
 export type { StatusReport } from "./campaign/status.ts";
-export {
-    analyseCampaign,
-    reportIdentity,
-    reportIntact,
-} from "./reporting/report.ts";
+export { analyseCampaign, reportIdentity, reportIntact } from "./reporting/report.ts";
 export type { Report } from "./reporting/report.ts";
-export {
-    decodeTrail,
-    captureProblems,
-    skillCalls,
-} from "./adapters/opencode/events.ts";
-export type {
-    DecodedTrail,
-    SkillCall,
-    Usage,
-} from "./adapters/opencode/events.ts";
-export {
-    containerArgv,
-    mountProblems,
-    runContainer,
-} from "./adapters/podman/container.ts";
+export { decodeTrail, captureProblems, skillCalls } from "./adapters/opencode/events.ts";
+export type { DecodedTrail, SkillCall, Usage } from "./adapters/opencode/events.ts";
+export { containerArgv, mountProblems, runContainer } from "./adapters/podman/container.ts";
 export type { ContainerPlan, Mount } from "./adapters/podman/container.ts";
 export {
     buildImage,
@@ -151,10 +112,7 @@ export {
     journalMacValid,
     verifyOperationsJournal,
 } from "./evaluators/docs/journal.ts";
-export type {
-    JournalDispatch,
-    JournalVerification,
-} from "./evaluators/docs/journal.ts";
+export type { JournalDispatch, JournalVerification } from "./evaluators/docs/journal.ts";
 export { assessSkillTrial } from "./evaluators/skills/assess.ts";
 export type { SkillAssessment } from "./evaluators/skills/assess.ts";
 export { main, parseArgs, USAGE } from "./cli/otc.ts";

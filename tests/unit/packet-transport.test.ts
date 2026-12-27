@@ -4,18 +4,12 @@ import { cpSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import {
-    loadPreparedManifest,
-    prepareCampaign,
-} from "../../src/campaign/prepare.ts";
+import { loadPreparedManifest, prepareCampaign } from "../../src/campaign/prepare.ts";
 import { freezeCampaign } from "../../src/campaign/freeze.ts";
 import { runCampaign } from "../../src/campaign/run.ts";
 import { assessCampaign } from "../../src/campaign/assess.ts";
 import { judgeSandboxPlanForSlot } from "../../src/campaign/judge.ts";
-import {
-    buildPacket,
-    lakeDocuments,
-} from "../../src/evaluators/docs/packet.ts";
+import { buildPacket, lakeDocuments } from "../../src/evaluators/docs/packet.ts";
 import type { DocsTaskCase, Slot } from "../../src/contracts/types.ts";
 import type { PreparedManifest } from "../../src/campaign/prepare.ts";
 import { containerArgv } from "../../src/adapters/podman/container.ts";
@@ -27,10 +21,7 @@ const FIXTURE = join(HERE, "..", "fixtures", "docs-campaign");
 const IMAGE_ID = `sha256:${"4".repeat(64)}`;
 
 /** A fake image resolver. */
-const fakeImage = async (
-    _command: string,
-    args: readonly string[],
-): Promise<CommandResult> => ({
+const fakeImage = async (_command: string, args: readonly string[]): Promise<CommandResult> => ({
     status: 0,
     signal: null,
     stdout: args.includes("inspect") ? `${IMAGE_ID}\n` : "opencode v2.2.6\n",
@@ -58,11 +49,7 @@ async function largeRoot(size: number): Promise<{ dir: string; root: string }> {
     cpSync(FIXTURE, dir, { recursive: true });
     const root = join(dir, "root");
     const prepared = prepareCampaign(join(dir, "campaign.json"), root);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
     const frozen = await freezeCampaign(root, fakeImage as never);
     assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
     const ran = await runCampaign(
@@ -106,19 +93,12 @@ describe("judge packet transport", () => {
         const { dir, root } = await largeRoot(200 * 1024);
         try {
             // Act
-            const built = judgeSandboxPlanForSlot(
-                root,
-                "restraint",
-                "attempt-001",
-                { workDirectory: join(dir, "judge-plan") },
-            );
+            const built = judgeSandboxPlanForSlot(root, "restraint", "attempt-001", {
+                workDirectory: join(dir, "judge-plan"),
+            });
 
             // Assert
-            assert.equal(
-                built.ok,
-                true,
-                built.ok ? "" : built.problems.join("; "),
-            );
+            assert.equal(built.ok, true, built.ok ? "" : built.problems.join("; "));
             if (!built.ok) return;
             for (const mount of built.plan.mounts) {
                 assert.equal(
@@ -170,11 +150,7 @@ describe("judge packet transport", () => {
             const reads: string[] = [];
             let liveReads = 0;
             const normal = buildPacket({ root, slot, testCase });
-            assert.equal(
-                normal.ok,
-                true,
-                normal.ok ? "" : normal.problems.join("; "),
-            );
+            assert.equal(normal.ok, true, normal.ok ? "" : normal.problems.join("; "));
             if (!normal.ok) return;
 
             // Act: a reader that would change its answer on a second call.
@@ -185,10 +161,7 @@ describe("judge packet transport", () => {
                 lakeReader: (workspace, lakeRoot) => {
                     const read = lakeDocuments(workspace, lakeRoot);
                     reads.push(workspace);
-                    if (
-                        !workspace.includes(join("prepare", "workspaces")) &&
-                        read.ok
-                    ) {
+                    if (!workspace.includes(join("prepare", "workspaces")) && read.ok) {
                         liveReads += 1;
                         if (liveReads > 1) {
                             return {
@@ -205,19 +178,12 @@ describe("judge packet transport", () => {
             });
 
             // Assert: exactly one read per side; packet and state are unchanged.
-            assert.equal(
-                changing.ok,
-                true,
-                changing.ok ? "" : changing.problems.join("; "),
-            );
+            assert.equal(changing.ok, true, changing.ok ? "" : changing.problems.join("; "));
             if (!changing.ok) return;
             assert.equal(reads.length, 2);
             assert.equal(changing.packet, normal.packet);
             assert.deepEqual(changing.state, normal.state);
-            assert.equal(
-                changing.packet.includes("SUBSTITUTED ON A SECOND READ"),
-                false,
-            );
+            assert.equal(changing.packet.includes("SUBSTITUTED ON A SECOND READ"), false);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }

@@ -1,13 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import {
-    existsSync,
-    mkdirSync,
-    mkdtempSync,
-    readFileSync,
-    rmSync,
-    writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -23,17 +16,12 @@ import type { SuiteCase } from "../../src/contracts/types.ts";
 const IMAGE_ID = `sha256:${"a".repeat(64)}`;
 
 /** A fake process adapter that resolves image identity and CLI version. */
-const fakeImage = async (
-    command: string,
-    args: readonly string[],
-): Promise<CommandResult> => {
+const fakeImage = async (command: string, args: readonly string[]): Promise<CommandResult> => {
     assert.equal(command, "podman");
     return {
         status: 0,
         signal: null,
-        stdout: args.includes("inspect")
-            ? `${IMAGE_ID}\n`
-            : "opencode v2.2.6\n",
+        stdout: args.includes("inspect") ? `${IMAGE_ID}\n` : "opencode v2.2.6\n",
         stderr: "",
         timedOut: false,
         error: null,
@@ -77,16 +65,10 @@ async function prepared(scenario: Scenario): Promise<Prepared> {
             write(join(dir, "fixture", "AGENTS.md"), "fixture guidance\n");
         }
         if (scenario.extraFixtureFile !== false) {
-            write(
-                join(dir, "fixture", "src", "app.ts"),
-                "export const app = 1;\n",
-            );
+            write(join(dir, "fixture", "src", "app.ts"), "export const app = 1;\n");
         }
     }
-    write(
-        join(dir, "arms", "guidance", "AGENTS.md"),
-        scenario.instruction ?? "",
-    );
+    write(join(dir, "arms", "guidance", "AGENTS.md"), scenario.instruction ?? "");
     const testCase = {
         caseId: "c1",
         kind: "skill-trigger",
@@ -94,9 +76,7 @@ async function prepared(scenario: Scenario): Promise<Prepared> {
         expected: "activation",
         prompt: "Instrument the checkout service.",
         ...(scenario.fixture ? { fixture: "fixture" } : {}),
-        ...(scenario.inline
-            ? { files: { "AGENTS.md": "inline guidance\n" } }
-            : {}),
+        ...(scenario.inline ? { files: { "AGENTS.md": "inline guidance\n" } } : {}),
     };
     write(
         join(dir, "suite.json"),
@@ -216,9 +196,7 @@ describe("arm instruction staging", () => {
         assert.equal(summary.ok, false);
         assert.ok(
             summary.problems.some((problem) =>
-                problem.includes(
-                    "instruction guidance collides with AGENTS.md",
-                ),
+                problem.includes("instruction guidance collides with AGENTS.md"),
             ),
             summary.problems.join("; "),
         );
@@ -246,9 +224,7 @@ describe("arm instruction staging", () => {
         assert.equal(planned.ok, false);
         assert.ok(
             planned.problems.some((problem) =>
-                problem.includes(
-                    "instruction guidance collides with AGENTS.md",
-                ),
+                problem.includes("instruction guidance collides with AGENTS.md"),
             ),
             planned.problems.join("; "),
         );
@@ -269,11 +245,7 @@ describe("arm instruction staging", () => {
         const planned = plan(value, trialDir);
 
         // Assert
-        assert.equal(
-            planned.ok,
-            true,
-            planned.ok ? "" : planned.problems.join("; "),
-        );
+        assert.equal(planned.ok, true, planned.ok ? "" : planned.problems.join("; "));
         assert.equal(
             readFileSync(join(trialDir, "workspace", "AGENTS.md"), "utf8"),
             "arm guidance\n",
@@ -293,10 +265,7 @@ describe("arm instruction staging", () => {
 
         // Assert
         assert.equal(
-            readFileSync(
-                join(value.root, "prepare", "workspaces", "c1", "AGENTS.md"),
-                "utf8",
-            ),
+            readFileSync(join(value.root, "prepare", "workspaces", "c1", "AGENTS.md"), "utf8"),
             "inline guidance\n",
         );
         rmSync(value.dir, { recursive: true, force: true });
@@ -367,18 +336,10 @@ describe("arm instruction staging", () => {
         );
         const root = join(dir, "root");
         const result = prepareCampaign(join(dir, "campaign.json"), root);
-        assert.equal(
-            result.ok,
-            true,
-            result.ok ? "" : result.problems.join("; "),
-        );
+        assert.equal(result.ok, true, result.ok ? "" : result.problems.join("; "));
         if (!result.ok) return;
         const frozen = await freezeCampaign(root, fakeImage as never);
-        assert.equal(
-            frozen.ok,
-            true,
-            frozen.ok ? "" : frozen.problems.join("; "),
-        );
+        assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
         if (!frozen.ok) return;
         const loaded = loadFrozen(root);
         assert.equal(loaded.ok, true, loaded.ok ? "" : loaded.problem);
@@ -386,10 +347,7 @@ describe("arm instruction staging", () => {
         const caseValue = result.manifest.suite.cases[0];
         assert.ok(caseValue !== undefined);
 
-        const staged = new Map<
-            string,
-            { guidance: string; skill: string; fixture: string }
-        >();
+        const staged = new Map<string, { guidance: string; skill: string; fixture: string }>();
         // Act
         for (const armId of ["before", "after"]) {
             const arm: StagedArm | undefined = result.manifest.subjects.find(
@@ -411,31 +369,14 @@ describe("arm instruction staging", () => {
                 arm,
                 trialDir,
             });
-            assert.equal(
-                planned.ok,
-                true,
-                planned.ok ? "" : planned.problems.join("; "),
-            );
+            assert.equal(planned.ok, true, planned.ok ? "" : planned.problems.join("; "));
             staged.set(armId, {
-                guidance: readFileSync(
-                    join(trialDir, "workspace", "AGENTS.md"),
-                    "utf8",
-                ),
+                guidance: readFileSync(join(trialDir, "workspace", "AGENTS.md"), "utf8"),
                 skill: readFileSync(
-                    join(
-                        trialDir,
-                        "config-home",
-                        "opencode",
-                        "skills",
-                        "otel-helper",
-                        "SKILL.md",
-                    ),
+                    join(trialDir, "config-home", "opencode", "skills", "otel-helper", "SKILL.md"),
                     "utf8",
                 ),
-                fixture: readFileSync(
-                    join(trialDir, "workspace", "src", "app.ts"),
-                    "utf8",
-                ),
+                fixture: readFileSync(join(trialDir, "workspace", "src", "app.ts"), "utf8"),
             });
             rmSync(trialDir, { recursive: true, force: true });
         }
@@ -444,10 +385,7 @@ describe("arm instruction staging", () => {
         assert.equal(staged.get("before")?.guidance, "before guidance\n");
         assert.equal(staged.get("after")?.guidance, "after guidance\n");
         assert.equal(staged.get("before")?.skill, staged.get("after")?.skill);
-        assert.equal(
-            staged.get("before")?.fixture,
-            staged.get("after")?.fixture,
-        );
+        assert.equal(staged.get("before")?.fixture, staged.get("after")?.fixture);
         rmSync(dir, { recursive: true, force: true });
     });
 });

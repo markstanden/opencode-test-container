@@ -105,10 +105,7 @@ function finish(session: CommandSession, result: Partial<CommandResult>): void {
         stderr: result.stderr ?? decode(session.err),
         timedOut: session.timedOut,
         error: result.error ?? null,
-        overflowed:
-            session.overflowed ||
-            session.out.overflowed ||
-            session.err.overflowed,
+        overflowed: session.overflowed || session.out.overflowed || session.err.overflowed,
     });
 }
 
@@ -132,11 +129,7 @@ function appendCapture(
 }
 
 /** Arm the timeout and the bounded SIGTERM-to-SIGKILL grace. */
-function armTimeout(
-    session: CommandSession,
-    child: ChildProcess,
-    timeoutMs: number,
-): void {
+function armTimeout(session: CommandSession, child: ChildProcess, timeoutMs: number): void {
     session.cancelTimer = nodeTimer.after(timeoutMs, () => {
         session.timedOut = true;
         child.kill("SIGTERM");
@@ -226,7 +219,5 @@ export function runCommand(
             error: "not started: signal already aborted",
         });
     }
-    return new Promise((resolve) =>
-        startSession(command, args, options, resolve),
-    );
+    return new Promise((resolve) => startSession(command, args, options, resolve));
 }

@@ -105,10 +105,7 @@ describe("scripted response selection", () => {
         const body = followUp(PROMPT);
 
         // Act
-        const [first, retry] = [
-            selectResponse(plan, body),
-            selectResponse(plan, body),
-        ];
+        const [first, retry] = [selectResponse(plan, body), selectResponse(plan, body)];
 
         // Assert
         assert.deepEqual(retry, first);
@@ -220,9 +217,6 @@ describe("scripted response selection", () => {
         ];
 
         // Act & Assert
-        assert.equal(
-            selectResponse(plan, body).text,
-            "Instrumented the checkout service.",
-        );
+        assert.equal(selectResponse(plan, body).text, "Instrumented the checkout service.");
     });
 });

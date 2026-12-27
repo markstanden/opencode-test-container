@@ -17,9 +17,7 @@ one-command run.
     "subjects": [
         {
             "armId": "docs-plugin",
-            "plugins": [
-                { "id": "docs", "path": "/path/to/opencode-docs-plugin" }
-            ]
+            "plugins": [{ "id": "docs", "path": "/path/to/opencode-docs-plugin" }]
         }
     ],
     "schedule": {

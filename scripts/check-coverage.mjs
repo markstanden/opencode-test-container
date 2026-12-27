@@ -9,13 +9,7 @@
  * silently absent from the measurement.
  */
 import { spawnSync } from "node:child_process";
-import {
-    mkdirSync,
-    readFileSync,
-    readdirSync,
-    rmSync,
-    statSync,
-} from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
 const ROOT = process.cwd();
@@ -65,10 +59,7 @@ function runCoverage() {
     );
     if (result.status !== 0) {
         try {
-            const log = readFileSync(
-                join(ROOT, "coverage", "tests.log"),
-                "utf8",
-            );
+            const log = readFileSync(join(ROOT, "coverage", "tests.log"), "utf8");
             console.error(log.split("\n").slice(-120).join("\n"));
         } catch {
             console.error("coverage: no test log was written");
@@ -103,9 +94,7 @@ function sourceFiles() {
  * Type-only modules are erased at runtime; every other source file must be
  * imported by the suite.
  */
-const SOURCE_EXCLUSIONS = new Map([
-    ["contracts/types.ts", "type-only module, erased at runtime"],
-]);
+const SOURCE_EXCLUSIONS = new Map([["contracts/types.ts", "type-only module, erased at runtime"]]);
 
 runCoverage();
 const measuredFiles = new Set(
@@ -120,8 +109,6 @@ if (unmeasured.length > 0) {
     console.error(
         `coverage: source files were never imported by the suite: ${unmeasured.join(", ")}`,
     );
-    console.error(
-        "coverage: add a test that imports them, or document a legitimate exclusion",
-    );
+    console.error("coverage: add a test that imports them, or document a legitimate exclusion");
     process.exit(1);
 }

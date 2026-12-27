@@ -42,9 +42,7 @@ function judgeCapture(trail: ReturnType<typeof decodeTrail>): string[] {
     const problems: string[] = [];
     if (trail.events === 0) problems.push("the judge emitted no events");
     if (trail.parseFailures > 0) {
-        problems.push(
-            `${trail.parseFailures} judge event line(s) were not readable JSON`,
-        );
+        problems.push(`${trail.parseFailures} judge event line(s) were not readable JSON`);
     }
     if (trail.textParts === 0) {
         problems.push("the judge emitted no answer text");
@@ -137,18 +135,12 @@ function verdictOutcome(
  * @param state The documented mutation state the verdict must agree with.
  * @returns The terminal outcome, including any failure class.
  */
-export function classifyAttempt(
-    result: CommandResult,
-    state: DocState,
-): AttemptOutcome {
+export function classifyAttempt(result: CommandResult, state: DocState): AttemptOutcome {
     const trail = decodeTrail(result.stdout);
     const captureProblems = judgeCapture(trail);
     const complete = captureProblems.length === 0 && trail.text.trim() !== "";
     const processFailed =
-        result.timedOut ||
-        result.error !== null ||
-        result.signal !== null ||
-        result.status !== 0;
+        result.timedOut || result.error !== null || result.signal !== null || result.status !== 0;
     if (processFailed) {
         return processOutcome(result, trail, captureProblems, complete);
     }

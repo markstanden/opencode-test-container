@@ -13,12 +13,7 @@ import { judgeCampaign } from "../../src/campaign/judge.ts";
 import { analyseCampaign } from "../../src/reporting/report.ts";
 import type { CommandResult } from "../../src/adapters/command.ts";
 import type { ContainerPlan } from "../../src/adapters/podman/container.ts";
-import {
-    docsCallEvent,
-    textEvent,
-    validJudgement,
-    writeJournal,
-} from "../support/docs-trial.ts";
+import { docsCallEvent, textEvent, validJudgement, writeJournal } from "../support/docs-trial.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SKILLS = join(HERE, "..", "fixtures", "skill-basic");
@@ -26,10 +21,7 @@ const DOCS = join(HERE, "..", "fixtures", "docs-campaign");
 const IMAGE_ID = `sha256:${"3".repeat(64)}`;
 
 /** A fake image resolver. */
-const fakeImage = async (
-    _command: string,
-    args: readonly string[],
-): Promise<CommandResult> => ({
+const fakeImage = async (_command: string, args: readonly string[]): Promise<CommandResult> => ({
     status: 0,
     signal: null,
     stdout: args.includes("inspect") ? `${IMAGE_ID}\n` : "opencode v2.2.6\n",
@@ -133,11 +125,7 @@ async function closedRoot(
     cpSync(fixture, dir, { recursive: true });
     const root = join(dir, "root");
     const prepared = prepareCampaign(join(dir, "campaign.json"), root);
-    assert.equal(
-        prepared.ok,
-        true,
-        prepared.ok ? "" : prepared.problems.join("; "),
-    );
+    assert.equal(prepared.ok, true, prepared.ok ? "" : prepared.problems.join("; "));
     const frozen = await freezeCampaign(root, fakeImage as never);
     assert.equal(frozen.ok, true, frozen.ok ? "" : frozen.problems.join("; "));
     const ran = await runCampaign(root, {}, { runContainer: container });
@@ -188,10 +176,7 @@ describe("closed report usage identity", () => {
 
             // Assert
             assert.equal(usage.problems.length, 0);
-            assert.equal(
-                (usage.usage as { inputTokens?: number } | null)?.inputTokens,
-                10,
-            );
+            assert.equal((usage.usage as { inputTokens?: number } | null)?.inputTokens, 10);
         } finally {
             rmSync(dir, { recursive: true, force: true });
         }

@@ -27,11 +27,7 @@ describe("bounded process capture", () => {
 
         // Assert
         assert.equal(overCap.overflowed, true);
-        assert.equal(
-            overCap.stdout,
-            "",
-            "an over-cap stream is not a usable capture",
-        );
+        assert.equal(overCap.stdout, "", "an over-cap stream is not a usable capture");
     });
 
     it("never silently discards a later chunk", async () => {
@@ -62,8 +58,7 @@ describe("bounded process capture", () => {
 
     it("applies the byte cap to each stream independently", async () => {
         // Arrange
-        const script =
-            "process.stdout.write('1234'); process.stderr.write('123456')";
+        const script = "process.stdout.write('1234'); process.stderr.write('123456')";
 
         // Act
         const result = await node(script, { maxBuffer: 4 });
@@ -133,11 +128,7 @@ describe("bounded process capture", () => {
 
         // Assert
         assert.equal(result.timedOut, false, "cancellation is not a timeout");
-        assert.equal(
-            result.signal === null,
-            false,
-            "the child was not signalled",
-        );
+        assert.equal(result.signal === null, false, "the child was not signalled");
     });
 
     // Why use ambient-clock here: the test measures elapsed wall time around a
@@ -179,14 +170,10 @@ describe("stdin transport", () => {
 
     it("reports a child that never reads stdin without hanging", async () => {
         // Act
-        const result = await runCommand(
-            process.execPath,
-            ["-e", "process.exit(0)"],
-            {
-                stdinText: "ignored",
-                timeoutMs: 20_000,
-            },
-        );
+        const result = await runCommand(process.execPath, ["-e", "process.exit(0)"], {
+            stdinText: "ignored",
+            timeoutMs: 20_000,
+        });
 
         // Assert
         assert.equal(result.status, 0);
@@ -202,11 +189,10 @@ describe("pre-launch cancellation", () => {
         controller.abort();
 
         // Act
-        const result = await runCommand(
-            "/definitely/not/an/otc-binary",
-            ["--version"],
-            { signal: controller.signal, timeoutMs: 5_000 },
-        );
+        const result = await runCommand("/definitely/not/an/otc-binary", ["--version"], {
+            signal: controller.signal,
+            timeoutMs: 5_000,
+        });
 
         // Assert
         assert.equal(result.error, "not started: signal already aborted");

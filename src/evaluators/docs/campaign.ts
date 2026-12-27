@@ -116,10 +116,7 @@ export function rotate<T>(items: T[], by: number): T[] {
 }
 
 /** The screening stage: every arm once per scenario/repetition block. */
-function screeningSlots(
-    random: () => number,
-    state: { slot: number },
-): ScheduleSlot[] {
+function screeningSlots(random: () => number, state: { slot: number }): ScheduleSlot[] {
     const slots: ScheduleSlot[] = [];
     for (let repetition = 1; repetition <= 2; repetition += 1) {
         for (const scenario of rotate(NOTE_CASES, repetition - 1)) {
@@ -147,9 +144,7 @@ function confirmationSlots(state: { slot: number }): ScheduleSlot[] {
         for (const scenario of rotate(HELD_OUT, repetition)) {
             const scenarioIndex = HELD_OUT.indexOf(scenario);
             const roles: Array<"F" | "A"> =
-                (scenarioIndex + repetition) % 2 === 0
-                    ? ["F", "A"]
-                    : ["A", "F"];
+                (scenarioIndex + repetition) % 2 === 0 ? ["F", "A"] : ["A", "F"];
             for (const role of roles) {
                 state.slot += 1;
                 slots.push({
@@ -225,9 +220,7 @@ export function docChanges(
     const removedPaths = [...before.keys()].filter((path) => !after.has(path));
     return {
         documentsChanged:
-            createdPaths.length > 0 ||
-            modifiedPaths.length > 0 ||
-            removedPaths.length > 0,
+            createdPaths.length > 0 || modifiedPaths.length > 0 || removedPaths.length > 0,
         createdPaths,
         modifiedPaths,
         removedPaths,
@@ -259,12 +252,8 @@ export const LABEL_PATTERNS = [
  */
 export function labelLeaks(...surfaces: string[]): string[] {
     const text = surfaces.join("\n");
-    const generic = LABEL_PATTERNS.filter((pattern) => pattern.test(text)).map(
-        String,
-    );
-    const arm = blindingFindings("judge", text).map(
-        (finding) => finding.fragment,
-    );
+    const generic = LABEL_PATTERNS.filter((pattern) => pattern.test(text)).map(String);
+    const arm = blindingFindings("judge", text).map((finding) => finding.fragment);
     return [...new Set([...generic, ...arm])];
 }
 

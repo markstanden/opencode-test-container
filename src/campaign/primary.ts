@@ -7,30 +7,17 @@
  * source is never mounted into the trial, so expectations cannot leak to the
  * subject.
  */
-import {
-    existsSync,
-    mkdirSync,
-    readFileSync,
-    rmSync,
-    writeFileSync,
-} from "../adapters/fs.ts";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "../adapters/fs.ts";
 import { join } from "node:path";
 import * as clock from "../adapters/clock.ts";
 import { sha256Bytes } from "../contracts/canonical.ts";
 import type { DocsTaskCase } from "../contracts/types.ts";
-import {
-    normaliseMounts,
-    runContainer,
-    type ContainerPlan,
-} from "../adapters/podman/container.ts";
+import { normaliseMounts, runContainer, type ContainerPlan } from "../adapters/podman/container.ts";
 import type { CommandResult } from "../adapters/command.ts";
 import type { PreparedCase } from "./prepare.ts";
 import { primaryRecordFor, statusOf } from "./primary-record.ts";
 export { primaryRecordFor } from "./primary-record.ts";
-export type {
-    PrimaryRecordFacts,
-    PrimaryRecordOutcome,
-} from "./primary-record.ts";
+export type { PrimaryRecordFacts, PrimaryRecordOutcome } from "./primary-record.ts";
 
 /** One recorded primary-check outcome, kept distinct from task failure. */
 export interface PrimaryCheckRecord {
@@ -168,14 +155,7 @@ function finishPrimary(
     trialDir: string,
     base: Omit<
         PrimaryCheckRecord,
-        | "status"
-        | "exit"
-        | "signal"
-        | "reason"
-        | "stdout"
-        | "stderr"
-        | "durationMs"
-        | "completedAt"
+        "status" | "exit" | "signal" | "reason" | "stdout" | "stderr" | "durationMs" | "completedAt"
     >,
     elapsedMs: number,
     patch: PrimaryPatch,
@@ -271,12 +251,7 @@ export async function executePrimaryCheck(options: {
         checkerDir,
         script: prepared.script,
         workspace: options.workspace,
-        pristine: join(
-            options.root,
-            "prepare",
-            "workspaces",
-            options.testCase.caseId,
-        ),
+        pristine: join(options.root, "prepare", "workspaces", options.testCase.caseId),
         envFile,
         timeoutMs: prepared.timeoutMs,
         ...(options.name === undefined ? {} : { name: options.name }),
@@ -309,9 +284,7 @@ export function readPrimaryCheck(trialDir: string): PrimaryCheckRecord | null {
     if (!existsSync(path)) return null;
     try {
         const value: unknown = JSON.parse(readFileSync(path, "utf8"));
-        return typeof value === "object" && value !== null
-            ? (value as PrimaryCheckRecord)
-            : null;
+        return typeof value === "object" && value !== null ? (value as PrimaryCheckRecord) : null;
     } catch {
         return null;
     }
