@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 describe("otc entry guard", () => {
+    // Why use ambient-environment here: the test sets a controlled argv vector
+    // and restores it in finally.
     it("does not treat an unresolvable argv[1] as a direct invocation", async () => {
         // Arrange
         const originalArgv = process.argv;

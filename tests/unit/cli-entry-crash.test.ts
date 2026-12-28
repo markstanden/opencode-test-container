@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 
 describe("otc entry crash handler", () => {
+    // Why use ambient-environment here: the test sets a controlled argv vector
+    // and restores it in finally.
     // Why use debug-output here: the test replaces console.log with a throwing
     // function to exercise the entry crash guard, then restores it in finally.
     it("prints the crash and exits 1 when the entry cannot report", async () => {
