@@ -57,11 +57,6 @@ export function bindingsFor(ledger: LedgerRead, slotId: string): number {
         .length;
 }
 
-/** A short synchronous wait for a concurrent binder to publish. */
-export function sleepSync(ms: number): void {
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-}
-
 /** The ledger event a slot's assessment should be bound to, or null. */
 export function boundEvent(
     ledger: LedgerRead,

@@ -10,6 +10,7 @@ import {
 import { dirname, join } from "node:path";
 import * as clock from "../adapters/clock.ts";
 import * as processHost from "../adapters/process-host.ts";
+import { sleepSync } from "../adapters/timer.ts";
 import { randomBytes } from "node:crypto";
 import { sha256Of } from "../contracts/canonical.ts";
 import { isRecord } from "../contracts/validate.ts";
@@ -32,7 +33,6 @@ import {
     duplicateBinding,
     emptySummary,
     publicationRefusal,
-    sleepSync,
     tally,
 } from "./assess-pure.ts";
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { after } from "./timer.ts";
+import { after, sleepSync } from "./timer.ts";
 
 test("after invokes the callback once the delay elapses", (t) => {
     // Arrange
@@ -32,4 +32,17 @@ test("after cancellation prevents the callback from running", (t) => {
 
     // Assert
     assert.equal(fired, false);
+});
+
+// Why use sleep here: the test verifies the synchronous wait adapter blocks for the requested delay.
+test("sleepSync blocks for the requested delay", () => {
+    // Arrange
+    const started = process.hrtime.bigint();
+
+    // Act
+    sleepSync(25);
+
+    // Assert
+    const elapsedMs = Number(process.hrtime.bigint() - started) / 1e6;
+    assert.ok(elapsedMs >= 20, `sleepSync returned after ${elapsedMs}ms; expected at least 20ms`);
 });

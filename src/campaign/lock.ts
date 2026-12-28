@@ -7,7 +7,7 @@
  * removed by a caller that did not create it.
  */
 import { openSync } from "../adapters/fs.ts";
-import { sleepSync } from "../contracts/sleep.ts";
+import { sleepSync } from "../adapters/timer.ts";
 
 /** The opened descriptor, or the bounded refusal. */
 export type ExclusiveOpen = { ok: true; fd: number } | { ok: false; reason: string };

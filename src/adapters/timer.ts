@@ -25,5 +25,14 @@ export function after(ms: number, callback: () => void): () => void {
     };
 }
 
+/**
+ * Wait synchronously for a bounded delay.
+ *
+ * @param ms Delay in milliseconds.
+ */
+export function sleepSync(ms: number): void {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
 /** The global-timer-backed Timer adapter. */
 export const nodeTimer = { after } satisfies Timer;
