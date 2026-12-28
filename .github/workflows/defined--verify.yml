@@ -97,6 +97,8 @@ jobs:
                   DEFINED_BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
                   # Repository variable: the consumer's .NET 11 test-runner choice.
                   DOTNET_TEST_RUNNER: ${{ vars.DOTNET_TEST_RUNNER }}
+                  # Repository variable: explicit .NET workspace selection.
+                  TOOL_WORKSPACE: ${{ vars.TOOL_WORKSPACE }}
               shell: bash
               run: |
                   set -euo pipefail
@@ -106,6 +108,10 @@ jobs:
                   if [[ -n "${DOTNET_TEST_RUNNER:-}" ]]; then
                     DOTNET_RUNNER_ENV=(-e "DOTNET_TEST_RUNNER=${DOTNET_TEST_RUNNER}")
                   fi
+                  TOOL_WORKSPACE_ENV=()
+                  if [[ -n "${TOOL_WORKSPACE:-}" ]]; then
+                    TOOL_WORKSPACE_ENV=(-e "TOOL_WORKSPACE=${TOOL_WORKSPACE}")
+                  fi
 
                   docker run --rm \
                     --user "$(id -u):$(id -g)" \
@@ -113,5 +119,6 @@ jobs:
                     -e "NUGET_PACKAGES=/home/node/.nuget/packages" \
                     -e "DEFINED_BASE_REF=${DEFINED_BASE_REF}" \
                     "${DOTNET_RUNNER_ENV[@]}" \
+                    "${TOOL_WORKSPACE_ENV[@]}" \
                     --workdir /repo \
                     "${IMAGE}" verify
